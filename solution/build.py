@@ -405,7 +405,7 @@ def write_agent():
                 "greetingText": "Hello. Ask me about certificate status, failed checks or reports. I cannot approve, reject or edit.",
                 "conversationStarters": [{"$kind": "ConversationStarter", "title": k, "text": v} for k, v in STARTERS.items()],
                 "enableMemory": False, "enableCodeInterpreter": False, "enableTaskAgents": False, "enableProactiveness": False, "web": {"$kind": "WebSettings", "enableWebSearch": False}}
-    write(f"bots/{BOT}/configuration.json", json.dumps({"$kind": "BotConfiguration", "recognizer": {"$kind": "CLICopilotRecognizer"}, "agentSettings": settings, "authoringModel": "CliCopilot", "syntax": order("authoringModel", "recognizer", "agentSettings")}, indent=2))
+    write(f"bots/{BOT}/configuration.json", json.dumps({"$kind": "BotConfiguration", "channels": [{"$kind": "ChannelDefinition", "id": "MsTeams", "channelId": "MsTeams"}], "recognizer": {"$kind": "CLICopilotRecognizer"}, "agentSettings": settings, "authoringModel": "CliCopilot", "syntax": order("authoringModel", "recognizer", "agentSettings")}, indent=2))
     write(f"bots/{BOT}/bot.xml", f'<bot schemaname="{BOT}"><authenticationmode>2</authenticationmode><authenticationtrigger>1</authenticationtrigger><iconbase64></iconbase64><iscustomizable>0</iscustomizable><language>1033</language><name>EasyWT Assistant</name><runtimeprovider>0</runtimeprovider><template>cliagent-1.0.0</template><timezoneruleversionnumber>4</timezoneruleversionnumber></bot>')
     links = ""
     for flow, (key, name, use) in TOOLS.items():

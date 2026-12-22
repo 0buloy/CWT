@@ -1,5 +1,12 @@
 {
   "$kind": "BotConfiguration",
+  "channels": [
+    {
+      "$kind": "ChannelDefinition",
+      "id": "MsTeams",
+      "channelId": "MsTeams"
+    }
+  ],
   "recognizer": {
     "$kind": "CLICopilotRecognizer"
   },

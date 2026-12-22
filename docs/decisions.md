@@ -56,16 +56,31 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | 5 | Is Approver 3 the Controller? The FDS gives two job titles | Yes |
 | 6 | Is a 2307 scanned together with its support form? | Accept both; pair manually if separate |
 | 7 | A 2307 for January of this year scanned in January or February goes to Q4 of last year, so it fails the taxable-year check. The same happens to a prior-year 2307 scanned from April 16. Is that right? | Marked Invalid for a person to handle |
-| 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | One line per certificate and ATC |
+| 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | Yes, one line per payor and ATC |
 
 Item 3 is closed: the project owner confirmed that the `_V1` suffix is kept in the register and removed for BIR.
 
-The SAWT DAT layout is **not confirmed**. It follows the FDS samples and has not been compared with a file BIR accepted, for either 1702Q (Q1 to Q3) or 1702 (Q4). The comparison also decides items 2 and 8. The accepted file must stay outside this repository.
+## SAWT DAT layout
+
+Compared with two 1702Q files for Q2 2023 that the project owner supplied. They stay outside this repository. **Still to confirm: that BIR accepted these two files.** Until then items 2 and 8 stay open, although both files agree on them. There was no 1702 (Q4) file, so the annual return uses the same layout unconfirmed.
+
+| Part | Both files show |
+|---|---|
+| Fields | Every line has 15. Header and trailer are filled up with blanks |
+| Sequence | 8 digits, `00000001` |
+| Branch code | 4 digits, taken from the payor TIN. A branch above 9999 stops the run |
+| Names | Upper case. Full stops and hyphens stay; other symbols are dropped and leave the gap, so `A & B` becomes `A  B` |
+| Order | By payor name, then ATC. One file has two neighbouring payors swapped; EasyWT keeps strict name order |
+| Trailer (item 2) | Carries the totals of tax base and tax withheld |
+| Same payor and ATC (item 8) | Added into one line. A different branch or name spelling is a separate line |
+| Lines and name | CRLF, also after the trailer. TIN + `0000` + MMYYYY + form + `.DAT` |
+
+Not shown by the files: individual payors, whose last, first and middle names are left blank here; and names with accents, which are written without them. The nature of income comes from the ATC table.
 
 ## Rules added while building the library
 
 - Quarters use the Philippine calendar day, because Dataverse stores times in UTC.
-- Names are compared without case, punctuation or accents, and `&` equals "and". The DAT file uses the same cleaned names.
+- Names are compared without case, punctuation or accents, and `&` equals "and". The DAT file has its own name rule, see SAWT DAT layout.
 - Bulk approval is all or nothing: one unsuitable certificate stops the whole batch.
 - After a rejection, a corrected certificate starts a new round, so earlier approvers can approve it again.
 - Recon has three more results than planned: Missing Reference (Oracle row has no reference number), Reversed (Oracle amounts net to zero, so the customer is not chased) and Not In Oracle.

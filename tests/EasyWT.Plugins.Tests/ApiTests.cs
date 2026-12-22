@@ -53,7 +53,7 @@ public class ApiTests
         Assert.Equal([1, 2, 3, 4], db.Rows("ewt_approvalhistory").Where(h => ((EntityReference)h["ewt_certificateid"]).Id.ToString() == one).Select(h => (int)h["ewt_step"]).Order());
         var first = Sawt(tax); var second = Sawt(a3);
         Assert.Equal("00011122200000320261702Q.DAT", first["FileName"]); Assert.Equal(first["Content"], second["Content"]);
-        Assert.EndsWith("CSAWT,C1702Q,000111222,0000,03/2026,1000.00,10.00\r\n", (string)first["Content"]);
+        Assert.EndsWith("CSAWT,C1702Q,000111222,0000,03/2026,1000.00,10.00,,,,,,,,\r\n", (string)first["Content"]);
         Assert.Equal([1, 2], db.Rows("ewt_sawtrun").Select(r => (int)r["ewt_version"]).Order());
         Assert.Equal(2, db.Rows("ewt_sawtrunline").Count());
     }
@@ -170,7 +170,10 @@ public class ApiTests
     [Fact] public void Large_quarter_reads_every_page()
     {
         db.PageSize = 7; for (var i = 1; i <= 40; i++) Finish(Scan(Data(i)));
-        Assert.Equal(42, ((string)Sawt(tax)["Content"]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Length);
+        // One payor and ATC: a single DAT line, but every certificate stays on record.
+        Assert.Equal(3, ((string)Sawt(tax)["Content"]).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Length);
+        var lines = db.Rows("ewt_sawtrunline").ToList(); Assert.Equal(40, lines.Select(l => ((EntityReference)l["ewt_certificateid"]).Id).Distinct().Count());
+        Assert.Equal(820m, lines.Sum(l => (decimal)l["ewt_taxbase"])); Assert.All(lines, l => Assert.Equal(1, l["ewt_lineno"]));
     }
 
     [Fact] public void Date_rules_file_matches_the_built_in_rules()

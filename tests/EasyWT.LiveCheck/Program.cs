@@ -30,7 +30,7 @@ var type = ((RetrieveCurrentOrganizationResponse)db.Execute(new RetrieveCurrentO
 Console.WriteLine($"{db.ConnectedOrgFriendlyName} ({type})");
 if (type == Microsoft.Xrm.Sdk.Organization.OrganizationType.Customer) { Console.WriteLine("This is a production environment. Stopped."); return 1; }
 
-var root = new DirectoryInfo(AppContext.BaseDirectory); while (!Directory.Exists(Path.Combine(root!.FullName, "data"))) root = root.Parent;
+var root = new DirectoryInfo(System.AppContext.BaseDirectory); while (!Directory.Exists(Path.Combine(root!.FullName, "data"))) root = root.Parent;
 List<Entity> Find(string table, params (string, object)[] eq)
 {
     var q = new QueryExpression(table) { ColumnSet = new(true) }; foreach (var (c, v) in eq) q.Criteria.AddCondition(c, ConditionOperator.Equal, v); return [.. db.RetrieveMultiple(q).Entities];

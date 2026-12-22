@@ -2,7 +2,7 @@
 
 Everything that changes a certificate goes through a server-side action (a Custom API). The app, flows and agent call these actions, so none of them can skip a rule.
 
-**This solution has not been imported into a tenant yet.** It packs, matches Microsoft's solution schema, and its actions pass tests against a simulated Dataverse. The first import may still show problems.
+The solution imports and publishes in a development environment. `tests/EasyWT.LiveCheck` loads the reference data and checks the actions there. It uses made-up data, refuses to run in production, and gives the signed-in user every EasyWT role in that environment.
 
 ## Import it into a development environment
 

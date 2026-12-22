@@ -606,7 +606,7 @@ Screens:
                               FillPortions: |-
                                 =0
                               DisplayMode: |-
-                                =If(FilesReady && HasRole("TaxUser") || HasRole("ArAp"), DisplayMode.Edit, DisplayMode.Disabled)
+                                =If(FilesReady && (HasRole("TaxUser") || HasRole("ArAp")), DisplayMode.Edit, DisplayMode.Disabled)
                               Tooltip: |-
                                 =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
                         - rcExport:

@@ -4,10 +4,12 @@
 Shared parts, such as the side menu, are defined once here and repeated on each screen.
 Once people edit the app in Studio, sync from there and stop using this script.
 """
-import pathlib, re
+import os, pathlib, re
 
 SRC = pathlib.Path(__file__).resolve().parent / "src"
 WIDE = "App.Width >= 1000"
+# The EasyWT Read file flow, under the name it has in the app. Empty until someone adds the flow to the app in Studio.
+READ_FLOW = os.environ.get("READ_FLOW", "")
 
 # ---------- helpers ----------
 def ctl(name, control, props, children=(), variant=None):
@@ -353,8 +355,19 @@ def recon():
     kpi = lambda p, n: box("rcBox" + p, "Vertical", [text("rcLbl" + p, f'"{n}"', "Parent.Width", 11, 24, "ColorMute"), text("rcNum" + p, f"Text({count(n)}, \"#,##0\")", "Parent.Width", 24, 48, weight="Bold")], FillPortions="1", **pad(18, 10))
     one = "!IsBlank(ThisItem.'Control numbers') && !(\",\" in ThisItem.'Control numbers')"
     kind = "Switch(ThisItem.Result, [@'Recon result'].Matched, \"good\", [@'Recon result'].'Amount difference', \"bad\", [@'Recon result'].'Pending 2307', \"warn\", \"none\")"
-    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches')", [heading("rc", "Oracle reconciliation", file_button("rcUpload", "Upload Oracle report", 190, "primary", 'HasRole("TaxUser") || HasRole("ArAp")'), file_button("rcExport", "Export to Excel", 150)),
-        note("rcNote", f'"Upload and export: {WAIT_NOTE[0].lower() + WAIT_NOTE[1:]}"', Visible="!FilesReady"),
+    may = '(HasRole("TaxUser") || HasRole("ArAp"))'
+    close = "Set(varImport, false); Reset(attOracle)"
+    # The flow only turns the file into text. Dataverse checks the role, reads the file and reconciles it.
+    load_ = act(f"Set(varOracle, First(attOracle.Attachments)); Set(varOracleText, {READ_FLOW}.Run({{name: varOracle.DisplayName, contentBytes: varOracle.Value}}).content);\nSet(varImported, Environment.ewt_ImportOracleReport({{FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)}}))",
+        f"Refresh('Recon batches'); Refresh('Recon results'); Reset(ddBatch); {close}; Notify(varImported.Matched & \" matched, \" & varImported.AmountDifference & \" with an amount difference, \" & varImported.Pending & \" pending.\", NotificationType.Success)")
+    chosen = "CountRows(attOracle.Attachments)"
+    upload = [panel("rcImport", [box("rcImportRow", "Horizontal", [
+        ctl("attOracle", "ModernAttachments", dict(AcceptedFileTypes='[".xlsx"]', MaxAttachments="1", MaxAttachmentSize="20", AccessibleLabel='"Oracle report"', DropZoneText='"Drop the Oracle CWT report here, or click to browse"', NoAttachmentsText='"No file chosen"', DropShadow="DropShadow.None", BasePaletteColor="ColorTeal", Height="200", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="200")),
+        box("rcImportSide", "Vertical", [drop("ddOraYear", '"Year"', "Years", "ThisItem.Value", "First(Years)", "false"), drop("ddOraQuarter", '"Quarter"', '["1", "2", "3", "4"]', "ThisItem.Value", "{Value: Text(RoundUp(Month(Today()) / 3, 0))}", "false"),
+            box("rcImportActs", "Horizontal", [button("rcImportGo", 'If(varBusy, "Working...", "Import")', load_, 130, "primary", DisplayMode=f"If(varBusy || {chosen} <> 1, DisplayMode.Disabled, DisplayMode.Edit)"), button("rcImportNo", '"Cancel"', close, 100)], Height="44", LayoutGap="10")], Width="250", LayoutGap="8")], Height="200", LayoutGap="16")], Height="230", Visible="varImport")] if READ_FLOW else []
+    start = button("rcUpload", '"Upload Oracle report"', "Set(varImport, true)", 190, "primary", Visible=may) if READ_FLOW else file_button("rcUpload", "Upload Oracle report", 190, "primary", may)
+    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches')" + ("; Set(varImport, false)" if READ_FLOW else ""), [heading("rc", "Oracle reconciliation", start, file_button("rcExport", "Export to Excel", 150)),
+        note("rcNote", f'"{"Export" if READ_FLOW else "Upload and export"}: {WAIT_NOTE[0].lower() + WAIT_NOTE[1:]}"', Visible="!FilesReady"), *upload,
         box("rcFilters", "Horizontal", [drop("ddBatch", '"Oracle report"', "Sort('Recon batches', 'Created On', SortOrder.Descending)", "ThisItem.Name & \", Q\" & ThisItem.Quarter & \" \" & ThisItem.Year", "First(Sort('Recon batches', 'Created On', SortOrder.Descending))", "false"),
             drop("ddResult", '"Result"', "ResultFilters", "ThisItem.t", "First(ResultFilters)", "false", 220)], Height="66", LayoutGap="12"),
         box("rcKpis", "Horizontal", [kpi("Ok", "Matched"), kpi("Diff", "Amount difference"), kpi("Wait", "Pending 2307")], Height="96", **PANEL),

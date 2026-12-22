@@ -1648,7 +1648,7 @@ Screens:
                                     LayoutMinHeight: |-
                                       =0
                                     FillPortions: |-
-                                      =30
+                                      =40
                                     PaddingLeft: |-
                                       =0
                                     PaddingRight: |-
@@ -2015,7 +2015,7 @@ Screens:
                                           LayoutMinHeight: |-
                                             =0
                                           FillPortions: |-
-                                            =30
+                                            =40
                                           PaddingLeft: |-
                                             =0
                                           PaddingRight: |-

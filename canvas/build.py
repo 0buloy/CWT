@@ -350,7 +350,7 @@ def intake():
         table("in", items, [("Name", "File", 22, "ThisItem.'File name'"), ("On", "Received", 110, "Text(ThisItem.'Created On', \"dd-mmm-yyyy\")", "N"),
             ("No", "Control number", 120, button("inOpen", "ThisItem.Certificate.'Control number'", OPEN_CERT("ThisItem.Certificate.Certificate"), 116, "link", Align="Align.Left", PaddingLeft="0", Visible="!IsBlank(ThisItem.Certificate)")),
             ("Type", "Type", 110, "If(ThisItem.'Support form' = 'Support form (Intake files)'.Yes, \"Support form\", \"2307\")", "N"), ("St", "Status", 104, tag("inTag", "Text(ThisItem.'Status (ewt_status)')", kind, 100)),
-            ("Why", "Detail", 30, "ThisItem.Detail", "N"), ("Act", "Action", 90, button("inPairOpen", '"Pair"', "Set(varPair, ThisItem); Reset(txtPair)", 84, AccessibleLabel="\"Pair \" & ThisItem.'File name'", Visible=unpaired))], '"No files match."')])
+            ("Why", "Detail", 40, "ThisItem.Detail", "N"), ("Act", "Action", 90, button("inPairOpen", '"Pair"', "Set(varPair, ThisItem); Reset(txtPair)", 84, AccessibleLabel="\"Pair \" & ThisItem.'File name'", Visible=unpaired))], '"No files match."')])
 
 # ---------- recon ----------
 def recon():
@@ -376,7 +376,7 @@ def recon():
             drop("ddResult", '"Result"', "ResultFilters", "ThisItem.t", "First(ResultFilters)", "false", 220)], Height="66", LayoutGap="12"),
         box("rcKpis", "Horizontal", [kpi("Ok", "Matched"), kpi("Diff", "Amount difference"), kpi("Wait", "Pending 2307")], Height="96", **PANEL),
         table("rc", f'SortByColumns({rows % ", ddResult.Selected.any || Result = ddResult.Selected.v"}, "ewt_name", SortOrder.Ascending)', [("Ref", "Reference number", 16, "ThisItem.'Reference number'"), ("Who", "Customer", 22, "ThisItem.'Trading partner'"), ("Ora", "Oracle CWT", 13, "Money(ThisItem.'Oracle CWT')", "R"),
-            ("Sup", "Support form CWT", 14, "Money(ThisItem.'Support form CWT')", "R"), ("Dif", "Difference", 12, "Money(ThisItem.Difference)", "R"), ("Res", "Result", 144, tag("rcTag", "Text(ThisItem.Result)", kind, 140)),
+            ("Sup", "Support CWT", 14, "Money(ThisItem.'Support form CWT')", "R"), ("Dif", "Difference", 12, "Money(ThisItem.Difference)", "R"), ("Res", "Result", 144, tag("rcTag", "Text(ThisItem.Result)", kind, 140)),
             ("Cert", "Certificates", 150, button("rcOpen", "If(IsBlank(ThisItem.'Control numbers'), \"Not received\", ThisItem.'Control numbers')", OPEN_CERT("LookUp(Certificates, 'Control number' = ThisItem.'Control numbers').Certificate"), 146, "link", Align="Align.Left", PaddingLeft="0", DisplayMode=f"If({one}, DisplayMode.Edit, DisplayMode.Disabled)"))],
             "If(IsEmpty('Recon batches'), \"No Oracle report has been uploaded yet.\", \"No results match.\")")])
 

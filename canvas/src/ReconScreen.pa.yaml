@@ -1986,9 +1986,9 @@ Screens:
                                   Control: ModernText
                                   Properties:
                                     AccessibleLabel: |-
-                                      ="Support form CWT"
+                                      ="Support CWT"
                                     Text: |-
-                                      ="Support form CWT"
+                                      ="Support CWT"
                                     Size: |-
                                       =10
                                     Height: |-

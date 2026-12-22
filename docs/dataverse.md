@@ -40,6 +40,11 @@ All roles can read every EasyWT table, so a user can see all companies' certific
 | `ewt_GetFileHash` | Service | Hash a file for the duplicate check |
 | `ewt_SaveReading` | Service | Interpret and save the raw AI Builder result |
 | `ewt_ReportFailure` | Service | Show a failed file on the Intake screen |
+| `ewt_GetMyAccess` | Anyone | List the caller's own EasyWT roles, so the app shows the right buttons |
+| `ewt_GetDashboard` | Any EasyWT role | Counts for a year, and what is waiting now |
+| `ewt_ImportOracleReport` | Tax User, AR/AP | Read the Oracle Excel report and reconcile it |
+| `ewt_ExportReport` | Any EasyWT role | Build a report as an Excel file, up to one year |
+| `ewt_GetDailySummary` | Service | List the daily summary emails to send |
 | `ewt_PairSupportForm` | Tax User | Link a support form to its 2307 |
 | `ewt_SaveCorrection` | Tax User | Save a correction and optionally submit it |
 | `ewt_Approve` | Approver at that level | Approve one, or several Valid ones |

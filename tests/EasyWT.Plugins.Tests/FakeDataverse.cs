@@ -36,7 +36,7 @@ sealed class FakeDataverse : IOrganizationService, IOrganizationServiceFactory, 
         {
             var v = Plain(e.Contains(c.AttributeName) ? e[c.AttributeName] : null);
             bool Eq(object x) => v is string s && x is string t ? string.Equals(s, t, StringComparison.OrdinalIgnoreCase) : Equals(v, x);
-            return c.Operator switch { ConditionOperator.Equal => Eq(c.Values[0]), ConditionOperator.In => c.Values.Any(Eq), _ => throw new NotSupportedException() };
+            return c.Operator switch { ConditionOperator.Equal => Eq(c.Values[0]), ConditionOperator.In => c.Values.Any(Eq), ConditionOperator.GreaterEqual => v is IComparable a && a.CompareTo(c.Values[0]) >= 0, ConditionOperator.LessThan => v is IComparable b && b.CompareTo(c.Values[0]) < 0, _ => throw new NotSupportedException() };
         })).OrderBy(e => e.Id).ToList();
         var page = all.Skip((q.PageInfo.PageNumber - 1) * PageSize).Take(PageSize).Select(e =>
         {   // Unrequested columns are missing, as in Dataverse.

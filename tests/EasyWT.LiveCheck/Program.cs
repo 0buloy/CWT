@@ -1,3 +1,4 @@
+using EasyWT.Plugins;
 // Loads reference data and checks the EasyWT actions in a real DEVELOPMENT environment.
 //   dotnet run -- <environment url> <token cache file> [login|seed|check]
 // All data is made up. "check" gives the signed-in user every EasyWT role in that environment.
@@ -122,6 +123,16 @@ int Check()
     var batch = db.Create(new("ewt_reconbatch") { ["ewt_name"] = "Live check " + run, ["ewt_year"] = year, ["ewt_quarter"] = 4 });
     foreach (var (r, v) in new[] { (reference, amount / 100), ("LCX" + run, 5m) }) db.Create(new("ewt_oracleline") { ["ewt_name"] = r, ["ewt_reconbatchid"] = new EntityReference("ewt_reconbatch", batch), ["ewt_reference"] = r, ["ewt_partner"] = "Sample Payor Corp", ["ewt_amount"] = v });
     var rec = Call("ewt_RunRecon", ("ReconBatchId", batch.ToString())); Say("Recon finds one match and one pending", rec["Matched"] is 1 && rec["Pending"] is 1, $"{rec["Matched"]} {rec["Pending"]}");
+
+    var access = (string)Call("ewt_GetMyAccess")["Roles"]; Say("Access lists the caller's roles", access.Contains("TaxUser") && access.Contains("Approver3"), access);
+    var dash = System.Text.Json.JsonDocument.Parse((string)Call("ewt_GetDashboard", ("Year", year))["Json"]).RootElement;
+    Say("Dashboard counts this year", dash.GetProperty("loaded").GetInt32() == Find("ewt_certificate").Count(c => ((DateTime)c["ewt_scandate"]).Year == year), dash.GetProperty("loaded"));
+    var xlsx = Workbook.Write("S", ["Transaction Number", "Trading Partner", "NET CWT Amount"], [[run + "-X", "Sample Payor Corp", 12.5m], [null, null, 12.5m]]);
+    var oracle = Call("ewt_ImportOracleReport", ("FileName", run + ".xlsx"), ("Content", Convert.ToBase64String(xlsx)), ("Year", year), ("Quarter", 4)); Say("Oracle Excel report is imported", oracle["Pending"] is 1, oracle["Pending"]);
+    var export = Call("ewt_ExportReport", ("Report", "recon"), ("OptionsJson", $"{{\"batchId\":\"{oracle["ReconBatchId"]}\"}}")); var cells = Workbook.Read(Convert.FromBase64String((string)export["Content"]))[0];
+    Say("Recon is exported to Excel", cells.Any(r => r.Contains("Pending 2307")) && cells.Count - 1 == (int)export["RowCount"], export["FileName"]);
+    var custom = Call("ewt_ExportReport", ("Report", "custom"), ("OptionsJson", $"{{\"from\":\"{year}-01-01\",\"to\":\"{year}-12-31\",\"dateColumn\":\"a1Date\",\"columns\":[\"controlNumber\"]}}")); Say("Customized report by approval date", custom["RowCount"] is 0, custom["RowCount"]);
+    var mails = (string)Call("ewt_GetDailySummary")["Json"]; Say("Daily summary can be read", mails.StartsWith("["), mails.Length);
 
     // One person cannot approve at three levels, so an administrator sets the stage here only to exercise the SAWT writer, then puts it back.
     var company = Find("ewt_legalentity", ("ewt_name", "Sample Stores"))[0]; var stage = Cert(good)["ewt_stage"]; string sawt = "";

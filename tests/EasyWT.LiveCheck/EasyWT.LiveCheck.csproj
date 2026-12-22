@@ -10,4 +10,8 @@
     <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Makes and reads the Excel files. -->
+    <Compile Include="../../src/plugins/Workbook.cs;../../src/rules/*.cs" LinkBase="Shared" />
+  </ItemGroup>
 </Project>

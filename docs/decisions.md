@@ -58,6 +58,7 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | 6 | Is a 2307 scanned together with its support form? | Accept both; pair manually if separate |
 | 7 | A 2307 for January of this year scanned in January or February goes to Q4 of last year, so it fails the taxable-year check. The same happens to a prior-year 2307 scanned from April 16. Is that right? | Marked Invalid for a person to handle |
 | 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | One line per certificate and ATC |
+| 9 | Which Oracle column holds the reference number on the support form: Transaction Number or SI Number? | Transaction Number. Change it in the `OracleReferenceColumn` setting |
 
 ## Rules added while building the library
 
@@ -83,3 +84,10 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 - If the period, a TIN, the payor name, a total or a tax amount is missing or unreadable, the certificate waits for a person whatever its other scores.
 - A file that failed keeps its control number when it is tried again. The same content at a different address is a duplicate.
 - A support form whose file name contains a control number is paired with that certificate automatically.
+
+## Rules added while building the canvas app
+
+- Emails are one summary each weekday morning, sent only to people whose notifications are on in Users and who have something waiting. Admins are also told about files that could not be read.
+- An Oracle report is refused as a whole if any line has no valid amount. Its total row is skipped only when it equals the lines above it.
+- Customized reports have one row per income line. If a certificate was rejected, its earlier approval dates no longer count.
+- Report periods are limited to one year at a time.

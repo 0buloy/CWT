@@ -39,6 +39,15 @@ namespace EasyWT.Plugins
             return Read(q);
         }
 
+        /// <summary>From the first value up to, but not including, the second.</summary>
+        public List<Entity> Between(string table, string[]? columns, string column, DateTime from, DateTime before)
+        {
+            var q = new QueryExpression(table) { ColumnSet = columns == null ? new ColumnSet(true) : new ColumnSet(columns), PageInfo = new PagingInfo { Count = 5000, PageNumber = 1 } };
+            q.Criteria.AddCondition(column, ConditionOperator.GreaterEqual, from);
+            q.Criteria.AddCondition(column, ConditionOperator.LessThan, before);
+            return Read(q);
+        }
+
         public List<Entity> AllIn<T>(string table, string[]? columns, string column, IEnumerable<T> values) where T : notnull
         {
             var result = new List<Entity>();

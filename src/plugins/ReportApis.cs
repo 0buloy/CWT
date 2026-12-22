@@ -48,20 +48,28 @@ namespace EasyWT.Plugins
         protected override void Run(Call call)
         {
             if (!call.Caller.IsService) call.Caller.RequireAny(Role.TaxUser, Role.ArAp);
-            var batch = call.Db.Lock("ewt_reconbatch", call.Id("ReconBatchId"));
+            var rows = Reconcile(call.Db, call.Id("ReconBatchId"));
+            call.Return("Matched", rows.Count(r => r.Result == ReconResult.Matched));
+            call.Return("AmountDifference", rows.Count(r => r.Result == ReconResult.AmountDifference));
+            call.Return("Pending", rows.Count(r => r.Result == ReconResult.Pending2307));
+        }
+
+        internal static System.Collections.Generic.List<ReconRow> Reconcile(Store db, Guid batchId)
+        {
+            var batch = db.Lock("ewt_reconbatch", batchId);
             if (batch.Read<bool>("ewt_processed")) throw new RuleException("This report was already reconciled. Upload it again to start over.");
-            var oracle = call.Db.All("ewt_oracleline", null, ("ewt_reconbatchid", batch.Id)).Select(o => new OracleLine { Reference = o.Read<string>("ewt_reference"), TradingPartner = o.Read<string>("ewt_partner"), NetCwt = o.Read<decimal>("ewt_amount") }).ToList();
+            var oracle = db.All("ewt_oracleline", null, ("ewt_reconbatchid", batch.Id)).Select(o => new OracleLine { Reference = o.Read<string>("ewt_reference"), TradingPartner = o.Read<string>("ewt_partner"), NetCwt = o.Read<decimal>("ewt_amount") }).ToList();
             if (oracle.Count == 0) throw new RuleException("The Oracle report has no lines.");
 
             // Support lines with a reference in the report, plus everything filed for the same quarter.
-            var certs = call.Db.All("ewt_certificate", new[] { "ewt_name" }, ("ewt_sawtyear", batch.Read<int>("ewt_year")), ("ewt_sawtquarter", batch.Read<int>("ewt_quarter")));
-            var formsOfQuarter = call.Db.AllIn("ewt_supportform", new[] { "ewt_name" }, "ewt_certificateid", certs.Select(c => c.Id));
-            var lines = call.Db.AllIn("ewt_supportline", null, "ewt_supportformid", formsOfQuarter.Select(f => f.Id))
-                .Concat(call.Db.AllIn("ewt_supportline", null, "ewt_refkey", oracle.Select(o => Reconciliation.Key(o.Reference)).Where(k => k.Length > 0).Distinct()))
+            var certs = db.All("ewt_certificate", new[] { "ewt_name" }, ("ewt_sawtyear", batch.Read<int>("ewt_year")), ("ewt_sawtquarter", batch.Read<int>("ewt_quarter")));
+            var formsOfQuarter = db.AllIn("ewt_supportform", new[] { "ewt_name" }, "ewt_certificateid", certs.Select(c => c.Id));
+            var lines = db.AllIn("ewt_supportline", null, "ewt_supportformid", formsOfQuarter.Select(f => f.Id))
+                .Concat(db.AllIn("ewt_supportline", null, "ewt_refkey", oracle.Select(o => Reconciliation.Key(o.Reference)).Where(k => k.Length > 0).Distinct()))
                 .GroupBy(l => l.Id).Select(g => g.First()).ToList();
-            var forms = call.Db.AllIn("ewt_supportform", new[] { "ewt_certificateid" }, "ewt_supportformid", lines.Select(l => l.Read<EntityReference>("ewt_supportformid").Id).Distinct())
+            var forms = db.AllIn("ewt_supportform", new[] { "ewt_certificateid" }, "ewt_supportformid", lines.Select(l => l.Read<EntityReference>("ewt_supportformid").Id).Distinct())
                 .Where(f => f.Read<EntityReference>("ewt_certificateid") != null).ToDictionary(f => f.Id, f => f.Read<EntityReference>("ewt_certificateid").Id);
-            var owners = call.Db.AllIn("ewt_certificate", new[] { "ewt_name", "ewt_stage", "ewt_validation" }, "ewt_certificateid", forms.Values.Distinct())
+            var owners = db.AllIn("ewt_certificate", new[] { "ewt_name", "ewt_stage", "ewt_validation" }, "ewt_certificateid", forms.Values.Distinct())
                 .Where(c => c.Choice<Stage>("ewt_stage") != Stage.WithArAp && c.Choice<Stage>("ewt_stage") != Stage.Extracting).ToDictionary(c => c.Id);
             var support = lines.Where(l => forms.TryGetValue(l.Read<EntityReference>("ewt_supportformid").Id, out var c) && owners.ContainsKey(c)).Select(l =>
             {
@@ -70,16 +78,14 @@ namespace EasyWT.Plugins
             });
 
             var rows = Reconciliation.Run(oracle, support);
-            call.Db.CreateMany("ewt_reconline", rows.Select(r => new Entity("ewt_reconline")
+            db.CreateMany("ewt_reconline", rows.Select(r => new Entity("ewt_reconline")
             {
                 ["ewt_name"] = r.Reference.Length == 0 ? "(no reference)" : EntityText.Cut(r.Reference, 200), ["ewt_reconbatchid"] = batch.ToEntityReference(), ["ewt_partner"] = EntityText.Cut(r.TradingPartner, 200),
                 ["ewt_oraclecwt"] = r.OracleCwt, ["ewt_supportcwt"] = r.SupportCwt, ["ewt_difference"] = r.Difference, ["ewt_result"] = EntityText.Choice(r.Result),
                 ["ewt_controlnumbers"] = EntityText.Cut(string.Join(", ", r.ControlNumbers), 2000), ["ewt_notifyarap"] = r.NotifyArAp
             }));
-            call.Db.Update(new Entity("ewt_reconbatch", batch.Id) { ["ewt_processed"] = true });
-            call.Return("Matched", rows.Count(r => r.Result == ReconResult.Matched));
-            call.Return("AmountDifference", rows.Count(r => r.Result == ReconResult.AmountDifference));
-            call.Return("Pending", rows.Count(r => r.Result == ReconResult.Pending2307));
+            db.Update(new Entity("ewt_reconbatch", batch.Id) { ["ewt_processed"] = true });
+            return rows;
         }
     }
 }

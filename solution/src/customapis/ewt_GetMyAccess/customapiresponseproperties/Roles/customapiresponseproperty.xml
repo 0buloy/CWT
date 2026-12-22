@@ -1,0 +1,1 @@
+<customapiresponseproperty uniquename="Roles"><description default="Roles"><label description="Roles" languagecode="1033" /></description><displayname default="Roles"><label description="Roles" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_GetMyAccess.Roles</name><type>10</type></customapiresponseproperty>

@@ -196,6 +196,7 @@ namespace EasyWT.Plugins
             {
                 ["ewt_name"] = EntityText.Cut(call.Required("FileName"), 400), ["ewt_documenturl"] = url, ["ewt_issupportform"] = call.Flag("IsSupportForm"), ["ewt_status"] = EntityText.Choice(IntakeStatus.Failed), ["ewt_detail"] = detail
             });
+            call.Return("NotifyEmails", Recipients.Admins(call.Db));
         }
     }
 }

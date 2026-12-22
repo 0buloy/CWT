@@ -42,6 +42,7 @@ namespace EasyWT.Plugins
         }
 
         public void RequireService() { if (!IsService) throw new RuleException("Only the EasyWT service account can do this."); }
+        public void RequireMember() { if (Actor.Roles.Count == 0) throw new RuleException("You do not have an EasyWT role."); }
         public void RequireAny(params Role[] roles)
         { if (!Actor.Roles.Any(roles.Contains)) throw new RuleException("You do not have the role for this action."); }
     }

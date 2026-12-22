@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.1.0.0"
+VERSION = "1.2.0.0"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -82,7 +82,12 @@ APIS = {
 APIS.update({
     "ewt_GetFileHash": ("GetFileHash", "Returns the SHA-256 hash of a file, for the duplicate check", {"Content": "s"}, {"Hash": "s"}),
     "ewt_SaveReading": ("SaveReading", "Stores the raw AI Builder result of a 2307 or support form", {"IntakeFileId": "s", "PredictionJson": "s"}, {"Result": "s"}),
-    "ewt_ReportFailure": ("ReportFailure", "Marks a file that could not be processed", {"FileName": "s", "DocumentUrl": "s", "Detail": "s", "IsSupportForm": "b"}, {}),
+    "ewt_ReportFailure": ("ReportFailure", "Marks a file that could not be processed", {"FileName": "s", "DocumentUrl": "s", "Detail": "s", "IsSupportForm": "b"}, {"NotifyEmails": "s"}),
+    "ewt_GetMyAccess": ("GetMyAccess", "Returns the EasyWT roles of the person using the app", {}, {"Roles": "s", "UserId": "s"}),
+    "ewt_GetDashboard": ("GetDashboard", "Counts certificates for the dashboard", {"Year": "i"}, {"Json": "s"}),
+    "ewt_ImportOracleReport": ("ImportOracleReport", "Reads an Oracle CWT report from Excel and reconciles it", {"FileName": "s", "Content": "s", "Year": "i", "Quarter": "i"}, {"ReconBatchId": "s", "Matched": "i", "AmountDifference": "i", "Pending": "i"}),
+    "ewt_ExportReport": ("ExportReport", "Builds a report as an Excel file", {"Report": "s", "OptionsJson": "s"}, {"FileName": "s", "Content": "s", "RowCount": "i"}),
+    "ewt_GetDailySummary": ("GetDailySummary", "Lists the daily summary emails to send", {}, {"Json": "s"}),
 })
 API_TYPE = {"b": 0, "i": 7, "s": 10}
 ROLES = ["Tax User", "AR/AP", "Approver 1", "Approver 2", "Approver 3", "Admin", "Super Admin", "Service"]

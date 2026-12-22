@@ -62,6 +62,8 @@ namespace EasyWT.Plugins
             try { using (var s = new MemoryStream(Encoding.UTF8.GetBytes(text))) return (T?)new DataContractJsonSerializer(typeof(T)).ReadObject(s) ?? throw new RuleException("The document data is empty."); }
             catch (Exception e) when (e is SerializationException || e is FormatException || e is OverflowException) { throw new RuleException("The document data could not be read."); }
         }
+        public static string Write<T>(T value) where T : class
+        { using (var s = new MemoryStream()) { new DataContractJsonSerializer(typeof(T)).WriteObject(s, value); return Encoding.UTF8.GetString(s.ToArray()); } }
         /// <summary>An unreadable date becomes null, which validation reports.</summary>
         public static DateTime? Date(string? s) => DateTime.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : (DateTime?)null;
     }

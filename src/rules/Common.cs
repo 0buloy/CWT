@@ -15,6 +15,8 @@ namespace EasyWT.Rules
     {
         /// <summary>Dataverse stores UTC. Scan dates decide the SAWT quarter, so use the Philippine calendar day.</summary>
         public static DateTime FromUtc(DateTime utc) => utc.AddHours(8).Date;
+        /// <summary>The moment a Philippine day starts.</summary>
+        public static DateTime StartUtc(DateTime day) => DateTime.SpecifyKind(day.Date.AddHours(-8), DateTimeKind.Utc);
     }
 
     /// <summary>Taxpayer number: 9 digits plus an optional branch code of up to 5 digits.</summary>

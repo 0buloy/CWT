@@ -2,7 +2,7 @@
 
 How to move EasyWT from the development environment to UAT, and then to production. Do the same steps in both, so that UAT is also the rehearsal.
 
-**Tried so far:** EasyWT runs in one development environment. Its managed package exports without missing parts and without development settings. Importing that package into a second environment has **not** been tried yet. Plan half a day more for the first time.
+**Tried so far:** EasyWT runs in one development environment. Its managed package (1.4.0.0, December 22, 2026) contains the app, the 11 flows and the assistant, has no missing parts, and carries no setting values. Importing that package into a second environment has **not** been tried yet. Plan half a day more for the first time.
 
 ## 1. Settle these first
 
@@ -49,9 +49,7 @@ If credits run out, scans are no longer read and show as Failed on Intake. Set a
 
 ## 4. Package the release (developer)
 
-Once, in development:
-
-- [ ] Add the app to the solution: **Solutions > EasyWT > Add existing > App > Canvas app > Outside Dataverse > EasyWT > Add**. The app is not in the solution yet, so without this step the package has no app. **This cannot be undone**, but it changes nothing for people who use the app.
+The app was added to the EasyWT solution on December 22, 2026, so the package now includes it.
 
 For each release:
 
@@ -63,7 +61,9 @@ For each release:
   pac solution export --name EasyWT --managed --path EasyWT_managed.zip --environment <development address>
   ```
 
-- [ ] Check that the zip has a `CanvasApps` folder. If not, the app was not added.
+- [ ] Export again without `--managed`, as the source copy. A managed solution cannot be exported again.
+- [ ] Check that the zip has a `CanvasApps` folder.
+- [ ] Do not add the zips to the code repository: the app file inside holds the address of the development environment. The app uses the environment it is imported into, so confirm that in the quick check in section 10.
 - [ ] Keep the zip with its version number. You need it to go back.
 
 ## 5. Import (IT with the developer)

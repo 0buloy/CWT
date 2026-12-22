@@ -28,6 +28,8 @@ Uploads, exports and the scan view use three flows: EasyWT Read file, EasyWT Sav
 
 Edit `canvas/build.py`, run `python3 canvas/build.py`, then compile the folder into the app and save it in Studio. If someone edits the app in Studio, sync those changes back first, or the next compile replaces them.
 
+Then publish the app **before** you close Studio: compiled screens are not in the app until you save. Close Studio and the authoring tool before you export or change the solution, because an open session locks the app.
+
 ## Click-through for Approvals and Review
 
 1. Preview the app. Approvals opens on the queue for your role.

@@ -1,0 +1,1 @@
+<customapiresponseproperty uniquename="Hash"><description default="Hash"><label description="Hash" languagecode="1033" /></description><displayname default="Hash"><label description="Hash" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_GetFileHash.Hash</name><type>10</type></customapiresponseproperty>

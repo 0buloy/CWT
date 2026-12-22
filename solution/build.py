@@ -8,12 +8,13 @@ Run from the repository root after building the plug-in:
     python3 solution/build.py verify solution/EasyWT.zip
 Once the solution lives in a tenant, export from there and stop using this script.
 """
-import pathlib, re, shutil, uuid
+import json, pathlib, re, shutil, uuid
 from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.0.0.0"
+VERSION = "1.1.0.0"
+FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
 gid = lambda name: str(uuid.uuid5(NS, name))
@@ -78,9 +79,26 @@ APIS = {
     "ewt_GenerateSawt": ("GenerateSawt", "Creates the next version of a SAWT DAT file", {"LegalEntityId": "s", "Year": "i", "Quarter": "i"}, {"SawtRunId": "s", "FileName": "s", "Content": "s"}),
     "ewt_RunRecon": ("RunRecon", "Compares an Oracle report with the support forms", {"ReconBatchId": "s"}, {"Matched": "i", "AmountDifference": "i", "Pending": "i"}),
 }
+APIS.update({
+    "ewt_GetFileHash": ("GetFileHash", "Returns the SHA-256 hash of a file, for the duplicate check", {"Content": "s"}, {"Hash": "s"}),
+    "ewt_SaveReading": ("SaveReading", "Stores the raw AI Builder result of a 2307 or support form", {"IntakeFileId": "s", "PredictionJson": "s"}, {"Result": "s"}),
+    "ewt_ReportFailure": ("ReportFailure", "Marks a file that could not be processed", {"FileName": "s", "DocumentUrl": "s", "Detail": "s", "IsSupportForm": "b"}, {}),
+})
 API_TYPE = {"b": 0, "i": 7, "s": 10}
 ROLES = ["Tax User", "AR/AP", "Approver 1", "Approver 2", "Approver 3", "Admin", "Super Admin", "Service"]
 role_id = lambda i: f"e3a10000-0000-4000-8000-{i + 1:012d}"
+
+# Settings that differ per environment: schema name -> (label, help)
+ENV = {
+    "ewt_ScanSite": ("EasyWT scan site", "Address of the SharePoint site that receives the scans"),
+    "ewt_ScanLibrary": ("EasyWT scan library", "Id of the document library that receives the scans"),
+    "ewt_Folder2307": ("EasyWT 2307 folder", "Folder for 2307 scans, for example /EasyWT Scans/2307"),
+    "ewt_FolderSupport": ("EasyWT support form folder", "Folder for support form scans, for example /EasyWT Scans/Support forms"),
+    "ewt_Model2307": ("EasyWT 2307 model", "Id of the published AI Builder model that reads 2307 certificates"),
+    "ewt_ModelSupport": ("EasyWT support form model", "Id of the published AI Builder model that reads support forms"),
+}
+CONNECTIONS = {"ewt_SharePoint": ("EasyWT SharePoint", "shared_sharepointonline"), "ewt_Dataverse": ("EasyWT Dataverse", "shared_commondataserviceforapps")}
+FLOWS = {"EasyWT Intake 2307": ("ewt_Folder2307", "ewt_Model2307", False), "EasyWT Intake support form": ("ewt_FolderSupport", "ewt_ModelSupport", True)}
 
 HEAD = '<?xml version="1.0" encoding="utf-8"?>\n'
 XSI = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
@@ -89,13 +107,13 @@ FLAGS = "<IsCustomizable>1</IsCustomizable><IsRenameable>1</IsRenameable><CanMod
 
 def write(path, text):
     p = SRC / path; p.parent.mkdir(parents=True, exist_ok=True)
-    # Dataverse takes the first node of a Custom API file, so an XML header there breaks the import.
-    p.write_text(("" if path.startswith("customapis/") else HEAD) + text + "\n", encoding="utf-8")
+    # Dataverse takes the first node of these files, so an XML header there breaks the import.
+    p.write_text(("" if path.startswith(("customapis/", "environmentvariabledefinitions/")) else HEAD) + text + "\n", encoding="utf-8")
 
 def attribute(name, kind, body, label, level="none", custom=1, create=1, read=1, update=1, mask="ValidForAdvancedFind|ValidForForm|ValidForGrid"):
     return (f'<attribute PhysicalName="{name}"><Type>{kind}</Type><Name>{name.lower()}</Name><LogicalName>{name.lower()}</LogicalName><RequiredLevel>{level}</RequiredLevel><DisplayMask>{mask}</DisplayMask>'
             f"<ImeMode>auto</ImeMode><ValidForUpdateApi>{update}</ValidForUpdateApi><ValidForReadApi>{read}</ValidForReadApi><ValidForCreateApi>{create}</ValidForCreateApi><IsCustomField>{custom}</IsCustomField><IsAuditEnabled>1</IsAuditEnabled><IsSecured>0</IsSecured>"
-            f"<IntroducedVersion>{VERSION}</IntroducedVersion>{FLAGS}{body}{names(label)}</attribute>")
+            f"<IntroducedVersion>{FIRST}</IntroducedVersion>{FLAGS}{body}{names(label)}</attribute>")
 
 def column(name, label, spec):
     level = "required" if spec.endswith("!") else "none"; spec = spec.rstrip("!"); k, arg = spec[0], spec[1:]
@@ -109,10 +127,10 @@ def column(name, label, spec):
     if k == "c": return attribute(name, "picklist", f"<AppDefaultValue>-1</AppDefaultValue><OptionSetName>{arg[1:]}</OptionSetName>", label, level)
     options = "".join(f'<option value="{v}"><labels><label description="{t}" languagecode="1033" /></labels></option>' for v, t in ((1, "Yes"), (0, "No")))
     # The option set belongs to the column, so its name includes the table.
-    return attribute(name, "bit", f'<AppDefaultValue>0</AppDefaultValue><optionset Name="{{table}}_{name}"><OptionSetType>bit</OptionSetType><IntroducedVersion>{VERSION}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names(label)}<options>{options}</options></optionset>', label, level)
+    return attribute(name, "bit", f'<AppDefaultValue>0</AppDefaultValue><optionset Name="{{table}}_{name}"><OptionSetType>bit</OptionSetType><IntroducedVersion>{FIRST}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names(label)}<options>{options}</options></optionset>', label, level)
 
 def status(table, owned):
-    def oset(kind, opts): return f'<optionset Name="{table}_{kind}code"><OptionSetType>{"state" if kind == "state" else "status"}</OptionSetType><IntroducedVersion>{VERSION}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names("Status" if kind == "state" else "Status reason")}{opts}</optionset>'
+    def oset(kind, opts): return f'<optionset Name="{table}_{kind}code"><OptionSetType>{"state" if kind == "state" else "status"}</OptionSetType><IntroducedVersion>{FIRST}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names("Status" if kind == "state" else "Status reason")}{opts}</optionset>'
     lab = lambda t: f'<labels><label description="{t}" languagecode="1033" /></labels>'
     states = f'<states><state value="0" defaultstatus="1" invariantname="Active">{lab("Active")}</state><state value="1" defaultstatus="2" invariantname="Inactive">{lab("Inactive")}</state></states>'
     stats = f'<statuses><status value="1" state="0">{lab("Active")}</status><status value="2" state="1">{lab("Inactive")}</status></statuses>'
@@ -126,12 +144,12 @@ def entity(name, d):
     attrs += "".join(column(c, *v).replace("{table}", name) for c, v in cols.items()) + status(name, owned)
     key = ""
     if keys:
-        key = (f'<EntityKeys><EntityKey><Name>{name}_key</Name><LogicalName>{name}_key</LogicalName><IntroducedVersion>{VERSION}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names("Unique " + label.lower())}'
+        key = (f'<EntityKeys><EntityKey><Name>{name}_key</Name><LogicalName>{name}_key</LogicalName><IntroducedVersion>{FIRST}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names("Unique " + label.lower())}'
                f'<EntityKeyAttributes>{"".join(f"<AttributeName>{k}</AttributeName>" for k in keys)}</EntityKeyAttributes></EntityKey></EntityKeys>')
     info = (f'<entity Name="{name}"><LocalizedNames><LocalizedName description={quoteattr(label)} languagecode="1033" /></LocalizedNames><LocalizedCollectionNames><LocalizedCollectionName description={quoteattr(plural)} languagecode="1033" /></LocalizedCollectionNames>'
             f'<Descriptions><Description description={quoteattr("EasyWT: " + plural.lower())} languagecode="1033" /></Descriptions><attributes>{attrs}</attributes>{key}<EntitySetName>{set_name(name)}</EntitySetName>'
             f'<IsDuplicateCheckSupported>0</IsDuplicateCheckSupported><OwnershipTypeMask>{"UserOwned" if owned else "OrgOwned"}</OwnershipTypeMask><IsAuditEnabled>1</IsAuditEnabled><IsActivity>0</IsActivity><IsCustomizable>1</IsCustomizable><IsRenameable>1</IsRenameable>'
-            f"<CanCreateAttributes>1</CanCreateAttributes><CanCreateForms>1</CanCreateForms><CanCreateViews>1</CanCreateViews><ChangeTrackingEnabled>1</ChangeTrackingEnabled><IntroducedVersion>{VERSION}</IntroducedVersion></entity>")
+            f"<CanCreateAttributes>1</CanCreateAttributes><CanCreateForms>1</CanCreateForms><CanCreateViews>1</CanCreateViews><ChangeTrackingEnabled>1</ChangeTrackingEnabled><IntroducedVersion>{FIRST}</IntroducedVersion></entity>")
     return f'<Entity {XSI}><Name LocalizedName={quoteattr(label)} OriginalName={quoteattr(label)}>{name}</Name><EntityInfo>{info}</EntityInfo><FormXml /><SavedQueries /></Entity>'
 
 def set_name(n): return n + ("es" if n.endswith(("s", "ch")) else "s") if not n.endswith("y") else n[:-1] + "ies"
@@ -142,7 +160,7 @@ def view(name, d):
     return (f'<savedqueries {XSI}><savedquery><IsCustomizable>1</IsCustomizable><CanBeDeleted>0</CanBeDeleted><isquickfindquery>0</isquickfindquery><isprivate>0</isprivate><isdefault>1</isdefault><savedqueryid>{{{q}}}</savedqueryid>'
             f'<layoutxml><grid name="resultset" jump="ewt_name" select="1" icon="1" preview="1"><row name="result" id="{name}id">{cells}</row></grid></layoutxml><querytype>0</querytype>'
             f'<fetchxml><fetch version="1.0" mapping="logical"><entity name="{name}"><attribute name="{name}id" />{attrs}<order attribute="ewt_name" descending="false" /><filter type="and"><condition attribute="statecode" operator="eq" value="0" /></filter></entity></fetch></fetchxml>'
-            f'<IntroducedVersion>{VERSION}</IntroducedVersion><LocalizedNames><LocalizedName description={quoteattr("Active " + d[1])} languagecode="1033" /></LocalizedNames></savedquery></savedqueries>')
+            f'<IntroducedVersion>{FIRST}</IntroducedVersion><LocalizedNames><LocalizedName description={quoteattr("Active " + d[1])} languagecode="1033" /></LocalizedNames></savedquery></savedqueries>')
 
 def relationships():
     out = {}
@@ -152,12 +170,60 @@ def relationships():
             target = spec[2:].rstrip("!")
             # Records under a certificate cannot be removed by deleting it: tax history has to stay.
             out.setdefault(target, []).append(
-                f'<EntityRelationship Name="{t}_{c}"><EntityRelationshipType>OneToMany</EntityRelationshipType><IsCustomizable>1</IsCustomizable><IntroducedVersion>{VERSION}</IntroducedVersion><IsHierarchical>0</IsHierarchical>'
+                f'<EntityRelationship Name="{t}_{c}"><EntityRelationshipType>OneToMany</EntityRelationshipType><IsCustomizable>1</IsCustomizable><IntroducedVersion>{FIRST}</IntroducedVersion><IsHierarchical>0</IsHierarchical>'
                 f"<ReferencingEntityName>{t}</ReferencingEntityName><ReferencedEntityName>{'SystemUser' if target == 'systemuser' else target}</ReferencedEntityName><CascadeAssign>NoCascade</CascadeAssign><CascadeDelete>Restrict</CascadeDelete><CascadeReparent>NoCascade</CascadeReparent><CascadeShare>NoCascade</CascadeShare><CascadeUnshare>NoCascade</CascadeUnshare>"
                 f"<ReferencingAttributeName>{c}</ReferencingAttributeName><RelationshipDescription><Descriptions><Description description={quoteattr(label)} languagecode=\"1033\" /></Descriptions></RelationshipDescription>"
                 f'<EntityRelationshipRoles><EntityRelationshipRole><NavPaneDisplayOption>UseCollectionName</NavPaneDisplayOption><NavPaneArea>Details</NavPaneArea><NavPaneOrder>10000</NavPaneOrder><NavigationPropertyName>{c}</NavigationPropertyName><RelationshipRoleType>1</RelationshipRoleType></EntityRelationshipRole>'
                 f"<EntityRelationshipRole><NavigationPropertyName>{t}_{c}</NavigationPropertyName><RelationshipRoleType>0</RelationshipRoleType></EntityRelationshipRole></EntityRelationshipRoles></EntityRelationship>")
     return out
+
+def flow(folder, model, support):
+    """Watches one folder: hash, register, read with AI Builder, save. Any failure is shown on the Intake screen."""
+    env = lambda n: f"@parameters('{ENV[n][0]} ({n})')"
+    sp, dv = "shared_sharepointonline", "shared_commondataserviceforapps"
+    def step(api, op, params, after=None, secret=False):
+        x = {"runAfter": after or {}, "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{api}", "connectionName": api, "operationId": op}, "parameters": params, "authentication": "@parameters('$authentication')"}}
+        if secret: x["runtimeConfiguration"] = {"secureData": {"properties": ["inputs", "outputs"]}}  # tax data stays out of the run history
+        return x
+    act = lambda name, items, after=None, secret=False: step(dv, "PerformUnboundAction", {"actionName": name, **{f"item/{k}": v for k, v in items.items()}}, after, secret)
+    ok = lambda n: {n: ["Succeeded"]}
+    mime = "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))"
+    register = {"FileName": "@triggerBody()?['{FilenameWithExtension}']", "FileHash": "@outputs('Get_file_hash')?['body/Hash']", "DocumentUrl": "@triggerBody()?['{Link}']", "UploadedByEmail": "@triggerBody()?['Author']?['Email']", "IsSupportForm": support}
+    read = {"recordId": env(model), "item/requestv2/mimeType": mime, "item/requestv2/base64Encoded": "@body('Get_file_content')"}
+    if not support: read["item/requestv2/pages"] = "1"  # the certificate is one page, and every page costs credits
+    process = {
+        "Get_file_content": step(sp, "GetFileContent", {"dataset": env("ewt_ScanSite"), "id": "@triggerBody()?['{Identifier}']", "inferContentType": True}, None, True),
+        "Get_file_hash": act("ewt_GetFileHash", {"Content": "@base64(body('Get_file_content'))"}, ok("Get_file_content"), True),
+        "Register": act("ewt_RegisterDocument", register, ok("Get_file_hash")),
+        # Two first scans of a month can compete for the first number. The one that lost tries again.
+        "Register_again": act("ewt_RegisterDocument", register, {"Register": ["Failed", "TimedOut"]}),
+        "Registration": {"runAfter": {"Register_again": ["Succeeded", "Skipped"]}, "type": "Compose", "inputs": "@coalesce(body('Register_again'), body('Register'))"},
+        "If_not_duplicate": {"runAfter": ok("Registration"), "type": "If", "expression": {"equals": ["@outputs('Registration')?['IsDuplicate']", False]}, "else": {"actions": {}}, "actions": {
+            "Read_document": step(dv, "aibuilderpredict_formsprocessing", read, None, True),
+            "Reading": {"runAfter": ok("Read_document"), "type": "Compose", "inputs": {"labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']", "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"}, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}},
+            "Save_reading": act("ewt_SaveReading", {"IntakeFileId": "@outputs('Registration')?['IntakeFileId']", "PredictionJson": "@string(outputs('Reading'))"}, ok("Reading"), True)}},
+    }
+    detail = "@coalesce(" + ", ".join(f"body('{n}')?['error']?['message']" for n in ("Save_reading", "Read_document", "Register_again", "Get_file_hash")) + ", 'The file could not be processed. Open the flow run for details.')"
+    actions = {
+        "Process": {"runAfter": {}, "type": "Scope", "actions": process},
+        "Report_failure": act("ewt_ReportFailure", {"FileName": register["FileName"], "DocumentUrl": register["DocumentUrl"], "Detail": detail, "IsSupportForm": support}, {"Process": ["Failed", "TimedOut"]}),
+        "Mark_run_failed": {"runAfter": {"Report_failure": ["Succeeded", "Failed", "TimedOut"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
+    }
+    used = ["ewt_ScanSite", "ewt_ScanLibrary", folder, model]
+    parameters = {"$connections": {"defaultValue": {}, "type": "Object"}, "$authentication": {"defaultValue": {}, "type": "SecureObject"}, **{f"{ENV[n][0]} ({n})": {"defaultValue": "", "type": "String", "metadata": {"schemaName": n, "description": ENV[n][1]}} for n in used}}
+    trigger = {"recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']", "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{sp}", "connectionName": sp, "operationId": "GetOnNewFileItems"}, "parameters": {"dataset": env("ewt_ScanSite"), "table": env("ewt_ScanLibrary"), "folderPath": env(folder)}, "authentication": "@parameters('$authentication')"}}
+    refs = {api: {"runtimeSource": "embedded", "connection": {"connectionReferenceLogicalName": name}, "api": {"name": api}} for name, (_, api) in CONNECTIONS.items()}
+    return {"properties": {"connectionReferences": refs, "definition": {"$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#", "contentVersion": "1.0.0.0", "parameters": parameters, "triggers": {"When_a_file_is_added": trigger}, "actions": actions}}, "schemaVersion": "1.0.0.0"}
+
+def write_flows():
+    for name, args in FLOWS.items():
+        g = gid("flow:" + name).upper(); f = f"{name.replace(' ', '')}-{g}.json"
+        p = SRC / "Workflows" / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(flow(*args), indent=2), encoding="utf-8")
+        # Imported switched off: it needs connections, settings and a trained model first.
+        write(f"Workflows/{f}.data.xml", f'<Workflow WorkflowId="{{{g.lower()}}}" Name="{name}" {XSI}><JsonFileName>/Workflows/{f}</JsonFileName><Type>1</Type><Subprocess>0</Subprocess><Category>5</Category><Mode>0</Mode><Scope>4</Scope><OnDemand>0</OnDemand><TriggerOnCreate>0</TriggerOnCreate><TriggerOnDelete>0</TriggerOnDelete><AsyncAutodelete>0</AsyncAutodelete><SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure><StateCode>0</StateCode><StatusCode>1</StatusCode><RunAs>1</RunAs><IsTransacted>1</IsTransacted><IntroducedVersion>1.1.0.0</IntroducedVersion><IsCustomizable>1</IsCustomizable><BusinessProcessType>0</BusinessProcessType><IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers><PrimaryEntity>none</PrimaryEntity><LocalizedNames><LocalizedName languagecode="1033" description="{name}" /></LocalizedNames></Workflow>')
+    for n, (label, text) in ENV.items():
+        lab = lambda tag, t: f'<{tag} default={quoteattr(t)}><label description={quoteattr(t)} languagecode="1033" /></{tag}>'
+        write(f"environmentvariabledefinitions/{n}/environmentvariabledefinition.xml", f'<environmentvariabledefinition schemaname="{n}">{lab("description", text)}{lab("displayname", label)}<introducedversion>1.1.0.0</introducedversion><iscustomizable>1</iscustomizable><isrequired>0</isrequired><secretstore>0</secretstore><type>100000000</type></environmentvariabledefinition>')
 
 def privileges(role):
     p = {}
@@ -176,6 +242,13 @@ def privileges(role):
 
 def check_names():
     """Every ewt_ name and every parameter used in the C# code must exist here."""
+    def calls(x):
+        if isinstance(x, dict):
+            if "actionName" in x: yield x["actionName"], {k[5:] for k in x if k.startswith("item/")}
+            for v in x.values(): yield from calls(v)
+    for name, f in FLOWS.items():
+        for api, sent in calls(flow(*f)):
+            if sent != set(APIS[api][2]): raise SystemExit(f"{name} sends {sorted(sent)} to {api}")
     known = set(TABLES) | {c for d in TABLES.values() for c in d[4]} | {t + "id" for t in TABLES} | {"ewt_name"} | set(APIS)
     code = "\n".join(f.read_text() for f in sorted((ROOT / "src/plugins").glob("*.cs")))
     missing = set(re.findall(r"\bewt_[A-Za-z0-9_]+", code)) - known
@@ -203,12 +276,13 @@ def verify(zip_path):
     import zipfile
     z = zipfile.ZipFile(zip_path); x = z.read("customizations.xml").decode("utf-8-sig")
     want = {"<Entity>|<Entity ": len(TABLES), "<savedquery>": len(TABLES), "<EntityRelationship ": sum(v[1].startswith("l:") for d in TABLES.values() for v in d[4].values()),
-            "<Role ": len(ROLES), "<PluginType ": len(APIS), "<EntityKey>": sum(bool(d[5]) for d in TABLES.values())}
+            "<Role ": len(ROLES), "<Workflow ": len(FLOWS), "<connectionreference ": len(CONNECTIONS), "<PluginType ": len(APIS), "<EntityKey>": sum(bool(d[5]) for d in TABLES.values())}
     for tag, n in want.items():
         got = len(re.findall(tag, x))
         if got != n: raise SystemExit(f"{tag}: expected {n}, packed {got}")
     apis = sum(n.endswith("/customapi.xml") for n in z.namelist()); params = sum(n.endswith(("parameter.xml", "property.xml")) for n in z.namelist())
     if apis != len(APIS) or params != sum(len(v[2]) + len(v[3]) for v in APIS.values()): raise SystemExit("Custom APIs are missing from the package")
+    if sum(n.endswith("environmentvariabledefinition.xml") for n in z.namelist()) != len(ENV): raise SystemExit("Settings are missing from the package")
     if not any(n.endswith(".dll") for n in z.namelist()): raise SystemExit("The plug-in is missing from the package")
     print("Package is complete")
 
@@ -219,19 +293,19 @@ def main():
         write(f"Entities/{t}/Entity.xml", entity(t, d)); write(f"Entities/{t}/SavedQueries/{{{gid('view:' + t)}}}.xml", view(t, d))
     for c, (label, opts) in CHOICES.items():
         o = "".join(f'<option value="{OPTION_BASE + i}"><labels><label description={quoteattr(x)} languagecode="1033" /></labels></option>' for i, x in enumerate(opts))
-        write(f"OptionSets/{c}.xml", f'<optionset Name="{c}" localizedName={quoteattr(label)} {XSI}><OptionSetType>picklist</OptionSetType><IsGlobal>1</IsGlobal><IntroducedVersion>{VERSION}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names(label)}<options>{o}</options></optionset>')
+        write(f"OptionSets/{c}.xml", f'<optionset Name="{c}" localizedName={quoteattr(label)} {XSI}><OptionSetType>picklist</OptionSetType><IsGlobal>1</IsGlobal><IntroducedVersion>{FIRST}</IntroducedVersion><IsCustomizable>1</IsCustomizable>{names(label)}<options>{o}</options></optionset>')
     rel = relationships()
     write("Other/Relationships.xml", f"<EntityRelationships {XSI}>" + "".join(re.sub(r"(<EntityRelationship Name=\"[^\"]+\").*", r"\1 />", r) for v in rel.values() for r in v) + "</EntityRelationships>")
     for target, r in rel.items(): write(f"Other/Relationships/{'SystemUser' if target == 'systemuser' else target}.xml", f"<EntityRelationships {XSI}>{''.join(r)}</EntityRelationships>")
     for i, r in enumerate(ROLES):
         rows = "".join(f'<RolePrivilege name="{n}" level="{l}" />' for n, l in sorted(privileges(r).items()))
-        write(f"Roles/EasyWT {r.replace('/', '')}.xml", f'<Role id="{{{role_id(i)}}}" name={quoteattr("EasyWT " + r)} {XSI}><IsCustomizable>1</IsCustomizable><IntroducedVersion>{VERSION}</IntroducedVersion><RolePrivileges>{rows}</RolePrivileges></Role>')
+        write(f"Roles/EasyWT {r.replace('/', '')}.xml", f'<Role id="{{{role_id(i)}}}" name={quoteattr("EasyWT " + r)} {XSI}><IsCustomizable>1</IsCustomizable><IntroducedVersion>{FIRST}</IntroducedVersion><RolePrivileges>{rows}</RolePrivileges></Role>')
 
     dll = ROOT / "src/plugins/bin/Release/net462/EasyWT.Plugins.dll"
     token = (ROOT / "src/plugins/publickeytoken.txt").read_text().strip()
     full = f"EasyWT.Plugins, Version=1.0.0.0, Culture=neutral, PublicKeyToken={token}"; asm = gid("assembly"); folder = f"PluginAssemblies/EasyWTPlugins-{asm.upper()}"
     types = "".join(f'<PluginType AssemblyQualifiedName="EasyWT.Plugins.{v[0]}, {full}" PluginTypeId="{gid("type:" + v[0])}" Name="EasyWT.Plugins.{v[0]}"><FriendlyName>{gid("friendly:" + v[0])}</FriendlyName></PluginType>' for v in APIS.values())
-    write(f"{folder}/EasyWTPlugins.dll.data.xml", f'<PluginAssembly FullName="{full}" PluginAssemblyId="{asm}" CustomizationLevel="1" {XSI}><IsolationMode>2</IsolationMode><SourceType>0</SourceType><IntroducedVersion>{VERSION}</IntroducedVersion><FileName>/{folder}/EasyWTPlugins.dll</FileName><PluginTypes>{types}</PluginTypes></PluginAssembly>')
+    write(f"{folder}/EasyWTPlugins.dll.data.xml", f'<PluginAssembly FullName="{full}" PluginAssemblyId="{asm}" CustomizationLevel="1" {XSI}><IsolationMode>2</IsolationMode><SourceType>0</SourceType><IntroducedVersion>{FIRST}</IntroducedVersion><FileName>/{folder}/EasyWTPlugins.dll</FileName><PluginTypes>{types}</PluginTypes></PluginAssembly>')
     shutil.copy(dll, SRC / folder / "EasyWTPlugins.dll")
 
     lab = lambda tag, t: f'<{tag} default={quoteattr(t)}><label description={quoteattr(t)} languagecode="1033" /></{tag}>'
@@ -244,10 +318,13 @@ def main():
 
     roots = [f'<RootComponent type="1" schemaName="{t}" behavior="0" />' for t in TABLES] + [f'<RootComponent type="9" schemaName="{c}" behavior="0" />' for c in CHOICES]
     roots += [f'<RootComponent type="20" id="{{{role_id(i)}}}" behavior="0" />' for i in range(len(ROLES))] + [f'<RootComponent type="91" id="{{{asm}}}" schemaName="{full}" behavior="0" />']
+    roots += [f'<RootComponent type="29" id="{{{gid("flow:" + n)}}}" behavior="0" />' for n in FLOWS]
     pub = '<Publisher><UniqueName>EasyWT</UniqueName><LocalizedNames><LocalizedName description="EasyWT" languagecode="1033" /></LocalizedNames><Descriptions /><EMailAddress xsi:nil="true" /><SupportingWebsiteUrl xsi:nil="true" /><CustomizationPrefix>ewt</CustomizationPrefix><CustomizationOptionValuePrefix>25603</CustomizationOptionValuePrefix><Addresses /></Publisher>'
     write("Other/Solution.xml", f'<ImportExportXml version="9.1.0.643" SolutionPackageVersion="9.1" languagecode="1033" generatedBy="CrmLive" {XSI}><SolutionManifest><UniqueName>EasyWT</UniqueName><LocalizedNames><LocalizedName description="EasyWT" languagecode="1033" /></LocalizedNames><Descriptions /><Version>{VERSION}</Version><Managed>0</Managed>{pub}<RootComponents>{"".join(roots)}</RootComponents><MissingDependencies /></SolutionManifest></ImportExportXml>')
-    write("Other/Customizations.xml", f"<ImportExportXml {XSI}><Entities /><Roles /><Workflows /><FieldSecurityProfiles /><Templates /><EntityMaps /><EntityRelationships /><OrganizationSettings /><optionsets /><CustomControls /><SolutionPluginAssemblies /><EntityDataProviders /><Languages><Language>1033</Language></Languages></ImportExportXml>")
-    print(f"{len(TABLES)} tables, {len(CHOICES)} choices, {len(APIS)} actions, {len(ROLES)} roles")
+    write_flows()
+    refs = "".join(f'<connectionreference connectionreferencelogicalname="{n}"><connectionreferencedisplayname>{l}</connectionreferencedisplayname><connectorid>/providers/Microsoft.PowerApps/apis/{a}</connectorid><iscustomizable>1</iscustomizable><promptingbehavior>0</promptingbehavior><statecode>0</statecode><statuscode>1</statuscode></connectionreference>' for n, (l, a) in CONNECTIONS.items())
+    write("Other/Customizations.xml", f"<ImportExportXml {XSI}><Entities /><Roles /><Workflows /><FieldSecurityProfiles /><Templates /><EntityMaps /><EntityRelationships /><OrganizationSettings /><optionsets /><CustomControls /><SolutionPluginAssemblies /><EntityDataProviders /><connectionreferences>{refs}</connectionreferences><Languages><Language>1033</Language></Languages></ImportExportXml>")
+    print(f"{len(TABLES)} tables, {len(CHOICES)} choices, {len(APIS)} actions, {len(ROLES)} roles, {len(FLOWS)} flows")
 
 if __name__ == "__main__":
     import sys

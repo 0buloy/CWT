@@ -9,9 +9,12 @@ namespace EasyWT.Rules
 
     public static class ControlNumbers
     {
+        /// <summary>The series a scan date belongs to, as MMYY.</summary>
+        public static string Month(DateTime scanDate) => $"{scanDate.Month:00}{scanDate.Year % 100:00}";
+
         public static string Issue(DateTime scanDate, ISequence sequence)
         {
-            var key = $"{scanDate.Month:00}{scanDate.Year % 100:00}";
+            var key = Month(scanDate);
             var n = sequence.Next(key);
             if (n < 1 || n > 99999) throw new RuleException("The control number series for this month is full.");
             return $"{key}-{n:00000}";

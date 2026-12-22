@@ -38,8 +38,8 @@ public class ApiTests
          "payorSignatory":{"signed":true,"name":"A","title":"B","tin":"1"},"payeeSignatory":{"signed":true,"name":"A","title":"B","tin":"1"},
          "lines":[{"nature":"{{Nature}}","atc":"WC158","month1":{{total}},"month2":null,"total":{{total}},"taxWithheld":{{tax ?? total / 100}}}]}
         """);
-    ParameterCollection Register(string? hash = null, bool support = false, string by = "tax") => db.Call<RegisterDocument>(svc,
-        ("FileName", "a.pdf"), ("FileHash", hash ?? "H" + ++files), ("DocumentUrl", "https://example.com/a.pdf"), ("UploadedByEmail", by + "@example.com"), ("IsSupportForm", support));
+    ParameterCollection Register(string? hash = null, bool support = false, string by = "tax", string url = "https://example.com/a.pdf") => db.Call<RegisterDocument>(svc,
+        ("FileName", "a.pdf"), ("FileHash", hash ?? "H" + ++files), ("DocumentUrl", url), ("UploadedByEmail", by + "@example.com"), ("IsSupportForm", support));
     string Scan(string data, string by = "tax") { var id = (string)Register(by: by)["CertificateId"]; db.Call<SaveExtraction>(svc, ("CertificateId", id), ("DataJson", data)); return id; }
     Stage StageOf(string id) => (Stage)(db.Row("ewt_certificate", id).GetAttributeValue<OptionSetValue>("ewt_stage").Value - 256030000);
     void Approve(Guid who, params string[] ids) => db.Call<Approve>(who, ("CertificateIds", string.Join(",", ids)));
@@ -113,7 +113,7 @@ public class ApiTests
     {
         Scan(Data()); var second = Scan(Data()); Assert.Equal(Stage.NeedsReview, StageOf(second));
         Assert.Contains(db.Rows("ewt_validationresult"), r => r.Contains("ewt_message") && ((string)r["ewt_message"]).EndsWith("0526-00001"));
-        Register("same"); var again = Register("SAME"); Assert.True((bool)again["IsDuplicate"]); Assert.Equal("", again["ControlNumber"]);
+        Register("same"); var again = Register("SAME", url: "https://example.com/copy.pdf"); Assert.True((bool)again["IsDuplicate"]); Assert.Equal("", again["ControlNumber"]);
         Assert.Equal(3, db.Rows("ewt_certificate").Count());
     }
 
@@ -179,5 +179,82 @@ public class ApiTests
         var file = File.ReadAllLines(Path.Combine(dir.FullName, "data", "date-rules.csv")).Skip(1).Select(l => l.Split(','))
             .Select(c => $"{c[1]},{c[2]},{c[3].Replace(" ", "").ToLower()},{c[4]},{c[5]}");
         Assert.Equal(QuarterRules.Default.Select(r => $"{r.From},{r.To},{r.Period.ToString().ToLower()},{r.Quarter},{r.YearOffset}"), file);
+    }
+
+    // Shape of predictionOutput from an AI Builder document model.
+    static string Cell(object? v, double? c = 0.97) => v == null ? """{"value":null}""" : c == null ? $$"""{"value":"{{v}}"}""" : FormattableString.Invariant($$"""{"text":"x","value":"{{v}}","confidence":{{c}},"@odata.type":"#x"}""");
+    static string Prediction(string? drop = null, string from = "0 1 0 1 2 0 2 6", string total = "1,000.00", string extra = "", double? cells = 0.9, double low = 0.95)
+    {
+        var f = new Dictionary<string, string> { ["PeriodFrom"] = from, ["PeriodTo"] = "03/31/2026", ["PayeeTin"] = "000 111 222 00000", ["PayeeName"] = "Sample Stores Inc", ["PayeeAddress"] = "Unit 1", ["PayeeZip"] = "1 0 0 0",
+            ["PayorTin"] = "900-100-200-00000", ["PayorName"] = "Alon Corp", ["PayorAddress"] = "x", ["PayorZip"] = "1100", ["PayorSignature"] = "signed", ["PayorSignatoryName"] = "A", ["PayorSignatoryTitle"] = "B", ["PayorSignatoryTin"] = "1",
+            ["PayeeSignature"] = "signed", ["PayeeSignatoryName"] = "A", ["PayeeSignatoryTitle"] = "B", ["PayeeSignatoryTin"] = "1" };
+        var labels = string.Join(",", f.Select(x => $"\"{x.Key}\":{(x.Key == drop ? Cell(null) : Cell(x.Value, x.Key == "PayeeAddress" ? low : 0.97))}"));
+        return $$$"""{"@odata.type":"#expando","labels":{"@odata.type":"#expando",{{{labels}}} },"tables":{"IncomePayments":{"entries":[{"Nature":{{{Cell(Nature, cells)}}},"Atc":{{{Cell("wc 158", cells)}}},"Month1":{{{Cell("₱ 1,000.00", cells)}}},"Month2":{{{Cell("-", cells)}}},"Month3":{{{Cell(null)}}},"Total":{{{Cell(total, cells)}}},"TaxWithheld":{{{Cell("10.00", cells)}}} },{"Nature":{{{Cell(null)}}} },{"Nature":{{{Cell("Total")}}},"Total":{{{Cell("1,000.00")}}} }{{{extra}}}]} } }""";
+    }
+    string Read(string prediction, out string file)
+    {
+        var r = Register(); file = (string)r["IntakeFileId"]; db.Call<SaveReading>(svc, ("IntakeFileId", file), ("PredictionJson", prediction)); return (string)r["CertificateId"];
+    }
+    Entity Certificate(string id) => db.Row("ewt_certificate", id);
+
+    [Fact] public void Reading_becomes_a_valid_certificate()
+    {
+        var id = Read(Prediction(), out var file); var c = Certificate(id);
+        Assert.Equal(Stage.TaxApprover, StageOf(id)); Assert.DoesNotContain(db.Rows("ewt_validationresult"), r => !(bool)r["ewt_passed"]);
+        Assert.Equal((new DateTime(2026, 1, 1), new DateTime(2026, 3, 31), 1000m, 10m, 0.9m), (c["ewt_periodfrom"], c["ewt_periodto"], c["ewt_totalbase"], c["ewt_totaltax"], c["ewt_confidence"]));
+        Assert.Equal("WC158", Assert.Single(db.Rows("ewt_incomeline"))["ewt_atc"]);
+        Assert.Contains("already extracted", db.Fails<SaveReading>(svc, ("IntakeFileId", file), ("PredictionJson", Prediction())));
+    }
+
+    public static TheoryData<string, string> Doubtful => new()
+    {
+        { Prediction(drop: "PayorTin"), "PayorTin was not read" }, { Prediction(from: "13/45/2026"), "PeriodFrom is not a date" }, { Prediction(total: "1,0O0.00"), "Total was not read: 1,0O0.00" },
+        { Prediction(low: 0.4), "" }, { Prediction(cells: 0.5), "" }, { """{"labels":{"PayorName":{"value":"A","confidence":0.9}}}""", "No income lines were read" }
+    };
+    [Theory, MemberData(nameof(Doubtful))] public void Doubtful_reading_waits_for_a_person(string prediction, string note)
+    {
+        var id = Read(prediction, out var file); Assert.Equal(Stage.NeedsReview, StageOf(id)); Assert.True((bool)Certificate(id)["ewt_lowconfidence"]);
+        Assert.Contains(note, db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? "");
+    }
+
+    [Fact] public void Older_model_without_cell_confidence_is_accepted() => Assert.Equal(Stage.TaxApprover, StageOf(Read(Prediction(cells: null), out _)));
+
+    [Theory, InlineData("not json"), InlineData("{}"), InlineData("null"), InlineData("""{"labels":{}}""")] public void Empty_reading_is_refused(string bad)
+    { var f = (string)Register()["IntakeFileId"]; Assert.Contains("The AI reading", db.Fails<SaveReading>(svc, ("IntakeFileId", f), ("PredictionJson", bad))); }
+
+    [Theory, InlineData("1,234.50", 1234.50), InlineData("₱1 234.5", 1234.5), InlineData("-", 0.0), InlineData("12.345", null), InlineData("1.234,50", null), InlineData("(5.00)", null), InlineData("", null)]
+    public void Amounts(string text, double? expected) => Assert.Equal((decimal?)expected, Reading.ParseAmount(text));
+
+    [Theory, InlineData("2026-01-31", 1, 31), InlineData("2026-01-31T00:00:00Z", 1, 31), InlineData("1/31/2026", 1, 31), InlineData("0 1 | 3 1 | 2 0 2 6", 1, 31), InlineData("31/01/2026", 0, 0), InlineData("0131 26", 0, 0), InlineData(null, 0, 0)]
+    public void Dates(string? text, int month, int day) => Assert.Equal(month == 0 ? null : new DateTime(2026, month, day), Reading.ParseDate(text));
+
+    [Theory, InlineData("0526-00001 support.pdf", "Paired"), InlineData("support.pdf", "Unpaired"), InlineData("0526-000012.pdf", "Unpaired"), InlineData("0526-00009.pdf", "Unpaired")]
+    public void Support_form_pairs_by_file_name(string name, string expected)
+    {
+        var cert = Scan(Data());
+        var r = db.Call<RegisterDocument>(svc, ("FileName", name), ("FileHash", "S"), ("DocumentUrl", "https://example.com/s"), ("UploadedByEmail", "tax@example.com"), ("IsSupportForm", true));
+        var json = $$$"""{"labels":{"PayorName":{"value":"Alon Corp","confidence":0.9} },"tables":{"SupportLines":{"entries":[{"Reference":{{{Cell("SI-1")}}},"RefDate":{{{Cell("01/05/2026")}}},"TaxBase":{{{Cell("600.00")}}},"Vat":{{{Cell(null)}}},"Cwt":{{{Cell("6,00")}}} },{"Reference":{{{Cell("TOTAL")}}},"Cwt":{{{Cell("6.00")}}} }]} } }""";
+        Assert.Equal(expected, db.Call<SaveReading>(svc, ("IntakeFileId", r["IntakeFileId"]), ("PredictionJson", json))["Result"]);
+        var form = Assert.Single(db.Rows("ewt_supportform")); Assert.Equal(expected == "Paired" ? cert : null, form.GetAttributeValue<EntityReference>("ewt_certificateid")?.Id.ToString());
+        Assert.Equal(new DateTime(2026, 1, 5), Assert.Single(db.Rows("ewt_supportline"))["ewt_refdate"]);
+    }
+
+    [Fact] public void Failed_file_can_be_retried_with_its_number()
+    {
+        (string, object)[] fail = [("FileName", "a.pdf"), ("DocumentUrl", "https://example.com/a.pdf"), ("Detail", "AI Builder is out of credits"), ("IsSupportForm", false)];
+        db.Call<ReportFailure>(svc, fail); db.Call<ReportFailure>(svc, fail); Assert.Single(db.Rows("ewt_intakefile"));
+        var first = Register("h1"); Assert.Single(db.Rows("ewt_intakefile")); // the early failure row is reused
+        db.Call<ReportFailure>(svc, fail); Assert.Equal((int)IntakeStatus.Failed, db.Row("ewt_intakefile", (string)first["IntakeFileId"]).GetAttributeValue<OptionSetValue>("ewt_status").Value - 256030000);
+        var again = Register("h1"); Assert.Equal((first["CertificateId"], first["ControlNumber"], (object)false), (again["CertificateId"], again["ControlNumber"], again["IsDuplicate"]));
+        db.Call<SaveReading>(svc, ("IntakeFileId", again["IntakeFileId"]), ("PredictionJson", Prediction()));
+        db.Call<ReportFailure>(svc, fail); Assert.Equal((int)IntakeStatus.Ready, Assert.Single(db.Rows("ewt_intakefile")).GetAttributeValue<OptionSetValue>("ewt_status").Value - 256030000); // a late failure does not undo it
+        Assert.True((bool)Register("h1")["IsDuplicate"]);
+    }
+
+    [Fact] public void Hash_and_service_only()
+    {
+        Assert.Equal("BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD", db.Call<GetFileHash>(svc, ("Content", Convert.ToBase64String("abc"u8.ToArray())))["Hash"]);
+        Assert.Contains("could not be read", db.Fails<GetFileHash>(svc, ("Content", "***")));
+        foreach (var u in new[] { nobody, tax, admin }) { Assert.Contains("service account", db.Fails<GetFileHash>(u)); Assert.Contains("service account", db.Fails<SaveReading>(u)); Assert.Contains("service account", db.Fails<ReportFailure>(u)); }
     }
 }

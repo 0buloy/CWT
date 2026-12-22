@@ -67,6 +67,8 @@ namespace EasyWT.Plugins
             var company = Tin.TryParse(c.PayeeTin, out var payee) ? companies.FirstOrDefault(e => Tin.TryParse(e.Read<string>("ewt_tin"), out var t) && t.Base == payee.Base) : null;
             if (company == null && companies.Count == 1) company = companies[0];
             var key = Duplicates.Key(c) is string k ? Hash(k) : null;
+            // Saves for one company wait for each other, so two copies read at once cannot both pass.
+            if (company != null) db.Lock("ewt_legalentity", company.Id);
             // A copy sent back to the customer does not block its replacement.
             var original = key == null ? null : db.All("ewt_certificate", new[] { "ewt_name", "ewt_stage" }, ("ewt_contenthash", key)).FirstOrDefault(e => e.Id != id && e.Choice<Stage>("ewt_stage") != Stage.WithArAp);
             var checks = outcome.Checks.ToList();
@@ -115,13 +117,19 @@ namespace EasyWT.Plugins
     {
         private readonly Store db;
         public DataverseSequence(Store db) { this.db = db; }
-        public int Next(string key)
+        /// <summary>Makes other imports of the month wait until this one is saved.</summary>
+        public Entity Hold(string key)
         {
             var row = db.All("ewt_sequence", new[] { "ewt_name" }, ("ewt_name", key)).FirstOrDefault();
             // Two first imports of a month can both get here: the unique key fails one, and the flow retries it.
             var id = row?.Id ?? db.Create(new Entity("ewt_sequence") { ["ewt_name"] = key, ["ewt_lastnumber"] = 0 });
-            var next = db.Lock("ewt_sequence", id).Read<int>("ewt_lastnumber") + 1;
-            db.Update(new Entity("ewt_sequence", id) { ["ewt_lastnumber"] = next });
+            return db.Lock("ewt_sequence", id);
+        }
+        public int Next(string key)
+        {
+            var row = Hold(key);
+            var next = row.Read<int>("ewt_lastnumber") + 1;
+            db.Update(new Entity("ewt_sequence", row.Id) { ["ewt_lastnumber"] = next });
             return next;
         }
     }

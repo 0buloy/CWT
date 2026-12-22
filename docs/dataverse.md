@@ -37,6 +37,9 @@ All roles can read every EasyWT table, so a user can see all companies' certific
 | `ewt_RegisterDocument` | Service | Record a file, detect a repeated file, issue the control number |
 | `ewt_SaveExtraction` | Service | Store and check the AI reading, then route it |
 | `ewt_SaveSupportForm` | Service | Store a support form |
+| `ewt_GetFileHash` | Service | Hash a file for the duplicate check |
+| `ewt_SaveReading` | Service | Interpret and save the raw AI Builder result |
+| `ewt_ReportFailure` | Service | Show a failed file on the Intake screen |
 | `ewt_PairSupportForm` | Tax User | Link a support form to its 2307 |
 | `ewt_SaveCorrection` | Tax User | Save a correction and optionally submit it |
 | `ewt_Approve` | Approver at that level | Approve one, or several Valid ones |
@@ -48,7 +51,7 @@ All roles can read every EasyWT table, so a user can see all companies' certific
 
 Each action runs in one transaction: if any part fails, nothing is saved.
 
-In the first import of a month, two files registered at the same moment can compete for the first number. One fails and nothing is saved for it, so the intake flow must retry.
+In the first import of a month, two files registered at the same moment can compete for the first number. One fails and nothing is saved for it. The intake flow then tries again.
 
 ## Tables
 
@@ -63,6 +66,6 @@ Columns are defined once, in `solution/build.py`. The script stops if the C# cod
 
 ## Changing the solution
 
-Until the first successful import, edit `solution/build.py` and rebuild. After that, make changes in the tenant and export them, because the tenant copy will hold forms and settings this script does not know about.
+Edit `solution/build.py`, rebuild and import. Importing over a changed environment replaces changes made there to the same component, such as a flow edited in the designer, so export those first. Once people start designing forms or flows in the tenant, export from there and stop using the script.
 
 `src/plugins/EasyWT.snk` gives the plug-in a fixed identity so updates replace the old version. It grants no access to anything.

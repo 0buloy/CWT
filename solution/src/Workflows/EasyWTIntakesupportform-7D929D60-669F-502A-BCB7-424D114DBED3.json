@@ -1,0 +1,346 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_SharePoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "EasyWT scan site (ewt_ScanSite)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_ScanSite",
+            "description": "Address of the SharePoint site that receives the scans"
+          }
+        },
+        "EasyWT scan library (ewt_ScanLibrary)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_ScanLibrary",
+            "description": "Id of the document library that receives the scans"
+          }
+        },
+        "EasyWT support form folder (ewt_FolderSupport)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_FolderSupport",
+            "description": "Folder for support form scans, for example /EasyWT Scans/Support forms"
+          }
+        },
+        "EasyWT support form model (ewt_ModelSupport)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_ModelSupport",
+            "description": "Id of the published AI Builder model that reads support forms"
+          }
+        }
+      },
+      "triggers": {
+        "When_a_file_is_added": {
+          "recurrence": {
+            "frequency": "Minute",
+            "interval": 1
+          },
+          "splitOn": "@triggerOutputs()?['body/value']",
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetOnNewFileItems"
+            },
+            "parameters": {
+              "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+              "table": "@parameters('EasyWT scan library (ewt_ScanLibrary)')",
+              "folderPath": "@parameters('EasyWT support form folder (ewt_FolderSupport)')"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "Process": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "Get_file_content": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "GetFileContent"
+                },
+                "parameters": {
+                  "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                  "id": "@triggerBody()?['{Identifier}']",
+                  "inferContentType": true
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Get_file_hash": {
+              "runAfter": {
+                "Get_file_content": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction"
+                },
+                "parameters": {
+                  "actionName": "ewt_GetFileHash",
+                  "item/Content": "@base64(body('Get_file_content'))"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Register": {
+              "runAfter": {
+                "Get_file_hash": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction"
+                },
+                "parameters": {
+                  "actionName": "ewt_RegisterDocument",
+                  "item/FileName": "@triggerBody()?['{FilenameWithExtension}']",
+                  "item/FileHash": "@outputs('Get_file_hash')?['body/Hash']",
+                  "item/DocumentUrl": "@triggerBody()?['{Link}']",
+                  "item/UploadedByEmail": "@triggerBody()?['Author']?['Email']",
+                  "item/IsSupportForm": true
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Register_again": {
+              "runAfter": {
+                "Register": [
+                  "Failed",
+                  "TimedOut"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundAction"
+                },
+                "parameters": {
+                  "actionName": "ewt_RegisterDocument",
+                  "item/FileName": "@triggerBody()?['{FilenameWithExtension}']",
+                  "item/FileHash": "@outputs('Get_file_hash')?['body/Hash']",
+                  "item/DocumentUrl": "@triggerBody()?['{Link}']",
+                  "item/UploadedByEmail": "@triggerBody()?['Author']?['Email']",
+                  "item/IsSupportForm": true
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "Registration": {
+              "runAfter": {
+                "Register_again": [
+                  "Succeeded",
+                  "Skipped"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@coalesce(body('Register_again'), body('Register'))"
+            },
+            "If_not_duplicate": {
+              "runAfter": {
+                "Registration": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@outputs('Registration')?['IsDuplicate']",
+                  false
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "Read_document": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "aibuilderpredict_formsprocessing"
+                    },
+                    "parameters": {
+                      "recordId": "@parameters('EasyWT support form model (ewt_ModelSupport)')",
+                      "item/requestv2/mimeType": "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))",
+                      "item/requestv2/base64Encoded": "@body('Get_file_content')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Reading": {
+                  "runAfter": {
+                    "Read_document": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Compose",
+                  "inputs": {
+                    "labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']",
+                    "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs"
+                      ]
+                    }
+                  }
+                },
+                "Save_reading": {
+                  "runAfter": {
+                    "Reading": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "PerformUnboundAction"
+                    },
+                    "parameters": {
+                      "actionName": "ewt_SaveReading",
+                      "item/IntakeFileId": "@outputs('Registration')?['IntakeFileId']",
+                      "item/PredictionJson": "@string(outputs('Reading'))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "Report_failure": {
+          "runAfter": {
+            "Process": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "PerformUnboundAction"
+            },
+            "parameters": {
+              "actionName": "ewt_ReportFailure",
+              "item/FileName": "@triggerBody()?['{FilenameWithExtension}']",
+              "item/DocumentUrl": "@triggerBody()?['{Link}']",
+              "item/Detail": "@coalesce(body('Save_reading')?['error']?['message'], body('Read_document')?['error']?['message'], body('Register_again')?['error']?['message'], body('Get_file_hash')?['error']?['message'], 'The file could not be processed. Open the flow run for details.')",
+              "item/IsSupportForm": true
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Mark_run_failed": {
+          "runAfter": {
+            "Report_failure": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "message": "The file could not be processed."
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

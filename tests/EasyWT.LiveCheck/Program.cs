@@ -103,6 +103,19 @@ int Check()
     Say("History has every step", Find("ewt_approvalhistory", ("ewt_certificateid", Guid.Parse(third))).Count == 3);
     try { db.Delete("ewt_certificate", Guid.Parse(good)); Say("A certificate with history cannot be deleted", false, "deleted"); } catch { Say("A certificate with history cannot be deleted", true); }
 
+    // The same raw shape AI Builder returns, so everything after the model is exercised.
+    string V(string v) => $$"""{"value":"{{v}}","confidence":0.96}""";
+    var fields = new Dictionary<string, string> { ["PeriodFrom"] = $"10/01/{year}", ["PeriodTo"] = $"12/31/{year}", ["PayeeTin"] = "000-111-222-00000", ["PayeeName"] = "Sample Stores, Inc.", ["PayeeAddress"] = "Unit 1, Sample Tower, Sample City", ["PayeeZip"] = "1000", ["PayorTin"] = "900-100-200-00000", ["PayorName"] = "Sample Payor Corp", ["PayorAddress"] = "1 Example Street", ["PayorZip"] = "1100",
+        ["PayorSignature"] = "signed", ["PayorSignatoryName"] = "A Sample", ["PayorSignatoryTitle"] = "Manager", ["PayorSignatoryTin"] = "900-000-000-00000", ["PayeeSignature"] = "signed", ["PayeeSignatoryName"] = "B Sample", ["PayeeSignatoryTitle"] = "Manager", ["PayeeSignatoryTin"] = "900-000-001-00000" };
+    string N(decimal d) => V(d.ToString("N2", CultureInfo.InvariantCulture)); var next = amount + 100;
+    var prediction = "{\"labels\":{" + string.Join(",", fields.Select(f => $"\"{f.Key}\":{V(f.Value)}")) + "},\"tables\":{\"IncomePayments\":{\"entries\":[{\"Nature\":" + V(nature) + ",\"Atc\":" + V("WC158") + ",\"Month1\":" + N(next) + ",\"Total\":" + N(next) + ",\"TaxWithheld\":" + N(next / 100) + "}]}}}";
+    var hash = (string)Call("ewt_GetFileHash", ("Content", Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(run))))["Hash"]; Say("File hash", hash.Length == 64, hash);
+    var fileE = File("e"); fileE[1] = ("FileHash", hash); fileE[2] = ("DocumentUrl", "https://example.com/" + run);
+    (string, object)[] fail = [fileE[0], fileE[2], ("Detail", "Live check"), ("IsSupportForm", false)];
+    var e1 = Call("ewt_RegisterDocument", fileE); Call("ewt_ReportFailure", fail); var e2 = Call("ewt_RegisterDocument", fileE);
+    Say("A failed file keeps its number when retried", e1["ControlNumber"].Equals(e2["ControlNumber"]) && e2["IsDuplicate"] is false, e2["ControlNumber"]);
+    var read = Call("ewt_SaveReading", ("IntakeFileId", e2["IntakeFileId"]), ("PredictionJson", prediction))["Result"]; Say("AI reading becomes a valid certificate", read is "TaxApprover", read);
+
     var file = (string)Call("ewt_RegisterDocument", File("s", true))["IntakeFileId"]; var reference = "LC" + run;
     Call("ewt_SaveSupportForm", ("IntakeFileId", file), ("DataJson", FormattableString.Invariant($$"""{"payorName":"Sample Payor Corp","lines":[{"reference":"{{reference}}","refDate":"{{year}}-10-05","taxBase":{{amount}},"vat":0,"cwt":{{amount / 100}}}]}""")));
     Call("ewt_PairSupportForm", ("IntakeFileId", file), ("CertificateId", good));

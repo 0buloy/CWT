@@ -3,7 +3,6 @@
 
 Run from the repository root after building the plug-in:
     dotnet build src/plugins -c Release
-    (cd chat && npm ci && npm run build)
     python3 solution/build.py
     pac solution pack --zipfile solution/EasyWT.zip --folder solution/src
     python3 solution/build.py verify solution/EasyWT.zip
@@ -414,14 +413,6 @@ def write_agent():
         links += f'<botcomponent_workflow botcomponentid.schemaname="{schema}" workflowid.workflowid="{gid("flow:" + flow)}"><iscustomizable>1</iscustomizable></botcomponent_workflow>'
     write("Assets/botcomponent_workflowset.xml", f"<botcomponent_workflowset>{links}</botcomponent_workflowset>")
 
-CONTROL = "ewt_EasyWT.Chat"
-def write_control():
-    """The chat component for the canvas app, built from chat/."""
-    built = ROOT / "chat/out/controls/Chat"
-    if not (built / "bundle.js").exists(): raise SystemExit("Build the chat component first: cd chat && npm ci && npm run build")
-    shutil.copytree(built, SRC / "Controls" / CONTROL)
-    write(f"Controls/{CONTROL}/ControlManifest.xml.data.xml", f"<CustomControl {XSI}><Name>{CONTROL}</Name><FileName>/Controls/{CONTROL}/ControlManifest.xml</FileName></CustomControl>")
-
 def privileges(role):
     p = {}
     for t, d in TABLES.items():
@@ -504,7 +495,6 @@ def verify(zip_path):
     if apis != len(APIS) or params != sum(len(v[2]) + len(v[3]) for v in APIS.values()): raise SystemExit("Custom APIs are missing from the package")
     if sum(n.endswith("environmentvariabledefinition.xml") for n in z.namelist()) != len(ENV): raise SystemExit("Settings are missing from the package")
     if sum(n.startswith("botcomponents/") and n.endswith("/data") for n in z.namelist()) != len(TOOLS) or f"bots/{BOT}/configuration.json" not in z.namelist() or "Assets/botcomponent_workflowset.xml" not in z.namelist(): raise SystemExit("The assistant is missing from the package")
-    if f"Controls/{CONTROL}/bundle.js" not in z.namelist() or "<CustomControl>" not in x: raise SystemExit("The chat component is missing from the package")
     if not any(n.endswith(".dll") for n in z.namelist()): raise SystemExit("The plug-in is missing from the package")
     print("Package is complete")
 
@@ -540,13 +530,13 @@ def main():
 
     roots = [f'<RootComponent type="1" schemaName="{t}" behavior="0" />' for t in TABLES] + [f'<RootComponent type="9" schemaName="{c}" behavior="0" />' for c in CHOICES]
     roots += [f'<RootComponent type="20" id="{{{role_id(i)}}}" behavior="0" />' for i in range(len(ROLES))] + [f'<RootComponent type="91" id="{{{asm}}}" schemaName="{full}" behavior="0" />']
-    roots += [f'<RootComponent type="29" id="{{{gid("flow:" + n)}}}" behavior="0" />' for n in FLOWS] + [f'<RootComponent type="66" schemaName="{CONTROL}" behavior="0" />']
+    roots += [f'<RootComponent type="29" id="{{{gid("flow:" + n)}}}" behavior="0" />' for n in FLOWS]
     pub = '<Publisher><UniqueName>EasyWT</UniqueName><LocalizedNames><LocalizedName description="EasyWT" languagecode="1033" /></LocalizedNames><Descriptions /><EMailAddress xsi:nil="true" /><SupportingWebsiteUrl xsi:nil="true" /><CustomizationPrefix>ewt</CustomizationPrefix><CustomizationOptionValuePrefix>25603</CustomizationOptionValuePrefix><Addresses /></Publisher>'
     write("Other/Solution.xml", f'<ImportExportXml version="9.1.0.643" SolutionPackageVersion="9.1" languagecode="1033" generatedBy="CrmLive" {XSI}><SolutionManifest><UniqueName>EasyWT</UniqueName><LocalizedNames><LocalizedName description="EasyWT" languagecode="1033" /></LocalizedNames><Descriptions /><Version>{VERSION}</Version><Managed>0</Managed>{pub}<RootComponents>{"".join(roots)}</RootComponents><MissingDependencies /></SolutionManifest></ImportExportXml>')
-    write_flows(); write_agent(); write_control()
+    write_flows(); write_agent()
     refs = "".join(f'<connectionreference connectionreferencelogicalname="{n}"><connectionreferencedisplayname>{l}</connectionreferencedisplayname><connectorid>/providers/Microsoft.PowerApps/apis/{a}</connectorid><iscustomizable>1</iscustomizable><promptingbehavior>0</promptingbehavior><statecode>0</statecode><statuscode>1</statuscode></connectionreference>' for n, (l, a) in CONNECTIONS.items())
     write("Other/Customizations.xml", f"<ImportExportXml {XSI}><Entities /><Roles /><Workflows /><FieldSecurityProfiles /><Templates /><EntityMaps /><EntityRelationships /><OrganizationSettings /><optionsets /><CustomControls /><SolutionPluginAssemblies /><EntityDataProviders /><connectionreferences>{refs}</connectionreferences><Languages><Language>1033</Language></Languages></ImportExportXml>")
-    print(f"{len(TABLES)} tables, {len(CHOICES)} choices, {len(APIS)} actions, {len(ROLES)} roles, {len(FLOWS)} flows, 1 assistant with {len(TOOLS)} tools, 1 chat component")
+    print(f"{len(TABLES)} tables, {len(CHOICES)} choices, {len(APIS)} actions, {len(ROLES)} roles, {len(FLOWS)} flows, 1 assistant with {len(TOOLS)} tools")
 
 if __name__ == "__main__":
     import sys

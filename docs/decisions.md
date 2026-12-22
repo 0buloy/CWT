@@ -14,7 +14,7 @@
 | SAWT | Fully approved certificates only | FDS does not say |
 | Oracle recon | Release 1, by Excel upload | Same process |
 | Agent | Status, validation help, report preparation. Cannot approve, reject or edit | New |
-| Agent engine and place | GitHub Copilot harness; chat on the Ask AI screen of the app | New |
+| Agent engine and place | GitHub Copilot harness; chat in Microsoft Teams, opened from the Ask AI screen. Chat inside the app was dropped because it needs an app registration that IT would have to approve | New |
 
 ## Certificate route
 

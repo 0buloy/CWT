@@ -82,7 +82,7 @@
                   "title": "Content",
                   "type": "string",
                   "x-ms-dynamically-added": true,
-                  "description": "Base64 content, for files made by EasyWT",
+                  "description": "Content of a file made by EasyWT: Base64, or plain text for SAWT",
                   "x-ms-content-hint": "TEXT"
                 },
                 "file": {
@@ -142,7 +142,7 @@
               "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
               "folderPath": "@outputs('Folder')",
               "name": "@outputs('Name')",
-              "body": "@base64ToBinary(if(empty(triggerBody()?['text_2']), triggerBody()?['file']?['contentBytes'], triggerBody()?['text_2']))"
+              "body": "@base64ToBinary(if(equals(triggerBody()?['text'], 'sawt'), base64(coalesce(triggerBody()?['text_2'], '')), if(empty(triggerBody()?['text_2']), triggerBody()?['file']?['contentBytes'], triggerBody()?['text_2'])))"
             },
             "authentication": "@parameters('$authentication')"
           },

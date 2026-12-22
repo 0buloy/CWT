@@ -818,39 +818,6 @@ Screens:
                           =ColorTeal
                         AccessibleLabel: |-
                           ="Reports"
-                  - rpNote:
-                      Control: ModernText
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Excel export: this turns on once the SharePoint site and its flows are connected."
-                        Text: |-
-                          ="Excel export: this turns on once the SharePoint site and its flows are connected."
-                        Size: |-
-                          =10
-                        Height: |-
-                          =24
-                        Color: |-
-                          =ColorMute
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        LayoutMinWidth: |-
-                          =0
-                        LayoutMinHeight: |-
-                          =0
-                        FillPortions: |-
-                          =0
-                        PaddingLeft: |-
-                          =0
-                        PaddingRight: |-
-                          =0
-                        PaddingTop: |-
-                          =0
-                        PaddingBottom: |-
-                          =0
-                        Width: |-
-                          =Parent.Width
-                        Visible: |-
-                          =!FilesReady && !(tabReport.Selected.Value = "SAWT files" || tabReport.Selected.Value = "Date logic")
                   - rpQuarterRow:
                       Control: GroupContainer
                       Variant: AutoLayout
@@ -1620,11 +1587,14 @@ Screens:
                                                     Control: ModernButton
                                                     Properties:
                                                       AccessibleLabel: |-
-                                                        ="Export to Excel"
+                                                        ="Export the support form summary for " & "Q" & ThisItem.Value & " " & ddSawtYear.Selected.Value
                                                       Text: |-
-                                                        ="Export to Excel"
+                                                        =If(varBusy, "Working...", "Export to Excel")
                                                       OnSelect: |-
-                                                        =Notify("This turns on once the SharePoint site and its flows are connected.", NotificationType.Information)
+                                                        =Set(varBusy, true);
+                                                        IfError(Set(varExport, Environment.ewt_ExportReport({Report: "support", OptionsJson: JSON({year: Value(ddSawtYear.Selected.Value), quarter: ThisItem.Value}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000),
+                                                        Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success));
+                                                        Set(varBusy, false)
                                                       Width: |-
                                                         =146
                                                       Height: |-
@@ -1646,9 +1616,7 @@ Screens:
                                                       FillPortions: |-
                                                         =0
                                                       DisplayMode: |-
-                                                        =If(FilesReady && false, DisplayMode.Edit, DisplayMode.Disabled)
-                                                      Tooltip: |-
-                                                        =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
+                                                        =If(varBusy || !(CountRows(Filter(Certificates, Stage = [@Stage].Completed, 'SAWT year' = Value(ddSawtYear.Selected.Value), 'SAWT quarter' = ThisItem.Value, Company.Company = ddCompany.Selected.Company)) > 0), DisplayMode.Disabled, DisplayMode.Edit)
                                                       Visible: |-
                                                         =(tabReport.Selected.Value = "Support form summary")
                         - rqNone:
@@ -2420,7 +2388,9 @@ Screens:
                                     Text: |-
                                       ="Download"
                                     OnSelect: |-
-                                      =Notify("This turns on once the SharePoint site and its flows are connected.", NotificationType.Information)
+                                      =Set(varBusy, true);
+                                      IfError(Set(varLink, EasyWTSavefile.Run("sawt", varFile.name, {text_2: varFile.content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink); Notify(varFile.name & " was saved in EasyWT Files.", NotificationType.Success));
+                                      Set(varBusy, false)
                                     Width: |-
                                       =120
                                     Height: |-
@@ -2442,9 +2412,7 @@ Screens:
                                     FillPortions: |-
                                       =0
                                     DisplayMode: |-
-                                      =If(FilesReady && false, DisplayMode.Edit, DisplayMode.Disabled)
-                                    Tooltip: |-
-                                      =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
+                                      =If(varBusy, DisplayMode.Disabled, DisplayMode.Edit)
                               - rpFileCopy:
                                   Control: ModernButton
                                   Properties:
@@ -3020,11 +2988,14 @@ Screens:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
-                                ="Export to Excel"
+                                =If(varBusy, "Working...", "Export to Excel")
                               Text: |-
-                                ="Export to Excel"
+                                =If(varBusy, "Working...", "Export to Excel")
                               OnSelect: |-
-                                =Notify("This turns on once the SharePoint site and its flows are connected.", NotificationType.Information)
+                                =Set(varBusy, true);
+                                IfError(Set(varExport, Environment.ewt_ExportReport({Report: "" & If((tabReport.Selected.Value = "Customized"), "custom", "validity") & "", OptionsJson: JSON({from: Text(dpRepFrom.SelectedDate, "yyyy-mm-dd"), to: Text(dpRepTo.SelectedDate, "yyyy-mm-dd"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000),
+                                Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success));
+                                Set(varBusy, false)
                               Width: |-
                                 =150
                               Height: |-
@@ -3046,9 +3017,7 @@ Screens:
                               FillPortions: |-
                                 =0
                               DisplayMode: |-
-                                =If(FilesReady && If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") = "", DisplayMode.Edit, DisplayMode.Disabled)
-                              Tooltip: |-
-                                =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
+                                =If(varBusy || !(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") = "" && !((tabReport.Selected.Value = "Customized") && IsEmpty(colPickCols))), DisplayMode.Disabled, DisplayMode.Edit)
                         - rpWrong:
                             Control: ModernText
                             Properties:

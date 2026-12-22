@@ -828,11 +828,14 @@ Screens:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
-                                ="Export to Excel"
+                                =If(varBusy, "Working...", "Export to Excel")
                               Text: |-
-                                ="Export to Excel"
+                                =If(varBusy, "Working...", "Export to Excel")
                               OnSelect: |-
-                                =Notify("This turns on once the SharePoint site and its flows are connected.", NotificationType.Information)
+                                =Set(varBusy, true);
+                                IfError(Set(varExport, Environment.ewt_ExportReport({Report: "recon", OptionsJson: JSON({batchId: Text(ddBatch.Selected.'Recon batch')}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000),
+                                Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success));
+                                Set(varBusy, false)
                               Width: |-
                                 =150
                               Height: |-
@@ -854,42 +857,7 @@ Screens:
                               FillPortions: |-
                                 =0
                               DisplayMode: |-
-                                =If(FilesReady && false, DisplayMode.Edit, DisplayMode.Disabled)
-                              Tooltip: |-
-                                =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
-                  - rcNote:
-                      Control: ModernText
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Export: this turns on once the SharePoint site and its flows are connected."
-                        Text: |-
-                          ="Export: this turns on once the SharePoint site and its flows are connected."
-                        Size: |-
-                          =10
-                        Height: |-
-                          =24
-                        Color: |-
-                          =ColorMute
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        LayoutMinWidth: |-
-                          =0
-                        LayoutMinHeight: |-
-                          =0
-                        FillPortions: |-
-                          =0
-                        PaddingLeft: |-
-                          =0
-                        PaddingRight: |-
-                          =0
-                        PaddingTop: |-
-                          =0
-                        PaddingBottom: |-
-                          =0
-                        Width: |-
-                          =Parent.Width
-                        Visible: |-
-                          =!FilesReady
+                                =If(varBusy || !(!IsBlank(ddBatch.Selected)), DisplayMode.Disabled, DisplayMode.Edit)
                   - rcImport:
                       Control: GroupContainer
                       Variant: AutoLayout
@@ -1236,7 +1204,8 @@ Screens:
                                                   =If(varBusy, "Working...", "Import")
                                                 OnSelect: |-
                                                   =Set(varBusy, true);
-                                                  IfError(Set(varOracle, First(attOracle.Attachments)); Set(varOracleText, EasyWTReadfile.Run({name: varOracle.DisplayName, contentBytes: varOracle.Value}).content);
+                                                  IfError(Set(varOracle, First(attOracle.Attachments)), Notify(FirstError.Message, NotificationType.Error, 8000),
+                                                  Set(varOracleText, EasyWTReadfile.Run({name: varOracle.DisplayName, contentBytes: varOracle.Value}).content), Notify(FirstError.Message, NotificationType.Error, 8000),
                                                   Set(varImported, Environment.ewt_ImportOracleReport({FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)})), Notify(FirstError.Message, NotificationType.Error, 8000), Refresh('Recon batches'); Refresh('Recon results'); Reset(ddBatch); Set(varImport, false); Reset(attOracle); Notify(varImported.Matched & " matched, " & varImported.AmountDifference & " with an amount difference, " & varImported.Pending & " pending.", NotificationType.Success));
                                                   Set(varBusy, false)
                                                 Width: |-

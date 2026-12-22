@@ -829,7 +829,7 @@ Screens:
                         LayoutDirection: |-
                           =LayoutDirection.Vertical
                         LayoutAlignItems: |-
-                          =LayoutAlignItems.Start
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
@@ -863,7 +863,7 @@ Screens:
                         PaddingBottom: |-
                           =14
                         Height: |-
-                          =140
+                          =If(ReadingOn, 226, 258)
                         Visible: |-
                           =HasRole("TaxUser") || HasRole("Admin")
                       Children:
@@ -898,13 +898,221 @@ Screens:
                                 =0
                               Width: |-
                                 =Parent.Width
+                        - inUploadRow:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Horizontal
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =150
+                              LayoutGap: |-
+                                =16
+                            Children:
+                              - attScans:
+                                  Control: ModernAttachments
+                                  Properties:
+                                    AcceptedFileTypes: |-
+                                      =[".pdf", ".png", ".jpg", ".jpeg"]
+                                    MaxAttachments: |-
+                                      =10
+                                    MaxAttachmentSize: |-
+                                      =20
+                                    AccessibleLabel: |-
+                                      ="Scans to upload"
+                                    DropZoneText: |-
+                                      ="Drop scans here, or click to browse"
+                                    NoAttachmentsText: |-
+                                      ="No files chosen"
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    BasePaletteColor: |-
+                                      =ColorTeal
+                                    Height: |-
+                                      =150
+                                    FillPortions: |-
+                                      =1
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =150
+                              - inUploadSide:
+                                  Control: GroupContainer
+                                  Variant: AutoLayout
+                                  Properties:
+                                    LayoutDirection: |-
+                                      =LayoutDirection.Vertical
+                                    LayoutAlignItems: |-
+                                      =LayoutAlignItems.Stretch
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    RadiusTopLeft: |-
+                                      =0
+                                    RadiusTopRight: |-
+                                      =0
+                                    RadiusBottomLeft: |-
+                                      =0
+                                    RadiusBottomRight: |-
+                                      =0
+                                    Width: |-
+                                      =250
+                                    LayoutGap: |-
+                                      =8
+                                  Children:
+                                    - fldddKind:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Vertical
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Stretch
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =1
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Height: |-
+                                            =66
+                                          LayoutGap: |-
+                                            =2
+                                        Children:
+                                          - lblddKind:
+                                              Control: ModernText
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  ="These files are"
+                                                Text: |-
+                                                  ="These files are"
+                                                Size: |-
+                                                  =10
+                                                Height: |-
+                                                  =20
+                                                Color: |-
+                                                  =ColorMute
+                                                FontWeight: |-
+                                                  =FontWeight.Normal
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =0
+                                                FillPortions: |-
+                                                  =0
+                                                PaddingLeft: |-
+                                                  =0
+                                                PaddingRight: |-
+                                                  =0
+                                                PaddingTop: |-
+                                                  =0
+                                                PaddingBottom: |-
+                                                  =0
+                                                Width: |-
+                                                  =Parent.Width
+                                          - ddKind:
+                                              Control: ModernDropdown
+                                              Properties:
+                                                Height: |-
+                                                  =44
+                                                Size: |-
+                                                  =11
+                                                Appearance: |-
+                                                  =Appearance.Outline
+                                                Color: |-
+                                                  =ColorInk
+                                                AccessibleLabel: |-
+                                                  ="These files are"
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                FillPortions: |-
+                                                  =0
+                                                Width: |-
+                                                  =Parent.Width
+                                                Items: |-
+                                                  =["2307 certificates", "Support forms"]
+                                                ItemDisplayText: |-
+                                                  =ThisItem.Value
+                                                Default: |-
+                                                  ={Value: "2307 certificates"}
+                                                OnChange: |-
+                                                  =false
+                                    - inUploadGo:
+                                        Control: ModernButton
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =If(varBusy, "Working...", "Upload " & CountRows(attScans.Attachments))
+                                          Text: |-
+                                            =If(varBusy, "Working...", "Upload " & CountRows(attScans.Attachments))
+                                          OnSelect: |-
+                                            =Set(varBusy, true);
+                                            Set(varSent, ForAll(attScans.Attachments As a, {name: a.DisplayName, link: IfError(EasyWTSavefile.Run(If(ddKind.Selected.Value = "Support forms", "support", "2307"), a.DisplayName, {file: {name: a.DisplayName, contentBytes: a.Value}}).link, "")}));
+                                            If(IsEmpty(Filter(varSent, link = "")), Notify(CountRows(varSent) & If(CountRows(varSent) = 1, " file uploaded.", " files uploaded."), NotificationType.Success); Reset(attScans), Notify("Not uploaded: " & Concat(Filter(varSent, link = ""), name, ", ") & ". Try these again.", NotificationType.Error, 10000));
+                                            Set(varBusy, false)
+                                          Width: |-
+                                            =160
+                                          Height: |-
+                                            =44
+                                          Size: |-
+                                            =11
+                                          FontWeight: |-
+                                            =FontWeight.Semibold
+                                          Appearance: |-
+                                            =ButtonAppearance.Primary
+                                          BasePaletteColor: |-
+                                            =ColorTeal
+                                          Color: |-
+                                            =Color.White
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =44
+                                          FillPortions: |-
+                                            =0
+                                          DisplayMode: |-
+                                            =If(varBusy || CountRows(attScans.Attachments) = 0, DisplayMode.Disabled, DisplayMode.Edit)
                         - inUploadNote:
                             Control: ModernText
                             Properties:
                               AccessibleLabel: |-
-                                ="Uploading and the scan folder turn on once the SharePoint site is connected."
+                                ="Automatic reading is off. Scans are saved in SharePoint but not read yet."
                               Text: |-
-                                ="Uploading and the scan folder turn on once the SharePoint site is connected."
+                                ="Automatic reading is off. Scans are saved in SharePoint but not read yet."
                               Size: |-
                                 =10
                               Height: |-
@@ -929,39 +1137,8 @@ Screens:
                                 =0
                               Width: |-
                                 =Parent.Width
-                        - inChoose:
-                            Control: ModernButton
-                            Properties:
-                              AccessibleLabel: |-
-                                ="Choose files"
-                              Text: |-
-                                ="Choose files"
-                              OnSelect: |-
-                                =Notify("This turns on once the SharePoint site and its flows are connected.", NotificationType.Information)
-                              Width: |-
-                                =140
-                              Height: |-
-                                =44
-                              Size: |-
-                                =11
-                              FontWeight: |-
-                                =FontWeight.Semibold
-                              Appearance: |-
-                                =ButtonAppearance.Primary
-                              BasePaletteColor: |-
-                                =ColorTeal
-                              Color: |-
-                                =Color.White
-                              LayoutMinWidth: |-
-                                =0
-                              LayoutMinHeight: |-
-                                =44
-                              FillPortions: |-
-                                =0
-                              DisplayMode: |-
-                                =If(FilesReady && false, DisplayMode.Edit, DisplayMode.Disabled)
-                              Tooltip: |-
-                                =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
+                              Visible: |-
+                                =!ReadingOn
                   - inPair:
                       Control: GroupContainer
                       Variant: AutoLayout

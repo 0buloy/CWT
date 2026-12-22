@@ -8,8 +8,9 @@ import pathlib, re
 
 SRC = pathlib.Path(__file__).resolve().parent / "src"
 WIDE = "App.Width >= 1000"
-# The EasyWT Read file flow, under the name it has in the app. Leave it empty for an app that does not have the flow yet.
+# The flows, under the names they have in the app.
 READ_FLOW = "EasyWTReadfile"
+SAVE_FLOW, SCAN_FLOW = "EasyWTSavefile", "EasyWTGetscan"
 
 # ---------- helpers ----------
 def ctl(name, control, props, children=(), variant=None):
@@ -59,8 +60,8 @@ TagBack(kind: Text): Color = Switch(kind, "good", ColorGreenBack, "warn", ColorA
 Money(amount: Number): Text = If(IsBlank(amount), "", Text(amount, "#,##0.00"));
 // Roles decide which buttons show. Dataverse checks every action again.
 HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Value = role));
-// Files need the SharePoint flows. Set this to true once they are added to the app.
-FilesReady = false;
+// Set this to true once the two intake flows are on, so uploaded scans are read.
+ReadingOn = false;
 Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});
 // Certificates waiting for any of my roles, shown in the menu
 MyWaiting = If(HasRole("Approver1"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Approver')), 0) + If(HasRole("Approver2"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Sr. Manager')), 0) + If(HasRole("Approver3"), CountRows(Filter(Certificates, Stage = [@Stage].Controller)), 0) + If(HasRole("TaxUser"), CountRows(Filter(Certificates, Stage = [@Stage].'Needs review')), 0) + If(HasRole("ArAp"), CountRows(Filter(Certificates, Stage = [@Stage].'With AR/AP')), 0);
@@ -112,8 +113,10 @@ def tag(name, value, kind, width, **p):
 VALID_KIND = lambda v: f"""Switch({v}, [@Validation].Valid, "good", [@Validation].Provisional, "warn", "bad")"""
 
 def act(call, after):
-    """Runs one Dataverse action once, and shows its own message if it is refused."""
-    return f"Set(varBusy, true);\nIfError({call}, Notify(FirstError.Message, NotificationType.Error, 8000), {after});\nSet(varBusy, false)"
+    """Runs one or more calls, stops at the first that fails and shows its message. The rest runs only if all worked."""
+    calls = [call] if isinstance(call, str) else call
+    steps = ",\n".join(f"{c}, Notify(FirstError.Message, NotificationType.Error, 8000)" for c in calls)
+    return f"Set(varBusy, true);\nIfError({steps}, {after});\nSet(varBusy, false)"
 
 # ---------- approvals ----------
 def approvals():
@@ -240,7 +243,7 @@ def review():
 """ + act(f"Environment.ewt_Approve({{CertificateIds: Text(varId), Reason: {why}}})", done(" approved.")) + ")"
     need = f"If(varBusy || IsBlank({why}), DisplayMode.Disabled, DisplayMode.Edit)"
     free = "If(varBusy, DisplayMode.Disabled, DisplayMode.Edit)"
-    tabs = f'Filter([{{t: "2307 certificate", show: true}}, {{t: "Support form", show: true}}, {{t: "Correct data", show: {fix}}}, {{t: "Customer message", show: {chase}}}], show)'
+    tabs = f'Filter([{{t: "2307 certificate", show: true}}, {{t: "Scan", show: StartsWith(varCert.\'Document link\', "https://")}}, {{t: "Support form", show: true}}, {{t: "Correct data", show: {fix}}}, {{t: "Customer message", show: {chase}}}], show)'
     tab = lambda t: f'tabDoc.Selected.t = "{t}"'
     msg = """"Hello," & Char(10) & Char(10) & "We are processing your BIR Form 2307 for " & Text(varCert.'Period from', "dd-mmm-yyyy") & " to " & Text(varCert.'Period to', "dd-mmm-yyyy") & " (our reference " & varCert.'Control number' & ")." & Char(10) & Char(10) & If(varBad = ",", "Could you please confirm the details on the certificate?", "Could you please check the following and send a corrected copy?" & Char(10) & Concat(Filter(colChecks, Passed = 'Passed (Validation results)'.No), "- " & Message, Char(10))) & Char(10) & Char(10) & "Thank you.\""""
     inp = lambda n, label, default, mx, w: field("txt" + n, f'"{label}"', "ModernTextInput", dict(Default=default, MaxLength=str(mx), Placeholder='""'), w)
@@ -257,10 +260,15 @@ def review():
             Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="2", BorderColor="ColorLine", BorderThickness="1", **pad(8, 4))], "Vertical")
     edit += [text("edLinesTitle", '"Income lines"', "Parent.Width", 12, 30, weight="Semibold"), lines,
              button("edAdd", '"Add a line"', 'Collect(colEdit, {n: Coalesce(Max(colEdit, n), 0) + 1, nature: "", atc: "", m1: "", m2: "", m3: "", total: "", tax: ""})', 130)]
+    is_pdf = 'StartsWith(varScan, "data:application/pdf")'
+    # The scan is fetched only when someone opens its tab, and once per certificate.
+    show_scan = f"""If(Self.Selected.t = "Scan" && varScanState = "", Set(varScanState, "wait"); IfError(Set(varScan, {SCAN_FLOW}.Run(varCert.'Document link').content), Set(varScanState, "bad"), Set(varScanState, "ok")))"""
     paper = lambda name, t, kids, **p: box(name, "Vertical", kids, Visible=tab(t), LayoutGap="8", FillPortions="1", LayoutOverflowY="LayoutOverflow.Scroll", **{**pad(12), **p})
     left = box("rvLeft", "Vertical", [
-        ctl("tabDoc", "ModernTabList", dict(Items=tabs, ItemDisplayText="ThisItem.t", Size="11", Height="44", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", BasePaletteColor="ColorTeal", AccessibleLabel='"Views of this certificate"')),
+        ctl("tabDoc", "ModernTabList", dict(Items=tabs, ItemDisplayText="ThisItem.t", Size="11", Height="44", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", BasePaletteColor="ColorTeal", AccessibleLabel='"Views of this certificate"', OnSelect=show_scan)),
         paper("rvForm", "2307 certificate", [html_n("htmForm", form_html())], Fill='ColorValue("#7d8a88")'), paper("rvSupport", "Support form", [html_n("htmSupport", support_html())], Fill='ColorValue("#7d8a88")'),
+        paper("rvScanBox", "Scan", [text("rvScanNote", f'If(!({WIDE}), "The screen is too narrow to show the scan here. Use Open scan.", varScanState = "bad", "The scan could not be shown here. Use Open scan.", varScanState = "ok", "", "Opening the scan...")', "Parent.Width", 11, 44, "Color.White", Visible=f'varScanState <> "ok" || !({WIDE})'),
+            ctl("imgScan", "Image", dict(Image="varScan", AccessibleLabel="\"Scan of \" & varCert.'Control number'", ImagePosition="ImagePosition.Fit", Visible=f'varScanState = "ok" && !{is_pdf}', Width="Parent.Width", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="100"))], Fill='ColorValue("#7d8a88")'),
         paper("rvEdit", "Correct data", edit), paper("rvMessage", "Customer message", [text("msgNote", '"Edit this before you send it. EasyWT does not send it for you."', "Parent.Width", 10, 24, "ColorMute"),
             ctl("txtMessage", "ModernTextInput", dict(Type="TextInputType.Multiline", Default=msg, AccessibleLabel='"Message to the customer"', Size="11", Height="320", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="320", FillPortions="0", Appearance="Appearance.Outline", Color="ColorInk")),
             button("msgCopy", '"Copy text"', 'Copy(txtMessage.Text); Notify("Copied.", NotificationType.Success)', 130)])], **PANEL, **{"FillPortions": f"If({WIDE}, 14, 0)", "Height": "620"})
@@ -283,7 +291,9 @@ def review():
         text("rvPayor", "varCert.'Payor name'", None, 12, 44, FillPortions="1", Wrap="false"), button("rvScan", '"Open scan"', "Launch(varCert.'Document link')", 130, Visible="StartsWith(varCert.'Document link', \"https://\")")], Height="44", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center")
     # Side by side on a wide screen; stacked and scrolling on a narrow one.
     body = box("rvBody", "Horizontal", [left, right], LayoutDirection=f"If({WIDE}, LayoutDirection.Horizontal, LayoutDirection.Vertical)", LayoutGap="12", FillPortions="1", LayoutOverflowY=f"If({WIDE}, LayoutOverflow.Hide, LayoutOverflow.Scroll)")
-    return dict(name="ReviewScreen", props=dict(Fill="ColorGround", OnVisible=load() + f";\n{resets}; Reset(txtReason); Reset(txtMessage); Reset(tabDoc)"), children=[shell("rv", "Approvals", [title, body, bar])])
+    # Studio allows a PDF viewer only directly on a screen, so it is laid over the Scan tab. The numbers follow shell() and the boxes above.
+    viewer = ctl("pdfScan", "PDFViewer", dict(Document="varScan", X=f"If({WIDE}, 216, 68) + 24", Y="120", Width="rvLeft.Width", Height="Parent.Height - 242", ShowControls="true", Zoom="Zoom.FitWidth", Fill='ColorValue("#7d8a88")', Visible=f'{tab("Scan")} && {WIDE} && varScanState = "ok" && {is_pdf}'))
+    return dict(name="ReviewScreen", props=dict(Fill="ColorGround", OnVisible='Set(varScan, ""); Set(varScanState, "");\n' + load() + f";\n{resets}; Reset(txtReason); Reset(txtMessage); Reset(tabDoc)"), children=[shell("rv", "Approvals", [title, body, bar]), viewer])
 
 # ---------- tables on the other screens ----------
 def table(p, items, cols, empty, size=52, **box_props):
@@ -304,8 +314,11 @@ def heading(p, title, *right): return box(p + "TitleRow", "Horizontal", [text(p 
 def drop(name, label, items, show, default, change, width=None, **p): return field(name, label, "ModernDropdown", dict(Items=items, ItemDisplayText=show, Default=default, OnChange=change), width, **p)
 def panel(name, kids, **p): return box(name, "Vertical", kids, **{"LayoutGap": "8", **PANEL, **pad(16, 14), **p})
 def screen(name, prefix, current, visible, content): return dict(name=name, props=dict(Fill="ColorGround", **({"OnVisible": visible} if visible else {})), children=[shell(prefix, current, content)])
-WAIT_NOTE = "This turns on once the SharePoint site and its flows are connected."
-def file_button(name, label, width, look="plain", ready="false"): return button(name, f'"{label}"', f'Notify("{WAIT_NOTE}", NotificationType.Information)', width, look, DisplayMode=f"If(FilesReady && {ready}, DisplayMode.Edit, DisplayMode.Disabled)", Tooltip=f'If(FilesReady, "", "{WAIT_NOTE}")')
+def export_button(name, report, options, ready="true", width=150, look="plain", **p):
+    """Dataverse builds the Excel file, a flow saves it in SharePoint, and it opens in a new tab."""
+    on = act([f'Set(varExport, Environment.ewt_ExportReport({{Report: "{report}", OptionsJson: {options}}}))', f'Set(varLink, {SAVE_FLOW}.Run("export", varExport.FileName, {{text_2: varExport.Content}}).link)'],
+             'Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success)')
+    return button(name, 'If(varBusy, "Working...", "Export to Excel")', on, width, look, DisplayMode=f"If(varBusy || !({ready}), DisplayMode.Disabled, DisplayMode.Edit)", **p)
 def note(name, body, **p): return text(name, body, "Parent.Width", 10, 24, "ColorMute", **p)
 
 # ---------- dashboard ----------
@@ -340,9 +353,19 @@ def intake():
     items = "Sort(Filter('Intake files', StartsWith('File name', txtFile.Text), ddIntake.Selected.any || 'Status (ewt_status)' = ddIntake.Selected.v), 'Created On', SortOrder.Descending)"
     found = "LookUp(Certificates, 'Control number' = Trim(txtPair.Text))"
     pair = f"With({{c: {found}}}, If(IsBlank(c), Notify(\"There is no certificate with that control number.\", NotificationType.Error),\n" + act("Environment.ewt_PairSupportForm({IntakeFileId: Text(varPair.'Intake file'), CertificateId: Text(c.Certificate)})", "Refresh('Intake files'); Notify(varPair.'File name' & \" was paired with \" & c.'Control number' & \".\", NotificationType.Success); Set(varPair, Blank()); Reset(txtPair)") + "))"
+    chosen = "CountRows(attScans.Attachments)"
+    # Runs as the person uploading, so SharePoint records them as the uploader. One bad file does not stop the others.
+    send = f"""Set(varBusy, true);
+Set(varSent, ForAll(attScans.Attachments As a, {{name: a.DisplayName, link: IfError({SAVE_FLOW}.Run(If(ddKind.Selected.Value = "Support forms", "support", "2307"), a.DisplayName, {{file: {{name: a.DisplayName, contentBytes: a.Value}}}}).link, "")}}));
+If(IsEmpty(Filter(varSent, link = "")), Notify(CountRows(varSent) & If(CountRows(varSent) = 1, " file uploaded.", " files uploaded."), NotificationType.Success); Reset(attScans), Notify("Not uploaded: " & Concat(Filter(varSent, link = ""), name, ", ") & ". Try these again.", NotificationType.Error, 10000));
+Set(varBusy, false)"""
     return screen("IntakeScreen", "in", "Intake", "Set(varPair, Blank()); Refresh('Intake files')", [heading("in", "Intake", button("inRefresh", '"Refresh"', "Refresh('Intake files')", 110)),
         panel("inUpload", [text("inUploadTitle", '"Upload 2307 certificates or support forms"', "Parent.Width", 13, 28, weight="Semibold"),
-            note("inUploadNote", '"Uploading and the scan folder turn on once the SharePoint site is connected."'), file_button("inChoose", "Choose files", 140, "primary")], Height="140", LayoutAlignItems="LayoutAlignItems.Start", Visible='HasRole("TaxUser") || HasRole("Admin")'),
+            box("inUploadRow", "Horizontal", [
+                ctl("attScans", "ModernAttachments", dict(AcceptedFileTypes='[".pdf", ".png", ".jpg", ".jpeg"]', MaxAttachments="10", MaxAttachmentSize="20", AccessibleLabel='"Scans to upload"', DropZoneText='"Drop scans here, or click to browse"', NoAttachmentsText='"No files chosen"', DropShadow="DropShadow.None", BasePaletteColor="ColorTeal", Height="150", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="150")),
+                box("inUploadSide", "Vertical", [drop("ddKind", '"These files are"', '["2307 certificates", "Support forms"]', "ThisItem.Value", '{Value: "2307 certificates"}', "false"),
+                    button("inUploadGo", f'If(varBusy, "Working...", "Upload " & {chosen})', send, 160, "primary", DisplayMode=f"If(varBusy || {chosen} = 0, DisplayMode.Disabled, DisplayMode.Edit)")], Width="250", LayoutGap="8")], Height="150", LayoutGap="16"),
+            note("inUploadNote", '"Automatic reading is off. Scans are saved in SharePoint but not read yet."', Visible="!ReadingOn")], Height="If(ReadingOn, 226, 258)", Visible='HasRole("TaxUser") || HasRole("Admin")'),
         panel("inPair", [box("inPairRow", "Horizontal", [field("txtPair", "\"Control number of the 2307 for \" & varPair.'File name'", "ModernTextInput", dict(Placeholder='"Example: 1226-00001"', MaxLength="20")),
             button("inPairGo", '"Pair"', pair, 100, "primary", DisplayMode="If(varBusy || IsBlank(Trim(txtPair.Text)), DisplayMode.Disabled, DisplayMode.Edit)"), button("inPairNo", '"Cancel"', "Set(varPair, Blank()); Reset(txtPair)", 100)], Height="66", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End")], Height="94", Visible="!IsBlank(varPair)"),
         box("inFilters", "Horizontal", [field("txtFile", '"File name starts with"', "ModernTextInput", dict(Type="TextInputType.Search", Placeholder='"Search"', TriggerOutput="TriggerOutput.Delayed")),
@@ -362,16 +385,16 @@ def recon():
     may = '(HasRole("TaxUser") || HasRole("ArAp"))'
     close = "Set(varImport, false); Reset(attOracle)"
     # The flow only turns the file into text. Dataverse checks the role, reads the file and reconciles it.
-    load_ = act(f"Set(varOracle, First(attOracle.Attachments)); Set(varOracleText, {READ_FLOW}.Run({{name: varOracle.DisplayName, contentBytes: varOracle.Value}}).content);\nSet(varImported, Environment.ewt_ImportOracleReport({{FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)}}))",
+    load_ = act(["Set(varOracle, First(attOracle.Attachments))", f"Set(varOracleText, {READ_FLOW}.Run({{name: varOracle.DisplayName, contentBytes: varOracle.Value}}).content)", "Set(varImported, Environment.ewt_ImportOracleReport({FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)}))"],
         f"Refresh('Recon batches'); Refresh('Recon results'); Reset(ddBatch); {close}; Notify(varImported.Matched & \" matched, \" & varImported.AmountDifference & \" with an amount difference, \" & varImported.Pending & \" pending.\", NotificationType.Success)")
     chosen = "CountRows(attOracle.Attachments)"
     upload = [panel("rcImport", [box("rcImportRow", "Horizontal", [
         ctl("attOracle", "ModernAttachments", dict(AcceptedFileTypes='[".xlsx"]', MaxAttachments="1", MaxAttachmentSize="20", AccessibleLabel='"Oracle report"', DropZoneText='"Drop the Oracle CWT report here, or click to browse"', NoAttachmentsText='"No file chosen"', DropShadow="DropShadow.None", BasePaletteColor="ColorTeal", Height="200", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="200")),
         box("rcImportSide", "Vertical", [drop("ddOraYear", '"Year"', "Years", "ThisItem.Value", "First(Years)", "false"), drop("ddOraQuarter", '"Quarter"', '["1", "2", "3", "4"]', "ThisItem.Value", "{Value: Text(RoundUp(Month(Today()) / 3, 0))}", "false"),
-            box("rcImportActs", "Horizontal", [button("rcImportGo", 'If(varBusy, "Working...", "Import")', load_, 130, "primary", DisplayMode=f"If(varBusy || {chosen} <> 1, DisplayMode.Disabled, DisplayMode.Edit)"), button("rcImportNo", '"Cancel"', close, 100)], Height="44", LayoutGap="10")], Width="250", LayoutGap="8")], Height="200", LayoutGap="16")], Height="230", Visible="varImport")] if READ_FLOW else []
-    start = button("rcUpload", '"Upload Oracle report"', "Set(varImport, true)", 190, "primary", Visible=may) if READ_FLOW else file_button("rcUpload", "Upload Oracle report", 190, "primary", may)
-    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches')" + ("; Set(varImport, false)" if READ_FLOW else ""), [heading("rc", "Oracle reconciliation", start, file_button("rcExport", "Export to Excel", 150)),
-        note("rcNote", f'"{"Export" if READ_FLOW else "Upload and export"}: {WAIT_NOTE[0].lower() + WAIT_NOTE[1:]}"', Visible="!FilesReady"), *upload,
+            box("rcImportActs", "Horizontal", [button("rcImportGo", 'If(varBusy, "Working...", "Import")', load_, 130, "primary", DisplayMode=f"If(varBusy || {chosen} <> 1, DisplayMode.Disabled, DisplayMode.Edit)"), button("rcImportNo", '"Cancel"', close, 100)], Height="44", LayoutGap="10")], Width="250", LayoutGap="8")], Height="200", LayoutGap="16")], Height="230", Visible="varImport")]
+    start = button("rcUpload", '"Upload Oracle report"', "Set(varImport, true)", 190, "primary", Visible=may)
+    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches'); Set(varImport, false)", [heading("rc", "Oracle reconciliation", start, export_button("rcExport", "recon", "JSON({batchId: Text(ddBatch.Selected.'Recon batch')}, JSONFormat.Compact)", "!IsBlank(ddBatch.Selected)")),
+        *upload,
         box("rcFilters", "Horizontal", [drop("ddBatch", '"Oracle report"', "Sort('Recon batches', 'Created On', SortOrder.Descending)", "ThisItem.Name & \", Q\" & ThisItem.Quarter & \" \" & ThisItem.Year", "First(Sort('Recon batches', 'Created On', SortOrder.Descending))", "false"),
             drop("ddResult", '"Result"', "ResultFilters", "ThisItem.t", "First(ResultFilters)", "false", 220)], Height="66", LayoutGap="12"),
         box("rcKpis", "Horizontal", [kpi("Ok", "Matched"), kpi("Diff", "Amount difference"), kpi("Wait", "Pending 2307")], Height="96", **PANEL),
@@ -402,24 +425,24 @@ def reports():
         ctl("chkCol", "ModernCheckbox", dict(Label="ThisItem.t", AccessibleLabel="ThisItem.t", Default="ThisItem.k in colPickCols.k", OnCheck="If(!(ThisItem.k in colPickCols.k), Collect(colPickCols, {k: ThisItem.k})); Set(varRows, \"\")", OnUncheck="RemoveIf(colPickCols, k = ThisItem.k); Set(varRows, \"\")",
             Width="Parent.TemplateWidth", Height="44", Size="11", Color="ColorInk", BasePaletteColor="ColorTeal"))], "Vertical")
     day = lambda c: f"Text(Date(2024, RoundDown(ThisItem.'{c}' / 100, 0), Mod(ThisItem.'{c}', 100)), \"mmmm d\")"
+    save_sawt = act(f'Set(varLink, {SAVE_FLOW}.Run("sawt", varFile.name, {{text_2: varFile.content}}).link)', 'Launch(varLink); Notify(varFile.name & " was saved in EasyWT Files.", NotificationType.Success)')
     init = 'ClearCollect(colPickCols, ForAll(FirstN(ReportColumns, 10), {k: k}))'
     return screen("ReportsScreen", "rp", "Reports", f'If(IsEmpty(colPickCols), {init}); If(IsBlank(varDateCol), Set(varDateCol, "extractDate")); Set(varFile, Blank()); Set(varRows, "")', [heading("rp", "Reports"),
         ctl("tabReport", "ModernTabList", dict(Items="[" + ", ".join(f'"{t}"' for t in tabs) + "]", ItemDisplayText="ThisItem.Value", OnSelect="Set(varFile, Blank())", Size="11", Height="44", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", BasePaletteColor="ColorTeal", AccessibleLabel='"Reports"')),
-        note("rpNote", f'"Excel export: {WAIT_NOTE[0].lower() + WAIT_NOTE[1:]}"', Visible=f"!FilesReady && !{on(0, 4)}"),
         box("rpQuarterRow", "Horizontal", [drop("ddCompany", '"Company"', "Companies", "ThisItem.Name", "First(Companies)", "false"), drop("ddSawtYear", '"SAWT year"', "Years", "ThisItem.Value", "First(Years)", "false", 160),
             text("rpOnly", '"Fully approved certificates only"', 230, 10, 44, "ColorMute", AlignInContainer="AlignInContainer.End")], Height="66", LayoutGap="12", Visible=on(0, 1)),
         table("rq", "Sequence(4)", [("Q", "Quarter", 14, '"Quarter " & ThisItem.Value'), ("N", "Certificates ready", 14, f"Text(CountRows({ready}), \"#,##0\")", "R"), ("B", "Tax base", 18, f"Money(Sum({ready}, 'Tax base'))", "R"), ("T", "Tax withheld", 18, f"Money(Sum({ready}, 'Tax withheld'))", "R"),
             ("A", "Action", 156, box("rqActs", "Horizontal", [button("rqRun", '"Run report"', run, 140, DisplayMode=f"If(varBusy || !({may}) || CountRows({ready}) = 0, DisplayMode.Disabled, DisplayMode.Edit)", AccessibleLabel=f'"Run the SAWT report for " & {q}', Visible=on(0)),
-                {**file_button("rqExport", "Export to Excel", 146), "props": {**file_button("rqExport", "Export to Excel", 146)["props"], "Visible": on(1)}}], FillPortions="1", LayoutAlignItems="LayoutAlignItems.Center"))], '"No quarters to show."', FillPortions="0", Height="252", Visible=on(0, 1)),
+                export_button("rqExport", "support", "JSON({year: Value(ddSawtYear.Selected.Value), quarter: ThisItem.Value}, JSONFormat.Compact)", f"CountRows({ready}) > 0", 146, Visible=on(1), AccessibleLabel=f'"Export the support form summary for " & {q}')], FillPortions="1", LayoutAlignItems="LayoutAlignItems.Center"))], '"No quarters to show."', FillPortions="0", Height="252", Visible=on(0, 1)),
         text("rpFilesTitle", '"Generated files"', "Parent.Width", 13, 30, weight="Semibold", Visible=on(0) + " && IsBlank(varFile)"),
         table("rf", "Sort('SAWT runs', 'Generated on', SortOrder.Descending)", [("On", "Generated", 150, "Text(ThisItem.'Generated on', \"dd-mmm-yyyy hh:mm\")"), ("Nm", "File name", 24, "ThisItem.'File name'"), ("Ver", "Version", 80, '"V" & ThisItem.Version'), ("Ln", "Lines", 70, "Text(ThisItem.Lines)", "R"), ("Tx", "Tax withheld", 14, "Money(ThisItem.'Tax withheld')", "R"),
             ("Act", "Action", 110, button("rfView", '"View file"', "Set(varFile, {name: ThisItem.'File name', content: ThisItem.'File content'})", 104, AccessibleLabel="\"View \" & ThisItem.'File name'"))], '"No SAWT file has been generated yet."', Visible=on(0) + " && IsBlank(varFile)"),
-        panel("rpFile", [box("rpFileRow", "Horizontal", [text("rpFileName", "varFile.name", None, 13, 44, weight="Semibold", FillPortions="1"), file_button("rpFileSave", "Download", 120), button("rpFileCopy", '"Copy text"', 'Copy(varFile.content); Notify("Copied.", NotificationType.Success)', 120), button("rpFileClose", '"Close"', "Set(varFile, Blank())", 90)], Height="44", LayoutGap="10"),
+        panel("rpFile", [box("rpFileRow", "Horizontal", [text("rpFileName", "varFile.name", None, 13, 44, weight="Semibold", FillPortions="1"), button("rpFileSave", '"Download"', save_sawt, 120, DisplayMode="If(varBusy, DisplayMode.Disabled, DisplayMode.Edit)"), button("rpFileCopy", '"Copy text"', 'Copy(varFile.content); Notify("Copied.", NotificationType.Success)', 120), button("rpFileClose", '"Close"', "Set(varFile, Blank())", 90)], Height="44", LayoutGap="10"),
             ctl("txtFileView", "ModernTextInput", dict(Type="TextInputType.Multiline", Default="varFile.content", DisplayMode="DisplayMode.View", AccessibleLabel='"SAWT file content"', Font="Font.'Courier New'", Size="10", Width="Parent.Width", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="120", Color="ColorInk"))], FillPortions="1", Visible=on(0) + " && !IsBlank(varFile)"),
         panel("rpCols", [text("rpColsTitle", '"Columns"', "Parent.Width", 13, 28, weight="Semibold"), picks], Height=f"If({WIDE}, 288, 464)", Visible=on(3)),
         box("rpPeriod", "Horizontal", [box("rpDateColBox", "Horizontal", [drop("ddDateCol", '"Date used"', "DateColumns", "ThisItem.t", "LookUp(DateColumns, k = varDateCol)", 'Set(varRows, "")')], Width="200", Visible=on(3)),
             field("dpRepFrom", '"From"', "ModernDatePicker", dict(DefaultDate="Date(Year(Today()), Month(Today()), 1)", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 190), field("dpRepTo", '"To"', "ModernDatePicker", dict(DefaultDate="Today()", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 190),
-            button("rpCount", '"Count rows"', count, 130, DisplayMode=f'If(varBusy || IsEmpty(colPickCols) || {wrong} <> "", DisplayMode.Disabled, DisplayMode.Edit)', Visible=on(3)), file_button("rpExport", "Export to Excel", 150, "primary", f'{wrong} = ""'),
+            button("rpCount", '"Count rows"', count, 130, DisplayMode=f'If(varBusy || IsEmpty(colPickCols) || {wrong} <> "", DisplayMode.Disabled, DisplayMode.Edit)', Visible=on(3)), export_button("rpExport", f'" & If({on(3)}, "custom", "validity") & "', opts, f'{wrong} = "" && !({on(3)} && IsEmpty(colPickCols))', 150, "primary"),
             text("rpWrong", f'If({wrong} <> "", {wrong}, {on(3)}, varRows, "")', None, 11, 44, f'If({wrong} <> "", ColorRed, ColorInk)', "Semibold", FillPortions="1")], Height="66", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.End", Visible=on(2, 3)),
         panel("rpSave", [box("rpSaveRow", "Horizontal", [drop("ddSaved", '"Open saved settings"', "SortByColumns('Saved reports', \"ewt_name\", SortOrder.Ascending)", "ThisItem.Name", "Blank()", open_), button("rpDelete", '"Delete"', drop_saved, 90, "danger", DisplayMode="If(IsBlank(varSaved), DisplayMode.Disabled, DisplayMode.Edit)"),
             field("txtRepName", '"Save these settings as"', "ModernTextInput", dict(Placeholder='"Name"', MaxLength="200")), button("rpSaveGo", '"Save"', save, 90, DisplayMode="If(IsBlank(Trim(txtRepName.Text)) || IsEmpty(colPickCols), DisplayMode.Disabled, DisplayMode.Edit)")], Height="66", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End")], Height="94", Visible=on(3)),

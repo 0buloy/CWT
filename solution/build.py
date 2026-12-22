@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.3.0.0"
+VERSION = "1.3.1.0"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -263,9 +263,11 @@ def save_file():
     name = f"@if(equals({t('text')}, 'sawt'), {t('text_1')}, concat(convertFromUtc(utcNow(), '{ZONE}', 'yyyyMMdd-HHmmss'), ' ', {t('text_1')}))"
     folder = f"@if(equals({t('text')}, '2307'), {arg('ewt_Folder2307')}, if(equals({t('text')}, 'support'), {arg('ewt_FolderSupport')}, {arg('ewt_FolderFiles')}))"
     path = "concat(outputs('Folder'), '/', outputs('Name'))"
-    return definition(app_trigger(("text", "Kind", "2307, support, sawt or export", True), ("text_1", "Name", "File name with its extension", True), ("text_2", "Content", "Base64 content, for files made by EasyWT", False), ("file", "File", "A file chosen in the app", False)), {
+    # A SAWT file comes as plain text. An Excel export comes as Base64, and an upload as a file.
+    content = f"if(equals({t('text')}, 'sawt'), base64(coalesce({t('text_2')}, '')), if(empty({t('text_2')}), {t('file')}?['contentBytes'], {t('text_2')}))"
+    return definition(app_trigger(("text", "Kind", "2307, support, sawt or export", True), ("text_1", "Name", "File name with its extension", True), ("text_2", "Content", "Content of a file made by EasyWT: Base64, or plain text for SAWT", False), ("file", "File", "A file chosen in the app", False)), {
         "Name": {"runAfter": {}, "type": "Compose", "inputs": name}, "Folder": {"runAfter": ok("Name"), "type": "Compose", "inputs": folder},
-        "Create_file": step(SP, "CreateFile", {"dataset": env("ewt_ScanSite"), "folderPath": "@outputs('Folder')", "name": "@outputs('Name')", "body": f"@base64ToBinary(if(empty({t('text_2')}), {t('file')}?['contentBytes'], {t('text_2')}))"}, ok("Folder"), True),
+        "Create_file": step(SP, "CreateFile", {"dataset": env("ewt_ScanSite"), "folderPath": "@outputs('Folder')", "name": "@outputs('Name')", "body": f"@base64ToBinary({content})"}, ok("Folder"), True),
         # The same SAWT version may already be there from an earlier download.
         "Find_file": step(SP, "GetFileMetadataByPath", {"dataset": env("ewt_ScanSite"), "path": f"@{path}"}, {"Create_file": ["Succeeded", "Failed"]}),
         "Reply": reply(ok("Find_file"), link=f"@concat({arg('ewt_ScanSite')}, replace(encodeUriComponent({path}), '%2F', '/'))")}, person=True)

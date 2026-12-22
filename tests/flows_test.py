@@ -20,7 +20,7 @@ class Run:
     def fn(self, name, a):
         F = {"if": lambda c, x, y: x if c else y, "equals": lambda x, y: x == y, "concat": lambda *x: "".join(map(str, x)), "empty": lambda x: not x, "coalesce": lambda *x: next((v for v in x if v is not None), None),
              "toLower": str.lower, "endsWith": str.endswith, "startsWith": str.startswith, "replace": str.replace, "split": str.split, "first": lambda x: x[0], "last": lambda x: x[-1], "length": len, "substring": lambda s, i: s[i:], "string": str,
-             "encodeUriComponent": lambda s: u.quote(s, safe=""), "decodeUriComponent": u.unquote, "base64ToBinary": base64.b64decode, "base64": lambda b: base64.b64encode(b).decode(), "int": int, "sub": lambda x, y: x - y, "mul": lambda x, y: x * y, "mod": lambda x, y: x % y,
+             "encodeUriComponent": lambda s: u.quote(s, safe=""), "decodeUriComponent": u.unquote, "base64ToBinary": base64.b64decode, "base64": lambda b: base64.b64encode(b.encode() if isinstance(b, str) else b).decode(), "int": int, "sub": lambda x, y: x - y, "mul": lambda x, y: x * y, "mod": lambda x, y: x % y,
              "utcNow": lambda: self.now, "formatDateTime": lambda t, f: iso(t).strftime(NET(f)), "startOfMonth": lambda t: iso(t).replace(day=1, hour=0, minute=0, second=0), "addToTime": add,
              "convertFromUtc": lambda t, z, f=None: (zone(z), (lambda v: v.strftime(NET(f)) if f else v)(iso(t) + ZONE))[1], "convertToUtc": lambda t, z, f: (zone(z), (iso(t) - ZONE).strftime(NET(f).replace("Z", "Z")))[1],
              "triggerBody": lambda: self.trigger, "outputs": lambda n: self.steps[n], "body": lambda n: self.steps[n], "items": lambda n: self.loop, "parameters": lambda n: SETTINGS[re.search(r"\((\w+)\)$", n)[1]]}
@@ -60,8 +60,9 @@ made, found, link = save("2307", "Scan & 50% #1.pdf", file=b"%PDF")
 same((made["folderPath"], made["name"], made["body"]), ("/EasyWT Scans/2307", "20261223-020509 Scan & 50% #1.pdf", b"%PDF"), "upload")
 same(link, "https://sample.sharepoint.com/sites/EasyWT/EasyWT%20Scans/2307/20261223-020509%20Scan%20%26%2050%25%20%231.pdf", "upload link")
 same(save("support", "a.pdf", file=b"x")[0]["folderPath"], "/EasyWT Scans/Support forms", "support form folder")
-made, found, _ = save("sawt", "Q3_V1.DAT", base64.b64encode(b"H|1").decode())
-same((made["folderPath"], made["name"], made["body"], found["path"]), ("/EasyWT Files/Exports", "Q3_V1.DAT", b"H|1", "/EasyWT Files/Exports/Q3_V1.DAT"), "SAWT file keeps its name")
+same(save("export", "a.xlsx", base64.b64encode(b"PK").decode())[0]["body"], b"PK", "Excel export")
+made, found, _ = save("sawt", "Q3_V1.DAT", "H|1\r\nD|2\r\n")
+same((made["folderPath"], made["name"], made["body"], found["path"]), ("/EasyWT Files/Exports", "Q3_V1.DAT", b"H|1\r\nD|2\r\n", "/EasyWT Files/Exports/Q3_V1.DAT"), "SAWT file keeps its name")
 # The time in front must not look like a control number, or a support form would be paired with the wrong certificate.
 same(re.search(r"(?<!\d)\d{4}-\d{5}(?!\d)", save("support", "form.pdf", file=b"x")[0]["name"]), None, "no control number in the time")
 

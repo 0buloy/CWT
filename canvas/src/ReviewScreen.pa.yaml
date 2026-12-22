@@ -4,7 +4,8 @@ Screens:
       Fill: |-
         =ColorGround
       OnVisible: |-
-        =Set(varCert, LookUp(Certificates, Certificate = varId));
+        =Set(varScan, ""); Set(varScanState, "");
+        Set(varCert, LookUp(Certificates, Certificate = varId));
         ClearCollect(colChecks, SortByColumns(Filter('Validation results', Certificate.Certificate = varId), "ewt_lineno", SortOrder.Ascending));
         ClearCollect(colLines, SortByColumns(Filter('Income lines', Certificate.Certificate = varId), "ewt_lineno", SortOrder.Ascending));
         ClearCollect(colHistory, SortByColumns(Filter('Approval history', Certificate.Certificate = varId), "ewt_step", SortOrder.Descending));
@@ -1006,7 +1007,7 @@ Screens:
                                   Control: ModernTabList
                                   Properties:
                                     Items: |-
-                                      =Filter([{t: "2307 certificate", show: true}, {t: "Support form", show: true}, {t: "Correct data", show: (varCert.Stage = [@Stage].'Needs review' && HasRole("TaxUser"))}, {t: "Customer message", show: (varCert.Stage = [@Stage].'With AR/AP' && HasRole("ArAp"))}], show)
+                                      =Filter([{t: "2307 certificate", show: true}, {t: "Scan", show: StartsWith(varCert.'Document link', "https://")}, {t: "Support form", show: true}, {t: "Correct data", show: (varCert.Stage = [@Stage].'Needs review' && HasRole("TaxUser"))}, {t: "Customer message", show: (varCert.Stage = [@Stage].'With AR/AP' && HasRole("ArAp"))}], show)
                                     ItemDisplayText: |-
                                       =ThisItem.t
                                     Size: |-
@@ -1025,6 +1026,8 @@ Screens:
                                       =ColorTeal
                                     AccessibleLabel: |-
                                       ="Views of this certificate"
+                                    OnSelect: |-
+                                      =If(Self.Selected.t = "Scan" && varScanState = "", Set(varScanState, "wait"); IfError(Set(varScan, EasyWTGetscan.Run(varCert.'Document link').content), Set(varScanState, "bad"), Set(varScanState, "ok")))
                               - rvForm:
                                   Control: GroupContainer
                                   Variant: AutoLayout
@@ -1165,6 +1168,99 @@ Screens:
                                             =0
                                           PaddingBottom: |-
                                             =0
+                              - rvScanBox:
+                                  Control: GroupContainer
+                                  Variant: AutoLayout
+                                  Properties:
+                                    LayoutDirection: |-
+                                      =LayoutDirection.Vertical
+                                    LayoutAlignItems: |-
+                                      =LayoutAlignItems.Stretch
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =1
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    RadiusTopLeft: |-
+                                      =0
+                                    RadiusTopRight: |-
+                                      =0
+                                    RadiusBottomLeft: |-
+                                      =0
+                                    RadiusBottomRight: |-
+                                      =0
+                                    Visible: |-
+                                      =tabDoc.Selected.t = "Scan"
+                                    LayoutGap: |-
+                                      =8
+                                    LayoutOverflowY: |-
+                                      =LayoutOverflow.Scroll
+                                    PaddingLeft: |-
+                                      =12
+                                    PaddingRight: |-
+                                      =12
+                                    PaddingTop: |-
+                                      =12
+                                    PaddingBottom: |-
+                                      =12
+                                    Fill: |-
+                                      =ColorValue("#7d8a88")
+                                  Children:
+                                    - rvScanNote:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =If(!(App.Width >= 1000), "The screen is too narrow to show the scan here. Use Open scan.", varScanState = "bad", "The scan could not be shown here. Use Open scan.", varScanState = "ok", "", "Opening the scan...")
+                                          Text: |-
+                                            =If(!(App.Width >= 1000), "The screen is too narrow to show the scan here. Use Open scan.", varScanState = "bad", "The scan could not be shown here. Use Open scan.", varScanState = "ok", "", "Opening the scan...")
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =44
+                                          Color: |-
+                                            =Color.White
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Width: |-
+                                            =Parent.Width
+                                          Visible: |-
+                                            =varScanState <> "ok" || !(App.Width >= 1000)
+                                    - imgScan:
+                                        Control: Image
+                                        Properties:
+                                          Image: |-
+                                            =varScan
+                                          AccessibleLabel: |-
+                                            ="Scan of " & varCert.'Control number'
+                                          ImagePosition: |-
+                                            =ImagePosition.Fit
+                                          Visible: |-
+                                            =varScanState = "ok" && !StartsWith(varScan, "data:application/pdf")
+                                          Width: |-
+                                            =Parent.Width
+                                          FillPortions: |-
+                                            =1
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =100
                               - rvEdit:
                                   Control: GroupContainer
                                   Variant: AutoLayout
@@ -4584,3 +4680,24 @@ Screens:
                                 =If(varBusy || IsBlank(Trim(txtReason.Text)), DisplayMode.Disabled, DisplayMode.Edit)
                               Visible: |-
                                 =(varCert.Stage = [@Stage].'With AR/AP' && HasRole("ArAp"))
+      - pdfScan:
+          Control: PDFViewer
+          Properties:
+            Document: |-
+              =varScan
+            X: |-
+              =If(App.Width >= 1000, 216, 68) + 24
+            Y: |-
+              =120
+            Width: |-
+              =rvLeft.Width
+            Height: |-
+              =Parent.Height - 242
+            ShowControls: |-
+              =true
+            Zoom: |-
+              =Zoom.FitWidth
+            Fill: |-
+              =ColorValue("#7d8a88")
+            Visible: |-
+              =tabDoc.Selected.t = "Scan" && App.Width >= 1000 && varScanState = "ok" && StartsWith(varScan, "data:application/pdf")

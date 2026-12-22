@@ -7,7 +7,7 @@ The app is called **EasyWT** in the BuloyDev environment. `canvas/build.py` writ
 | Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built and approved |
 | Ask AI | Placeholder until the agent is built |
 
-Uploading an Oracle report works through the EasyWT Read file flow. Scan uploads, downloads and Excel exports need the SharePoint flows. Until then their buttons are off, controlled by the formula `FilesReady` in `App.Formulas`. The buttons get their flow calls when the flows are added.
+Uploads, exports and the scan view use three flows: EasyWT Read file, EasyWT Save file and EasyWT Get scan. Exports are saved in EasyWT Files and open in a new tab. `ReadingOn` in `App.Formulas` is false until the intake flows are on; until then uploaded scans are saved but not read, and the Intake screen says so. The scan shows beside the checks on a wide screen. Studio allows a PDF viewer only directly on a screen, so it is laid over the Scan tab: if the size of the Review layout changes, change the viewer's position in `review()` too.
 
 ## Rules it follows
 

@@ -6,8 +6,8 @@ Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataver
 
 | Stage | State |
 |---|---|
-| 1. Clickable UI prototype | Built, waiting for approval |
-| 2. Rules library and tests | Not started |
+| 1. Clickable UI prototype | Approved |
+| 2. Rules library and tests | Built, waiting for approval |
 | 3. Dataverse solution | Not started |
 | 4. AI Builder model and intake flow | Not started |
 | 5. Canvas app and remaining flows | Not started |
@@ -17,6 +17,14 @@ Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataver
 ## Try the prototype
 
 Open `prototype/index.html` in a browser. All data is made up and resets on reload. Use "Viewing as" to switch role.
+
+## Run the tests
+
+Needs the .NET 10 SDK.
+
+```bash
+dotnet test tests/EasyWT.Rules.Tests
+```
 
 ## Documents
 

@@ -3,6 +3,8 @@ Screens:
     Properties:
       Fill: |-
         =ColorGround
+      OnVisible: |-
+        =Set(varAskLink, LookUp(Settings, Name = "AssistantUrl").Value)
     Children:
       - akRoot:
           Control: GroupContainer
@@ -832,15 +834,15 @@ Screens:
                         PaddingBottom: |-
                           =14
                         Height: |-
-                          =136
+                          =290
                       Children:
                         - akHead:
                             Control: ModernText
                             Properties:
                               AccessibleLabel: |-
-                                ="The assistant is not connected yet"
+                                =If(StartsWith(varAskLink, "https://teams.microsoft.com/"), "Ask the EasyWT Assistant in Teams", "The assistant is not connected yet")
                               Text: |-
-                                ="The assistant is not connected yet"
+                                =If(StartsWith(varAskLink, "https://teams.microsoft.com/"), "Ask the EasyWT Assistant in Teams", "The assistant is not connected yet")
                               Size: |-
                                 =13
                               Height: |-
@@ -869,9 +871,9 @@ Screens:
                             Control: ModernText
                             Properties:
                               AccessibleLabel: |-
-                                ="It will answer questions about certificates, explain failed checks and help prepare reports. It will never approve, reject or edit a certificate."
+                                ="It tells you what is waiting, explains failed checks and prepares Excel reports. It cannot approve, reject or edit a certificate. Answers can be wrong, so check before you decide."
                               Text: |-
-                                ="It will answer questions about certificates, explain failed checks and help prepare reports. It will never approve, reject or edit a certificate."
+                                ="It tells you what is waiting, explains failed checks and prepares Excel reports. It cannot approve, reject or edit a certificate. Answers can be wrong, so check before you decide."
                               Size: |-
                                 =11
                               Height: |-
@@ -896,3 +898,65 @@ Screens:
                                 =0
                               Width: |-
                                 =Parent.Width
+                        - akTry:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="You can ask:" & Char(10) & "What is waiting for me?" & Char(10) & "Why did 0126-00001 fail?" & Char(10) & "Prepare the valid and provisional report for last month."
+                              Text: |-
+                                ="You can ask:" & Char(10) & "What is waiting for me?" & Char(10) & "Why did 0126-00001 fail?" & Char(10) & "Prepare the valid and provisional report for last month."
+                              Size: |-
+                                =11
+                              Height: |-
+                                =92
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                        - akOpen:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Open in Teams"
+                              Text: |-
+                                ="Open in Teams"
+                              OnSelect: |-
+                                =Launch(varAskLink)
+                              Width: |-
+                                =150
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              Visible: |-
+                                =StartsWith(varAskLink, "https://teams.microsoft.com/")

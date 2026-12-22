@@ -475,8 +475,13 @@ IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full N
         panel("usCan", [text("usCanTitle", '"What each role can do"', "Parent.Width", 13, 28, weight="Semibold"), html_n("htmRoles", roles), note("usCanNote", '"IT assigns roles in Power Platform, so they cannot be changed here."')], Height="360")])
 
 def ask():
-    return screen("AskScreen", "ak", "Ask AI", "", [heading("ak", "Ask AI"), panel("akPanel", [text("akHead", '"The assistant is not connected yet"', "Parent.Width", 13, 30, weight="Semibold"),
-        text("akBody", '"It will answer questions about certificates, explain failed checks and help prepare reports. It will never approve, reject or edit a certificate."', "Parent.Width", 11, 66)], Height="136")])
+    # The assistant lives in Teams. An Admin puts its link in Settings; only a Teams link is ever opened.
+    ready = 'StartsWith(varAskLink, "https://teams.microsoft.com/")'
+    return screen("AskScreen", "ak", "Ask AI", """Set(varAskLink, LookUp(Settings, Name = "AssistantUrl").Value)""", [heading("ak", "Ask AI"), panel("akPanel", [
+        text("akHead", f'If({ready}, "Ask the EasyWT Assistant in Teams", "The assistant is not connected yet")', "Parent.Width", 13, 30, weight="Semibold"),
+        text("akBody", '"It tells you what is waiting, explains failed checks and prepares Excel reports. It cannot approve, reject or edit a certificate. Answers can be wrong, so check before you decide."', "Parent.Width", 11, 66),
+        text("akTry", '"You can ask:" & Char(10) & "What is waiting for me?" & Char(10) & "Why did 0126-00001 fail?" & Char(10) & "Prepare the valid and provisional report for last month."', "Parent.Width", 11, 92),
+        button("akOpen", '"Open in Teams"', "Launch(varAskLink)", 150, Visible=ready)], Height="290")])
 
 # ---------- output ----------
 def emit(c, depth):

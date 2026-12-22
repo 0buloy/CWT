@@ -25,4 +25,8 @@ toolInputs:
 toolOutputs:
   - name: answer
     displayName: answer
+connectionProperties:
+  $kind: ConnectionProperties
+  diagnostics:
+  mode: Invoker
 

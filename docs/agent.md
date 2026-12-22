@@ -28,9 +28,9 @@ It cannot approve, reject, return, correct, upload or pair, and it cannot create
 
 ## Set up
 
-1. Import the solution. The assistant arrives as an unpublished draft.
+1. Import the solution. Importing with "publish all customizations" also publishes the assistant, but only its owner can open it until you share it.
 2. Connect the **EasyWT Dataverse** and **EasyWT SharePoint** connection references, then turn on the four **EasyWT Agent** flows.
-3. In Copilot Studio, publish the assistant, share it with the EasyWT users and add the **Teams** channel.
+3. In Copilot Studio, publish the assistant after each change, share it with the EasyWT users and add the **Teams** channel.
 4. In the **Settings** table, add a row named `AssistantUrl` with the link that opens the assistant in Teams. The Ask AI screen uses it.
 5. The first time someone asks a question, the assistant may ask them to connect their own Dataverse and SharePoint accounts. This happens once per person.
 

@@ -5,7 +5,7 @@ The app is called **EasyWT** in the BuloyDev environment. `canvas/build.py` writ
 | Screen | State |
 |---|---|
 | Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built and approved |
-| Ask AI | Placeholder until the agent is built |
+| Ask AI | Opens the assistant in Teams, once an Admin adds its link in **Settings** as `AssistantUrl`. Only links that start with `https://teams.microsoft.com/` are opened |
 
 Uploads, exports and the scan view use three flows: EasyWT Read file, EasyWT Save file and EasyWT Get scan. Exports are saved in EasyWT Files, then **Open file** shows. The app does not open the file by itself, because browsers block a tab that opens long after the click. `ReadingOn` in `App.Formulas` is false until the intake flows are on; until then uploaded scans are saved but not read, and the Intake screen says so. The scan shows beside the checks on a wide screen. Studio allows a PDF viewer only directly on a screen, so it is laid over the Scan tab: if the size of the Review layout changes, change the viewer's position in `review()` too.
 

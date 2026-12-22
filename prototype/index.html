@@ -186,10 +186,11 @@ function seedData(){let pend=0;
   for(const[q,y]of[[1,2026],[2,2026],[3,2026]])run(q,y,D(2026,[5,8,11][q-1],28));
 }
 const pool=(q,y)=>S.certs.filter(c=>{const k=quarter(c.scan,c.from);return c.stage==='done'&&k[0]===q&&k[1]===y});
-function run(q,y,on){const list=pool(q,y),f=q===4?'1702':'1702Q',per=`${p2(q*3)}/${y}`,tin=PAYEE.tin.replace(/\D/g,'').slice(0,9),cl=s=>s.replace(/[^\w ]/g,'').toUpperCase();
+function run(q,y,on){const list=pool(q,y),f=q===4?'1702':'1702Q',per=`${p2(q*3)}/${y}`,tin=PAYEE.tin.replace(/\D/g,'').slice(0,9),cl=s=>s.toUpperCase().replace(/[^A-Z0-9 .-]/g,''),row=(...x)=>[...x,...Array(15-x.length).fill('')].join(','),by={};
   const v=S.runs.filter(r=>r.q===q&&r.y===y).length+1;let b=0,t=0;
-  const rows=list.map((c,i)=>{b+=c.total;t+=c.tax;return['DSAWT','D'+f,i+1,c.ctin.replace(/\D/g,'').slice(0,9),'0000',cl(c.payor),'','','',per,ATC[c.atc][0],c.atc,ATC[c.atc][1].toFixed(2),c.total.toFixed(2),c.tax.toFixed(2)].join(',')});
-  const r={q,y,v,on,n:list.length,b,t,name:`${tin}0000${p2(q*3)}${y}${f}`,dat:[['HSAWT','H'+f,tin,'0000',cl(PAYEE.name),'','','',per,PAYEE.rdo].join(','),...rows,['CSAWT','C'+f,tin,'0000',per,b.toFixed(2),t.toFixed(2)].join(',')].join('\n')};
+  for(const c of list){const n=c.ctin.replace(/\D/g,''),g=by[[cl(c.payor),n,c.atc]]??={name:cl(c.payor),tin:n.slice(0,9),br:(+n.slice(9)+'').padStart(4,'0'),atc:c.atc,b:0,t:0};g.b+=c.total;g.t+=c.tax;b+=c.total;t+=c.tax}
+  const rows=Object.keys(by).sort().map((k,i)=>{const g=by[k];return row('DSAWT','D'+f,(i+1+'').padStart(8,'0'),g.tin,g.br,g.name,'','','',per,ATC[g.atc][0],g.atc,ATC[g.atc][1].toFixed(2),g.b.toFixed(2),g.t.toFixed(2))});
+  const r={q,y,v,on,n:rows.length,b,t,name:`${tin}0000${p2(q*3)}${y}${f}`,dat:[row('HSAWT','H'+f,tin,'0000',cl(PAYEE.name),'','','',per,PAYEE.rdo),...rows,row('CSAWT','C'+f,tin,'0000',per,b.toFixed(2),t.toFixed(2))].join('\n')};
   S.runs.unshift(r);return r}
 
 const tag=(t,k)=>`<span class="tag ${k||{Valid:'g',Provisional:'a',Invalid:'r',Completed:'g',Rejected:'r',Ready:'g',Failed:'r',Duplicate:'a',Unpaired:'a',Matched:'g','Amount difference':'a','Pending 2307':'r'}[t]||''}">${esc(t)}</span>`;

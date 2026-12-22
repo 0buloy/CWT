@@ -32,10 +32,10 @@ namespace EasyWT.Plugins
                 ["ewt_generatedbyid"] = new EntityReference("systemuser", call.Caller.UserId), ["ewt_generatedon"] = call.Now
             });
             var ids = certs.ToDictionary(c => c.Read<string>("ewt_name"), c => c.ToEntityReference());
-            call.Db.CreateMany("ewt_sawtrunline", file.Lines.Select(l => new Entity("ewt_sawtrunline")
+            call.Db.CreateMany("ewt_sawtrunline", file.Lines.SelectMany(l => l.Parts.Select(p => new Entity("ewt_sawtrunline")
             {
-                ["ewt_name"] = l.ControlNumber, ["ewt_sawtrunid"] = new EntityReference("ewt_sawtrun", run), ["ewt_certificateid"] = ids[l.ControlNumber], ["ewt_lineno"] = l.Sequence, ["ewt_taxbase"] = l.TaxBase, ["ewt_taxwithheld"] = l.TaxWithheld
-            }));
+                ["ewt_name"] = p.ControlNumber, ["ewt_sawtrunid"] = new EntityReference("ewt_sawtrun", run), ["ewt_certificateid"] = ids[p.ControlNumber], ["ewt_lineno"] = l.Sequence, ["ewt_taxbase"] = p.TaxBase, ["ewt_taxwithheld"] = p.TaxWithheld
+            })));
             call.Return("SawtRunId", run.ToString());
             call.Return("FileName", file.BirFileName);
             call.Return("Content", file.Content);

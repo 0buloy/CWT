@@ -52,19 +52,40 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | # | Question | Default until answered |
 |---|---|---|
 | 1 | What is the tax-withheld tolerance? The FDS text is cut off | 0.01, as a setting |
-| 2 | Does the DAT trailer carry totals? FDS samples disagree | Yes |
-| 3 | Is the `_V1` suffix removed before sending to BIR? | Kept in the register, removed for BIR |
 | 4 | Are FHBC and WPCS two filing companies? | Support several companies |
 | 5 | Is Approver 3 the Controller? The FDS gives two job titles | Yes |
 | 6 | Is a 2307 scanned together with its support form? | Accept both; pair manually if separate |
 | 7 | A 2307 for January of this year scanned in January or February goes to Q4 of last year, so it fails the taxable-year check. The same happens to a prior-year 2307 scanned from April 16. Is that right? | Marked Invalid for a person to handle |
-| 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | One line per certificate and ATC |
 | 9 | Which Oracle column holds the reference number on the support form: Transaction Number or SI Number? | Transaction Number. Change it in the `OracleReferenceColumn` setting |
+| 10 | Does the annual 1702 (Q4) DAT file use the same layout as 1702Q? | Yes, until compared with an accepted 1702 file |
+
+Closed items:
+
+- Item 2: the trailer carries totals, as in the accepted files below.
+- Item 3: the project owner confirmed that the `_V1` suffix is kept in the register and removed for BIR.
+- Item 8: certificates of one payor with the same ATC are added into one SAWT line, as in the accepted files below.
+
+## SAWT DAT layout
+
+Confirmed for 1702Q (Q1 to Q3) against two Q2 2023 files. The project owner confirmed on 2026-12-22 that BIR accepted both. They stay outside this repository. The annual 1702 is open item 10.
+
+| Part | Both files show |
+|---|---|
+| Fields | Every line has 15. Header and trailer are filled up with blanks |
+| Sequence | 8 digits, `00000001` |
+| Branch code | 4 digits, taken from the payor TIN. A branch above 9999 stops the run |
+| Names | Upper case. Full stops and hyphens stay; other symbols are dropped and leave the gap, so `A & B` becomes `A  B` |
+| Order | By payor name, then ATC. One file has two neighbouring payors swapped; EasyWT keeps strict name order |
+| Trailer (item 2) | Carries the totals of tax base and tax withheld |
+| Same payor and ATC (item 8) | Added into one line. A different branch or name spelling is a separate line |
+| Lines and name | CRLF, also after the trailer. TIN + `0000` + MMYYYY + form + `.DAT` |
+
+Not shown by the files: individual payors, whose last, first and middle names are left blank here; and names with accents, which are written without them. The nature of income comes from the ATC table.
 
 ## Rules added while building the library
 
 - Quarters use the Philippine calendar day, because Dataverse stores times in UTC.
-- Names are compared without case, punctuation or accents, and `&` equals "and". The DAT file uses the same cleaned names.
+- Names are compared without case, punctuation or accents, and `&` equals "and". The DAT file has its own name rule, see SAWT DAT layout.
 - Bulk approval is all or nothing: one unsuitable certificate stops the whole batch.
 - After a rejection, a corrected certificate starts a new round, so earlier approvers can approve it again.
 - Recon has three more results than planned: Missing Reference (Oracle row has no reference number), Reversed (Oracle amounts net to zero, so the customer is not chased) and Not In Oracle.

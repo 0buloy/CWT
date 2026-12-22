@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="DataJson"><description default="DataJson"><label description="DataJson" languagecode="1033" /></description><displayname default="DataJson"><label description="DataJson" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_SaveCorrection.DataJson</name><type>10</type></customapirequestparameter>

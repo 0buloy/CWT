@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapiresponseproperty uniquename="IsDuplicate"><description default="IsDuplicate"><label description="IsDuplicate" languagecode="1033" /></description><displayname default="IsDuplicate"><label description="IsDuplicate" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_RegisterDocument.IsDuplicate</name><type>0</type></customapiresponseproperty>

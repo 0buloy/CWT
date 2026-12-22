@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="FileName"><description default="FileName"><label description="FileName" languagecode="1033" /></description><displayname default="FileName"><label description="FileName" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_RegisterDocument.FileName</name><type>10</type></customapirequestparameter>

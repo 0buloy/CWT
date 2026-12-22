@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="Reason"><description default="Reason"><label description="Reason" languagecode="1033" /></description><displayname default="Reason"><label description="Reason" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>1</isoptional><logicalentityname /><name>ewt_Approve.Reason</name><type>10</type></customapirequestparameter>

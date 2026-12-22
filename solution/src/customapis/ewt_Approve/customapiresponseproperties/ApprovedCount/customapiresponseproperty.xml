@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapiresponseproperty uniquename="ApprovedCount"><description default="ApprovedCount"><label description="ApprovedCount" languagecode="1033" /></description><displayname default="ApprovedCount"><label description="ApprovedCount" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_Approve.ApprovedCount</name><type>7</type></customapiresponseproperty>

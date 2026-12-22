@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapiresponseproperty uniquename="CertificateId"><description default="CertificateId"><label description="CertificateId" languagecode="1033" /></description><displayname default="CertificateId"><label description="CertificateId" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_RegisterDocument.CertificateId</name><type>10</type></customapiresponseproperty>

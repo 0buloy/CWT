@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="Submit"><description default="Submit"><label description="Submit" languagecode="1033" /></description><displayname default="Submit"><label description="Submit" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_SaveCorrection.Submit</name><type>0</type></customapirequestparameter>

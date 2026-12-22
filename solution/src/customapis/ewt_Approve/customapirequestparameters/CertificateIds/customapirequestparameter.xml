@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="CertificateIds"><description default="CertificateIds"><label description="CertificateIds" languagecode="1033" /></description><displayname default="CertificateIds"><label description="CertificateIds" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_Approve.CertificateIds</name><type>10</type></customapirequestparameter>

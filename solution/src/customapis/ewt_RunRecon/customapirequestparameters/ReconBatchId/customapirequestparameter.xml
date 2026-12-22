@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="ReconBatchId"><description default="ReconBatchId"><label description="ReconBatchId" languagecode="1033" /></description><displayname default="ReconBatchId"><label description="ReconBatchId" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_RunRecon.ReconBatchId</name><type>10</type></customapirequestparameter>

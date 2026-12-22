@@ -88,7 +88,9 @@ names = lambda text: f'<displaynames><displayname description={quoteattr(text)} 
 FLAGS = "<IsCustomizable>1</IsCustomizable><IsRenameable>1</IsRenameable><CanModifySearchSettings>1</CanModifySearchSettings><CanModifyRequirementLevelSettings>1</CanModifyRequirementLevelSettings><CanModifyAdditionalSettings>1</CanModifyAdditionalSettings>"
 
 def write(path, text):
-    p = SRC / path; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(HEAD + text + "\n", encoding="utf-8")
+    p = SRC / path; p.parent.mkdir(parents=True, exist_ok=True)
+    # Dataverse takes the first node of a Custom API file, so an XML header there breaks the import.
+    p.write_text(("" if path.startswith("customapis/") else HEAD) + text + "\n", encoding="utf-8")
 
 def attribute(name, kind, body, label, level="none", custom=1, create=1, read=1, update=1, mask="ValidForAdvancedFind|ValidForForm|ValidForGrid"):
     return (f'<attribute PhysicalName="{name}"><Type>{kind}</Type><Name>{name.lower()}</Name><LogicalName>{name.lower()}</LogicalName><RequiredLevel>{level}</RequiredLevel><DisplayMask>{mask}</DisplayMask>'

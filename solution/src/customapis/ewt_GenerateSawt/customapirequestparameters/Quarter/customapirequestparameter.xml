@@ -1,2 +1,1 @@
-<?xml version="1.0" encoding="utf-8"?>
 <customapirequestparameter uniquename="Quarter"><description default="Quarter"><label description="Quarter" languagecode="1033" /></description><displayname default="Quarter"><label description="Quarter" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_GenerateSawt.Quarter</name><type>7</type></customapirequestparameter>

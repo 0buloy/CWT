@@ -1,0 +1,32 @@
+.ewt-chat { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: #fff; border: 1px solid #d3dedc; border-radius: 8px; color: #12211f; font: 15px/1.5 "Segoe UI", "Open Sans", sans-serif; text-align: left; }
+.ewt-chat * { box-sizing: border-box; }
+.ewt-chat button, .ewt-chat textarea { font: inherit; }
+.ewt-chat button { cursor: pointer; border-radius: 6px; min-height: 36px; }
+.ewt-chat :focus-visible { outline: 3px solid #12211f; outline-offset: 2px; }
+.ewt-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px; user-select: text; }
+.ewt-bubble { max-width: min(760px, 92%); padding: 10px 14px; border-radius: 8px; overflow-wrap: anywhere; }
+.ewt-agent { align-self: flex-start; background: #f3f6f5; }
+.ewt-me { align-self: flex-end; background: #e4f4f2; }
+.ewt-problem { background: #ffedcc; }
+.ewt-who { display: block; font-size: 13px; font-weight: 600; color: #546562; }
+.ewt-problem .ewt-who { color: #8a5200; }
+.ewt-bubble p { margin: 4px 0; white-space: pre-line; }
+.ewt-text p { white-space: normal; }
+.ewt-text ul, .ewt-text ol { margin: 4px 0; padding-left: 22px; }
+.ewt-text h1, .ewt-text h2, .ewt-text h3, .ewt-text h4 { font-size: 16px; margin: 8px 0 4px; }
+.ewt-text table { display: block; overflow-x: auto; border-collapse: collapse; margin: 8px 0; overflow-wrap: normal; }
+.ewt-text th, .ewt-text td { border: 1px solid #d3dedc; padding: 5px 9px; text-align: left; background: #fff; }
+.ewt-text th { background: #e8eeed; }
+.ewt-text a { color: #00736d; }
+.ewt-starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.ewt-starter, .ewt-new { background: #fff; color: #00736d; border: 1px solid #00736d; padding: 5px 12px; text-align: left; }
+.ewt-starter:hover, .ewt-new:hover { background: #e4f4f2; }
+.ewt-status { min-height: 22px; font-size: 14px; color: #546562; }
+.ewt-row { display: flex; gap: 8px; align-items: stretch; }
+.ewt-input { flex: 1; min-width: 0; resize: none; padding: 8px 10px; border: 1px solid #7b8d8a; border-radius: 6px; color: inherit; background: #fff; }
+.ewt-send { background: #00736d; color: #fff; border: 0; padding: 0 22px; font-weight: 600; }
+.ewt-send:hover { background: #063f3d; }
+.ewt-send:disabled { background: #e8eeed; color: #546562; cursor: default; }
+.ewt-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: #546562; }
+.ewt-new { white-space: nowrap; font-size: 14px; }
+.ewt-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

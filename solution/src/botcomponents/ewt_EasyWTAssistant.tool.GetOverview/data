@@ -1,0 +1,10 @@
+kind: WorkflowTool
+workflowId: 7c340de0-63c4-5e2f-9564-d91af8a2b826
+toolInputs:
+  - name: text
+    displayName: "Year"
+    description: "Year to count, for example 2026. Leave empty for this year."
+toolOutputs:
+  - name: answer
+    displayName: answer
+

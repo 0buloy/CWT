@@ -117,7 +117,7 @@ namespace EasyWT.Plugins
             ["extractDate"] = ("Extract date", s => s.Date("extractDate")), ["periodTo"] = ("Period to date", s => s.Date("periodTo")), ["a1Date"] = ("A1 date", s => s.Date("a1Date")), ["a2Date"] = ("A2 date", s => s.Date("a2Date")),
             ["a3Date"] = ("A3 date", s => s.Date("a3Date")), ["completedDate"] = ("Completed date", s => s.Date("completedDate")), ["rejectedDate"] = ("Rejected date", s => s.Date("rejectedDate"))
         };
-        private static string Status(Entity cert) => StageNames[cert.Choice<Stage>("ewt_stage")] + (cert.Read<bool>("ewt_rejected") ? " (rejected)" : "");
+        internal static string Status(Entity cert) => StageNames[cert.Choice<Stage>("ewt_stage")] + (cert.Read<bool>("ewt_rejected") ? " (rejected)" : "");
 
         protected override void Run(Call call)
         {
@@ -210,8 +210,11 @@ namespace EasyWT.Plugins
 
         private static (string, IReadOnlyList<string>, List<object?[]>) Recon(Store db, ReportOptions o)
         {
-            if (!Guid.TryParse(o.BatchId, out var id)) throw new RuleException("Choose an Oracle report.");
-            var batch = db.All("ewt_reconbatch", null, ("ewt_reconbatchid", id)).FirstOrDefault() ?? throw new RuleException("This Oracle report no longer exists.");
+            // The app sends the Oracle report. The assistant sends a quarter and gets the newest one.
+            var batch = Guid.TryParse(o.BatchId, out var id) ? db.All("ewt_reconbatch", null, ("ewt_reconbatchid", id)).FirstOrDefault() ?? throw new RuleException("This Oracle report no longer exists.")
+                : o.Year == 0 ? throw new RuleException("Choose an Oracle report.")
+                : db.All("ewt_reconbatch", null, ("ewt_year", o.Year), ("ewt_quarter", o.Quarter), ("ewt_processed", true)).OrderByDescending(b => b.Read<DateTime>("createdon")).FirstOrDefault() ?? throw new RuleException($"No Oracle report has been uploaded for Q{o.Quarter} {o.Year}.");
+            id = batch.Id;
             var rows = db.All("ewt_reconline", null, ("ewt_reconbatchid", id)).OrderBy(r => r.Choice<ReconResult>("ewt_result")).ThenBy(r => r.Read<string>("ewt_name"), StringComparer.Ordinal)
                 .Select(r => new object?[] { r.Read<string>("ewt_name"), r.Read<string>("ewt_partner"), r.Read<decimal>("ewt_oraclecwt"), r.Read<decimal>("ewt_supportcwt"), r.Read<decimal>("ewt_difference"), ResultNames[r.Choice<ReconResult>("ewt_result")], r.Read<string>("ewt_controlnumbers") }).ToList();
             return ($"Oracle recon Q{batch.Read<int>("ewt_quarter")} {batch.Read<int>("ewt_year")}", new[] { "Reference number", "Trading partner", "Oracle CWT", "Support form CWT", "Difference", "Result", "Control numbers" }, rows);
@@ -238,7 +241,7 @@ namespace EasyWT.Plugins
     /// <summary>ewt_GetDailySummary: one email per person with something waiting. People with nothing waiting get none.</summary>
     public sealed class GetDailySummary : ApiPlugin
     {
-        private static readonly (Role Role, Stage Stage, string Label)[] Queues =
+        internal static readonly (Role Role, Stage Stage, string Label)[] Queues =
         {
             (Role.Approver1, Stage.TaxApprover, "waiting for the Tax Approver"), (Role.Approver2, Stage.TaxSeniorManager, "waiting for the Tax Sr. Manager"), (Role.Approver3, Stage.Controller, "waiting for the Controller"),
             (Role.TaxUser, Stage.NeedsReview, "that need review"), (Role.ArAp, Stage.WithArAp, "returned to AR/AP")

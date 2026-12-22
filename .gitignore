@@ -4,3 +4,7 @@ TestResults/
 *.DAT
 solution/*.zip
 __pycache__/
+
+node_modules/
+chat/out/
+chat/Chat/generated/

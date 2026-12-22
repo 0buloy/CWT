@@ -14,6 +14,7 @@
 | SAWT | Fully approved certificates only | FDS does not say |
 | Oracle recon | Release 1, by Excel upload | Same process |
 | Agent | Status, validation help, report preparation. Cannot approve, reject or edit | New |
+| Agent engine and place | GitHub Copilot harness; chat on the Ask AI screen of the app | New |
 
 ## Certificate route
 
@@ -93,3 +94,11 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 - Report periods are limited to one year at a time.
 - The app imports an Oracle report as the person using it. The flow only reads the file, so the role check stays in Dataverse.
 - The archive copies scans by the date a certificate was completed, not by its SAWT quarter.
+
+## Rules added while building the assistant
+
+- The assistant cannot create a SAWT file, because every run is a new numbered version for filing. It names the Reports screen instead.
+- It does not recommend approving or rejecting. It says whether you may decide, by the same rule the approval uses.
+- It never shows a TIN.
+- "Waiting for me" is the same list as the daily summary email.
+- A search without dates covers the last 12 months. Open certificates and exact control numbers are found whatever their age.

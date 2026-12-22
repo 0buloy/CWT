@@ -1,0 +1,10 @@
+kind: WorkflowTool
+workflowId: a2b5484e-de34-5457-8dcd-f3ff94c7a683
+toolInputs:
+  - name: text
+    displayName: "Control number"
+    description: "The control number, such as 0126-00001."
+toolOutputs:
+  - name: answer
+    displayName: answer
+

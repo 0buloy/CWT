@@ -15,18 +15,20 @@ namespace EasyWT.Plugins
         public static (Entity Row, CertificateState State) Load(Store db, Guid id)
         {
             var row = db.Lock("ewt_certificate", id);
-            var state = new CertificateState
+            return (row, State(db, row));
+        }
+
+        /// <summary>Reads the state without locking or changing the row.</summary>
+        public static CertificateState State(Store db, Entity row) => new CertificateState
             {
                 ControlNumber = row.Read<string>("ewt_name"), UploadedBy = row.Read<EntityReference>("ewt_uploadedbyid")?.Id.ToString() ?? "",
                 Stage = row.Choice<Stage>("ewt_stage"), Rejected = row.Read<bool>("ewt_rejected"), Validation = row.Choice<ValidationStatus>("ewt_validation"),
-                History = db.All("ewt_approvalhistory", null, ("ewt_certificateid", id)).OrderBy(h => h.Read<int>("ewt_step")).Select(h => new HistoryEntry
+                History = db.All("ewt_approvalhistory", null, ("ewt_certificateid", row.Id)).OrderBy(h => h.Read<int>("ewt_step")).Select(h => new HistoryEntry
                 {
                     Action = h.Choice<ActionType>("ewt_action"), From = h.Choice<Stage>("ewt_fromstage"), To = h.Choice<Stage>("ewt_tostage"),
                     ActorId = h.Read<EntityReference>("ewt_actorid")?.Id.ToString() ?? "", On = h.Read<DateTime>("ewt_on"), Reason = h.Read<string>("ewt_reason")
                 }).ToList()
             };
-            return (row, state);
-        }
 
         /// <summary>Saves the new stage and only the history added since the load.</summary>
         public static void Save(Store db, Guid id, CertificateState s, int knownHistory, DateTime now)

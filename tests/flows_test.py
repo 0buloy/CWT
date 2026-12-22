@@ -19,7 +19,7 @@ class Run:
     def __init__(self, now=None, trigger=None, steps=None, items=None): self.now, self.trigger, self.steps, self.loop = now, trigger or {}, steps or {}, items or {}
     def fn(self, name, a):
         F = {"if": lambda c, x, y: x if c else y, "equals": lambda x, y: x == y, "concat": lambda *x: "".join(map(str, x)), "empty": lambda x: not x, "coalesce": lambda *x: next((v for v in x if v is not None), None),
-             "toLower": str.lower, "endsWith": str.endswith, "startsWith": str.startswith, "replace": str.replace, "split": str.split, "first": lambda x: x[0], "last": lambda x: x[-1], "length": len, "substring": lambda s, i: s[i:], "string": str,
+             "toLower": str.lower, "endsWith": str.endswith, "startsWith": str.startswith, "replace": str.replace, "split": str.split, "first": lambda x: x[0], "last": lambda x: x[-1], "length": len, "trim": str.strip, "substring": lambda s, i, n=None: s[i:] if n is None else s[i:i + n], "string": str,
              "encodeUriComponent": lambda s: u.quote(s, safe=""), "decodeUriComponent": u.unquote, "base64ToBinary": base64.b64decode, "base64": lambda b: base64.b64encode(b.encode() if isinstance(b, str) else b).decode(), "int": int, "sub": lambda x, y: x - y, "mul": lambda x, y: x * y, "mod": lambda x, y: x % y,
              "utcNow": lambda: self.now, "formatDateTime": lambda t, f: iso(t).strftime(NET(f)), "startOfMonth": lambda t: iso(t).replace(day=1, hour=0, minute=0, second=0), "addToTime": add,
              "convertFromUtc": lambda t, z, f=None: (zone(z), (lambda v: v.strftime(NET(f)) if f else v)(iso(t) + ZONE))[1], "convertToUtc": lambda t, z, f: (zone(z), (iso(t) - ZONE).strftime(NET(f).replace("Z", "Z")))[1],
@@ -83,4 +83,24 @@ for each, item, want in (("For_each_certificate", {"ewt_name": "0426-00001", "ew
     x = each.split("_")[-1]; r.loop = item; r.steps[f"Get_{x}"] = b"scan"; inner = arch[each]["actions"][f"If_scan_{x}"]["actions"]
     same(r.params(inner[f"Copy_{x}"])["name"], want, "archive name"); same(r.params(inner[f"Look_{x}"])["path"], "/EasyWT Files/Archive/" + want, "archive check")
 same(Run(trigger={"{FilenameWithExtension}": "<b>&.pdf"}).text(FLOW["EasyWTIntake2307"]["actions"]["If_someone_to_tell"]["actions"]["Tell_admins"]["inputs"]["parameters"]["emailMessage/Body"]).split(" could")[0], "<p>&lt;b>&amp;.pdf", "file name in the failure email")
+# The assistant's tools
+def tool(name, now="2026-12-22T18:05:09", body=None, **steps):
+    a = FLOW["EasyWTAgent" + name]["actions"]; r = Run(now, body or {}, steps); return a, a["Work"]["actions"], r
+a, w, r = tool("Getoverview", "2026-12-31T17:00:00", Access={"Roles": "TaxUser,Admin"}, Counts={"Json": '{"loaded":5}'})
+same(r.params(w["Counts"])["item/Year"], 2027, "the year follows the Philippine day")
+same(json.loads(r.text(a["Respond_to_the_agent"]["inputs"]["body"]["answer"])), {"today": "2027-01-01", "yourRoles": "TaxUser,Admin", "counts": {"loaded": 5}}, "overview answer")
+r.trigger = {"text": " 2025 "}; same(r.params(w["Counts"])["item/Year"], 2025, "chosen year")
+a, w, r = tool("Findcertificates", body={"text": " Alon ", "text_1": "Mine"})
+same({k: v for k, v in r.params(w["Find"]).items() if k != "actionName"}, {"item/Search": "Alon", "item/Status": "Mine", "item/Validation": "", "item/From": "", "item/To": ""}, "search passes on what was asked")
+r.steps = {"Find": {"error": {"message": "Status must be Mine."}}}; same(r.text(a["Respond_with_the_problem"]["inputs"]["body"]["answer"]), "Error: Status must be Mine.", "a problem comes back as text")
+r.steps = {"Find": None}; same(r.text(a["Respond_with_the_problem"]["inputs"]["body"]["answer"]), "Error: The request could not be completed.", "an unknown problem")
+a, w, r = tool("Preparereport", body={"text": "Custom", "text_3": "2026-01-01", "text_4": "2026-01-31", "text_6": "controlNumber, atc"}, Build={"FileName": "R & D.xlsx", "Content": base64.b64encode(b"PK").decode(), "RowCount": 3})
+o = {k: r.text(v) for k, v in w["Options"]["inputs"].items()}; same(o, {"year": 0, "quarter": 0, "from": "2026-01-01", "to": "2026-01-31", "dateColumn": "extractDate", "columns": ["controlNumber", "atc"]}, "report options")
+r.steps["Options"] = o; same(r.params(w["Build"])["item/Report"], "custom", "report name"); r.steps["Name"] = r.text(w["Name"]["inputs"])
+same((r.params(w["Save"])["folderPath"], r.params(w["Save"])["name"], r.params(w["Save"])["body"]), ("/EasyWT Files/Exports", "20261223-020509 R & D.xlsx", b"PK"), "report file")
+same(json.loads(r.text(a["Respond_to_the_agent"]["inputs"]["body"]["answer"])), {"file": "20261223-020509 R & D.xlsx", "rows": 3, "link": "https://sample.sharepoint.com/sites/EasyWT/EasyWT%20Files/Exports/20261223-020509%20R%20%26%20D.xlsx"}, "report answer has the link, not the rows")
+for name, d in FLOW.items():
+    if not name.startswith("EasyWTAgent"): continue
+    text = json.dumps(d["actions"]); same([x for x in ("ewt_Approve", "ewt_Reject", "ewt_ReturnToArAp", "ewt_SendToTaxUser", "ewt_SaveCorrection", "ewt_PairSupportForm", "UpdateRecord", "CreateRecord", "DeleteRecord", "UpdateOnlyRecord") if x in text], [], name + " cannot change a certificate")
+    same({n: set(c["parameters"]) for n, c in [(k, v["inputs"]) for k, v in d["actions"]["Work"]["actions"].items() if v["type"] == "OpenApiConnection"] if c["parameters"].get("actionName", "ewt_").startswith("@")}, {}, name + " has a fixed action name")
 print(f"{checks} flow checks passed")

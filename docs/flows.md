@@ -8,6 +8,7 @@ All flows are in the EasyWT solution and are imported switched off. They hold no
 | EasyWT Read file | Someone uploads an Oracle report | Hands the file to the app, which calls `ewt_ImportOracleReport` as that person. Needs no connection | Person using the app |
 | EasyWT Save file | Someone uploads a scan, or downloads a SAWT file or Excel export | Saves the file in SharePoint and returns its link | Person using the app |
 | EasyWT Get scan | Someone opens the scan in Review | Returns the PDF or picture. Refuses links outside the EasyWT site | Person using the app |
+| EasyWT Agent (four flows) | The assistant uses a tool | Reads certificates or builds a report, see [agent.md](agent.md). Cannot change a certificate | Person asking |
 | EasyWT Daily summary | Weekdays at 7:45 AM, Philippine time | Sends one email per person with something waiting. Public holidays are not skipped | Service account |
 | EasyWT Quarterly archive | 2:00 AM on January 5, April 5, July 5 and October 5 | Copies the scans of certificates completed in the last quarter. Never moves or deletes an original | Service account |
 

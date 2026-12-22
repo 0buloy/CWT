@@ -3,6 +3,7 @@
 
 Run from the repository root after building the plug-in:
     dotnet build src/plugins -c Release
+    (cd chat && npm ci && npm run build)
     python3 solution/build.py
     pac solution pack --zipfile solution/EasyWT.zip --folder solution/src
     python3 solution/build.py verify solution/EasyWT.zip
@@ -13,7 +14,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.3.1.0"
+VERSION = "1.4.0.0"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -87,6 +88,8 @@ APIS.update({
     "ewt_GetDashboard": ("GetDashboard", "Counts certificates for the dashboard", {"Year": "i"}, {"Json": "s"}),
     "ewt_ImportOracleReport": ("ImportOracleReport", "Reads an Oracle CWT report from Excel and reconciles it", {"FileName": "s", "Content": "s", "Year": "i", "Quarter": "i"}, {"ReconBatchId": "s", "Matched": "i", "AmountDifference": "i", "Pending": "i"}),
     "ewt_ExportReport": ("ExportReport", "Builds a report as an Excel file", {"Report": "s", "OptionsJson": "s"}, {"FileName": "s", "Content": "s", "RowCount": "i"}),
+    "ewt_FindCertificates": ("FindCertificates", "Finds certificates for the assistant. Read only", {"Search": "s?", "Status": "s?", "Validation": "s?", "From": "s?", "To": "s?"}, {"Json": "s"}),
+    "ewt_ExplainCertificate": ("ExplainCertificate", "Explains one certificate for the assistant. Read only", {"ControlNumber": "s"}, {"Json": "s"}),
     "ewt_GetDailySummary": ("GetDailySummary", "Lists the daily summary emails to send", {}, {"Json": "s"}),
 })
 API_TYPE = {"b": 0, "i": 7, "s": 10}
@@ -109,7 +112,12 @@ FLOWS = {  # name -> function that builds it, below
     "EasyWT Intake 2307": lambda: intake("ewt_Folder2307", "ewt_Model2307", False), "EasyWT Intake support form": lambda: intake("ewt_FolderSupport", "ewt_ModelSupport", True),
     "EasyWT Read file": lambda: read_file(), "EasyWT Save file": lambda: save_file(), "EasyWT Get scan": lambda: get_scan(),
     "EasyWT Daily summary": lambda: daily_summary(), "EasyWT Quarterly archive": lambda: quarterly_archive(),
+    "EasyWT Agent Get overview": lambda: agent_overview(), "EasyWT Agent Find certificates": lambda: agent_find(),
+    "EasyWT Agent Explain certificate": lambda: agent_explain(), "EasyWT Agent Prepare report": lambda: agent_report(),
 }
+MODEL = "Sonnet46"  # the default model of the pac tool; change it in Copilot Studio before it retires on 1 Feb 2027
+# The only actions the assistant may reach. None of them changes a certificate, and the build stops if a flow calls another one.
+AGENT_MAY_CALL = {"ewt_GetMyAccess", "ewt_GetDashboard", "ewt_FindCertificates", "ewt_ExplainCertificate", "ewt_ExportReport"}
 
 HEAD = '<?xml version="1.0" encoding="utf-8"?>\n'
 XSI = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
@@ -119,7 +127,7 @@ FLAGS = "<IsCustomizable>1</IsCustomizable><IsRenameable>1</IsRenameable><CanMod
 def write(path, text):
     p = SRC / path; p.parent.mkdir(parents=True, exist_ok=True)
     # Dataverse takes the first node of these files, so an XML header there breaks the import.
-    p.write_text(("" if path.startswith(("customapis/", "environmentvariabledefinitions/")) else HEAD) + text + "\n", encoding="utf-8")
+    p.write_text(("" if path.startswith(("customapis/", "environmentvariabledefinitions/", "bots/", "botcomponents/", "Assets/")) else HEAD) + text + "\n", encoding="utf-8")
 
 def attribute(name, kind, body, label, level="none", custom=1, create=1, read=1, update=1, mask="ValidForAdvancedFind|ValidForForm|ValidForGrid"):
     return (f'<attribute PhysicalName="{name}"><Type>{kind}</Type><Name>{name.lower()}</Name><LogicalName>{name.lower()}</LogicalName><RequiredLevel>{level}</RequiredLevel><DisplayMask>{mask}</DisplayMask>'
@@ -284,6 +292,52 @@ def get_scan():
         "Get_content": step(SP, "GetFileContentByPath", {"dataset": env("ewt_ScanSite"), "path": f"@{PATH(url)}", "inferContentType": True}, ok("If_in_our_site"), True),
         "Reply": reply(ok("Get_content"), True, content=f"@concat('data:', {mime}, ';base64,', base64(body('Get_content')))")}, person=True)
 
+def agent_flow(inputs, actions, answer):
+    """A tool of the assistant. It runs with the connections of the person asking, so it can never do more than that person. Errors go back as text the assistant can pass on."""
+    shown = lambda k, t, h: {"title": t, "description": h, "type": "string", "x-ms-content-hint": "TEXT", "x-ms-dynamically-added": True}
+    trigger = {"type": "Request", "kind": "Skills", "inputs": {"schema": {"type": "object", "properties": {k: shown(k, t, h) for k, t, h, _ in inputs}, "required": [k for k, _, _, must in inputs if must]}}}
+    def respond(after, text): return {"runAfter": after, "type": "Response", "kind": "Skills", "inputs": {"statusCode": 200, "body": {"answer": text}, "schema": {"type": "object", "properties": {"answer": {"title": "answer", "type": "string", "x-ms-content-hint": "TEXT", "x-ms-dynamically-added": True}}, "additionalProperties": {}}}, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}}
+    calls = [n for n, a in actions.items() if a["type"] == "OpenApiConnection"]
+    problem = "@concat('Error: ', coalesce(" + ", ".join(f"body('{n}')?['error']?['message']" for n in calls) + ", 'The request could not be completed.'))"
+    return definition(("When_an_agent_calls_the_flow", trigger), {
+        "Work": {"runAfter": {}, "type": "Scope", "actions": actions}, "Respond_to_the_agent": respond(ok("Work"), answer), "Respond_with_the_problem": respond({"Work": ["Failed", "TimedOut"]}, problem)}, person=True)
+
+asked = lambda k: f"trim(coalesce(triggerBody()?['{k}'], ''))"
+number = lambda k: f"int(if(empty({asked(k)}), '0', {asked(k)}))"
+MANILA = f"convertFromUtc(utcNow(), '{ZONE}', 'yyyy-MM-dd')"
+
+def agent_overview():
+    return agent_flow([("text", "Year", "Year to count, for example 2026. Leave empty for this year.", False)], {
+        "Access": act("ewt_GetMyAccess", {}), "Counts": act("ewt_GetDashboard", {"Year": f"@int(if(empty({asked('text')}), substring({MANILA}, 0, 4), {asked('text')}))"}, ok("Access"), True)},
+        f"@concat('{{\"today\":\"', {MANILA}, '\",\"yourRoles\":\"', body('Access')?['Roles'], '\",\"counts\":', body('Counts')?['Json'], '}}')")
+
+def agent_find():
+    fields = [("text", "Search", "A control number such as 0126-00001, or part of a customer (payor) name.", False),
+              ("text_1", "Status", "One of: Mine, Extracting, Needs review, Tax Approver, Tax Sr. Manager, Controller, Completed, With AR/AP. Mine means waiting for the person asking.", False),
+              ("text_2", "Validation", "One of: Valid, Provisional, Invalid.", False), ("text_3", "From", "First scan date, yyyy-MM-dd.", False), ("text_4", "To", "Last scan date, yyyy-MM-dd. At most one year after From.", False)]
+    return agent_flow(fields, {"Find": act("ewt_FindCertificates", {t: f"@{asked(k)}" for k, t, _, _ in fields}, None, True)}, "@body('Find')?['Json']")
+
+def agent_explain():
+    return agent_flow([("text", "Control number", "The control number, such as 0126-00001.", True)], {"Explain": act("ewt_ExplainCertificate", {"ControlNumber": f"@{asked('text')}"}, None, True)}, "@body('Explain')?['Json']")
+
+def agent_report():
+    """Builds the Excel file, saves it in SharePoint as the person asking and answers with the link. The assistant never receives the rows."""
+    usual = "controlNumber,payorName,atc,taxBase,taxWithheld,validation,status,extractDate"
+    options = {"year": f"@{number('text_1')}", "quarter": f"@{number('text_2')}", "from": f"@{asked('text_3')}", "to": f"@{asked('text_4')}", "dateColumn": f"@if(empty({asked('text_5')}), 'extractDate', {asked('text_5')})",
+               "columns": f"@split(replace(if(empty({asked('text_6')}), '{usual}', {asked('text_6')}), ' ', ''), ',')"}
+    name = f"concat(convertFromUtc(utcNow(), '{ZONE}', 'yyyyMMdd-HHmmss'), ' ', body('Build')?['FileName'])"
+    return agent_flow([
+        ("text", "Report", "One of: recon (Oracle recon of a quarter), support (support form summary of a quarter), validity (valid and provisional certificates of a period), custom (chosen columns for a period).", True),
+        ("text_1", "Year", "For recon and support: the year, for example 2026.", False), ("text_2", "Quarter", "For recon and support: 1, 2, 3 or 4.", False),
+        ("text_3", "From", "For validity and custom: first date, yyyy-MM-dd.", False), ("text_4", "To", "For validity and custom: last date, yyyy-MM-dd. At most one year after From.", False),
+        ("text_5", "Date used", "For custom: extractDate, periodTo, a1Date, a2Date, a3Date, completedDate or rejectedDate. Empty means extractDate.", False),
+        ("text_6", "Columns", "For custom, separated by commas: controlNumber, payorName, payorTin, nature, atc, rate, taxBase, taxWithheld, validation, status, extractDate, periodTo, a1Date, a2Date, a3Date, completedDate, rejectedDate. Empty means the usual columns.", False)], {
+        "Options": {"runAfter": {}, "type": "Compose", "inputs": options},
+        "Build": act("ewt_ExportReport", {"Report": f"@toLower({asked('text')})", "OptionsJson": "@string(outputs('Options'))"}, ok("Options"), True),
+        "Name": {"runAfter": ok("Build"), "type": "Compose", "inputs": f"@{name}"},
+        "Save": step(SP, "CreateFile", {"dataset": env("ewt_ScanSite"), "folderPath": env("ewt_FolderFiles"), "name": "@outputs('Name')", "body": "@base64ToBinary(body('Build')?['Content'])"}, ok("Name"), True)},
+        f"@concat('{{\"file\":\"', outputs('Name'), '\",\"rows\":', string(body('Build')?['RowCount']), ',\"link\":\"', {arg('ewt_ScanSite')}, replace(encodeUriComponent(concat({arg('ewt_FolderFiles')}, '/', outputs('Name'))), '%2F', '/'), '\"}}')")
+
 def daily_summary():
     """One email per person with something waiting, on weekday mornings. Dataverse decides who gets one and what it says."""
     return definition(every("Week", 1, schedule={"hours": ["7"], "minutes": [45], "weekDays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]}), {
@@ -324,6 +378,49 @@ def write_flows():
     for n, (label, text) in ENV.items():
         lab = lambda tag, t: f'<{tag} default={quoteattr(t)}><label description={quoteattr(t)} languagecode="1033" /></{tag}>'
         write(f"environmentvariabledefinitions/{n}/environmentvariabledefinition.xml", f'<environmentvariabledefinition schemaname="{n}">{lab("description", text)}{lab("displayname", label)}<introducedversion>1.1.0.0</introducedversion><iscustomizable>1</iscustomizable><isrequired>0</isrequired><secretstore>0</secretstore><type>100000000</type></environmentvariabledefinition>')
+
+# ---------- assistant ----------
+BOT = "ewt_EasyWTAssistant"
+TOOLS = {  # flow -> (component name, name, when to use it). The names appear in agent/instructions.md.
+    "EasyWT Agent Get overview": ("GetOverview", "Get overview", "Returns today's date in the Philippines, the EasyWT roles of the person asking, and certificate counts for a year: loaded, valid, provisional, invalid, rejected, completed, per month and waiting per level. Read only."),
+    "EasyWT Agent Find certificates": ("FindCertificates", "Find certificates", "Finds 2307 certificates by control number, customer name, status, validation result or scan date. Returns the full count, the total tax withheld and up to 20 certificates, oldest first. Use status Mine for what is waiting for the person asking. Read only."),
+    "EasyWT Agent Explain certificate": ("ExplainCertificate", "Explain certificate", "Explains one certificate by control number: status, next step, whether the person asking may decide on it, failed checks with how to fix each one, amounts, SAWT quarter and history. Read only."),
+    "EasyWT Agent Prepare report": ("PrepareReport", "Prepare report", "Builds an Excel report, saves it in SharePoint and returns its link and number of rows. Use it only when the person asked for a report or an Excel file. It changes no certificate."),
+}
+STARTERS = {"What is waiting for me?": "What is waiting for me?", "Why did a certificate fail?": "Why did a certificate fail its checks, and how do I fix it?", "How are we doing this year?": "How many certificates are loaded, valid, provisional and completed this year?", "Prepare a report": "Prepare an Excel report of valid and provisional certificates."}
+
+def write_agent():
+    """The assistant on the GitHub Copilot harness. Its only tools are the four read-only flows; web search, code and memory are off."""
+    order = lambda *keys: {"Elements": [{"PropertyName": k} for k in keys]}
+    text = (ROOT / "agent/instructions.md").read_text(encoding="utf-8").strip()
+    for _, name, _ in TOOLS.values():
+        if f"**{name}**" not in text: raise SystemExit(f"agent/instructions.md does not explain {name}")
+    if set(TOOLS) != {n for n in FLOWS if n.startswith("EasyWT Agent")}: raise SystemExit("The assistant's tools and flows differ")
+    settings = {"$kind": "AgentSettings", "model": {"$kind": "ModelConfig", "series": MODEL}, "instructions": {"$kind": "Instructions", "segments": [{"$kind": "StaticSegment", "value": text}]},
+                "greetingText": "Hello. Ask me about certificate status, failed checks or reports. I cannot approve, reject or edit.",
+                "conversationStarters": [{"$kind": "ConversationStarter", "title": k, "text": v} for k, v in STARTERS.items()],
+                "enableMemory": False, "enableCodeInterpreter": False, "enableTaskAgents": False, "enableProactiveness": False, "web": {"$kind": "WebSettings", "enableWebSearch": False}}
+    write(f"bots/{BOT}/configuration.json", json.dumps({"$kind": "BotConfiguration", "recognizer": {"$kind": "CLICopilotRecognizer"}, "agentSettings": settings, "authoringModel": "CliCopilot", "syntax": order("authoringModel", "recognizer", "agentSettings")}, indent=2))
+    write(f"bots/{BOT}/bot.xml", f'<bot schemaname="{BOT}"><authenticationmode>2</authenticationmode><authenticationtrigger>1</authenticationtrigger><iconbase64></iconbase64><iscustomizable>0</iscustomizable><language>1033</language><name>EasyWT Assistant</name><runtimeprovider>0</runtimeprovider><template>cliagent-1.0.0</template><timezoneruleversionnumber>4</timezoneruleversionnumber></bot>')
+    links = ""
+    for flow, (key, name, use) in TOOLS.items():
+        d = FLOWS[flow]()["properties"]["definition"]; schema = f"{BOT}.tool.{key}"; q = json.dumps  # a JSON string is also valid YAML
+        fields = next(iter(d["triggers"].values()))["inputs"]["schema"]["properties"]
+        lines = ["kind: WorkflowTool", f"workflowId: {gid('flow:' + flow)}"] + (["toolInputs:"] if fields else [])
+        for k, v in fields.items(): lines += [f"  - name: {k}", f"    displayName: {q(v['title'])}", f"    description: {q(v['description'])}"]
+        lines += ["toolOutputs:", "  - name: answer", "    displayName: answer"]
+        write(f"botcomponents/{schema}/data", "\n".join(lines) + "\n")
+        write(f"botcomponents/{schema}/botcomponent.xml", f'<botcomponent schemaname="{schema}"><componenttype>9</componenttype><description>{escape(use)}</description><iscustomizable>0</iscustomizable><name>{name}</name><parentbotid><schemaname>{BOT}</schemaname></parentbotid><statecode>0</statecode><statuscode>1</statuscode></botcomponent>')
+        links += f'<botcomponent_workflow botcomponentid.schemaname="{schema}" workflowid.workflowid="{gid("flow:" + flow)}"><iscustomizable>1</iscustomizable></botcomponent_workflow>'
+    write("Assets/botcomponent_workflowset.xml", f"<botcomponent_workflowset>{links}</botcomponent_workflowset>")
+
+CONTROL = "ewt_EasyWT.Chat"
+def write_control():
+    """The chat component for the canvas app, built from chat/."""
+    built = ROOT / "chat/out/controls/Chat"
+    if not (built / "bundle.js").exists(): raise SystemExit("Build the chat component first: cd chat && npm ci && npm run build")
+    shutil.copytree(built, SRC / "Controls" / CONTROL)
+    write(f"Controls/{CONTROL}/ControlManifest.xml.data.xml", f"<CustomControl {XSI}><Name>{CONTROL}</Name><FileName>/Controls/{CONTROL}/ControlManifest.xml</FileName></CustomControl>")
 
 def privileges(role):
     p = {}
@@ -370,6 +467,8 @@ def check_names():
         for api, sent in calls(make()):
             if sent != set(APIS[api][2]): raise SystemExit(f"{name} sends {sorted(sent)} to {api}")
         check_flow(name, make()["properties"]["definition"])
+        reached = set(re.findall(r"\bewt_[A-Z]\w+", json.dumps(make()["properties"]["definition"]["actions"]))) & set(APIS)
+        if name.startswith("EasyWT Agent") and not reached <= AGENT_MAY_CALL: raise SystemExit(f"{name} may not call {sorted(reached - AGENT_MAY_CALL)}")
     known = set(TABLES) | {c for d in TABLES.values() for c in d[4]} | {t + "id" for t in TABLES} | {"ewt_name"} | set(APIS)
     code = "\n".join(f.read_text() for f in sorted((ROOT / "src/plugins").glob("*.cs")))
     missing = set(re.findall(r"\bewt_[A-Za-z0-9_]+", code)) - known
@@ -404,6 +503,8 @@ def verify(zip_path):
     apis = sum(n.endswith("/customapi.xml") for n in z.namelist()); params = sum(n.endswith(("parameter.xml", "property.xml")) for n in z.namelist())
     if apis != len(APIS) or params != sum(len(v[2]) + len(v[3]) for v in APIS.values()): raise SystemExit("Custom APIs are missing from the package")
     if sum(n.endswith("environmentvariabledefinition.xml") for n in z.namelist()) != len(ENV): raise SystemExit("Settings are missing from the package")
+    if sum(n.startswith("botcomponents/") and n.endswith("/data") for n in z.namelist()) != len(TOOLS) or f"bots/{BOT}/configuration.json" not in z.namelist() or "Assets/botcomponent_workflowset.xml" not in z.namelist(): raise SystemExit("The assistant is missing from the package")
+    if f"Controls/{CONTROL}/bundle.js" not in z.namelist() or "<CustomControl>" not in x: raise SystemExit("The chat component is missing from the package")
     if not any(n.endswith(".dll") for n in z.namelist()): raise SystemExit("The plug-in is missing from the package")
     print("Package is complete")
 
@@ -439,13 +540,13 @@ def main():
 
     roots = [f'<RootComponent type="1" schemaName="{t}" behavior="0" />' for t in TABLES] + [f'<RootComponent type="9" schemaName="{c}" behavior="0" />' for c in CHOICES]
     roots += [f'<RootComponent type="20" id="{{{role_id(i)}}}" behavior="0" />' for i in range(len(ROLES))] + [f'<RootComponent type="91" id="{{{asm}}}" schemaName="{full}" behavior="0" />']
-    roots += [f'<RootComponent type="29" id="{{{gid("flow:" + n)}}}" behavior="0" />' for n in FLOWS]
+    roots += [f'<RootComponent type="29" id="{{{gid("flow:" + n)}}}" behavior="0" />' for n in FLOWS] + [f'<RootComponent type="66" schemaName="{CONTROL}" behavior="0" />']
     pub = '<Publisher><UniqueName>EasyWT</UniqueName><LocalizedNames><LocalizedName description="EasyWT" languagecode="1033" /></LocalizedNames><Descriptions /><EMailAddress xsi:nil="true" /><SupportingWebsiteUrl xsi:nil="true" /><CustomizationPrefix>ewt</CustomizationPrefix><CustomizationOptionValuePrefix>25603</CustomizationOptionValuePrefix><Addresses /></Publisher>'
     write("Other/Solution.xml", f'<ImportExportXml version="9.1.0.643" SolutionPackageVersion="9.1" languagecode="1033" generatedBy="CrmLive" {XSI}><SolutionManifest><UniqueName>EasyWT</UniqueName><LocalizedNames><LocalizedName description="EasyWT" languagecode="1033" /></LocalizedNames><Descriptions /><Version>{VERSION}</Version><Managed>0</Managed>{pub}<RootComponents>{"".join(roots)}</RootComponents><MissingDependencies /></SolutionManifest></ImportExportXml>')
-    write_flows()
+    write_flows(); write_agent(); write_control()
     refs = "".join(f'<connectionreference connectionreferencelogicalname="{n}"><connectionreferencedisplayname>{l}</connectionreferencedisplayname><connectorid>/providers/Microsoft.PowerApps/apis/{a}</connectorid><iscustomizable>1</iscustomizable><promptingbehavior>0</promptingbehavior><statecode>0</statecode><statuscode>1</statuscode></connectionreference>' for n, (l, a) in CONNECTIONS.items())
     write("Other/Customizations.xml", f"<ImportExportXml {XSI}><Entities /><Roles /><Workflows /><FieldSecurityProfiles /><Templates /><EntityMaps /><EntityRelationships /><OrganizationSettings /><optionsets /><CustomControls /><SolutionPluginAssemblies /><EntityDataProviders /><connectionreferences>{refs}</connectionreferences><Languages><Language>1033</Language></Languages></ImportExportXml>")
-    print(f"{len(TABLES)} tables, {len(CHOICES)} choices, {len(APIS)} actions, {len(ROLES)} roles, {len(FLOWS)} flows")
+    print(f"{len(TABLES)} tables, {len(CHOICES)} choices, {len(APIS)} actions, {len(ROLES)} roles, {len(FLOWS)} flows, 1 assistant with {len(TOOLS)} tools, 1 chat component")
 
 if __name__ == "__main__":
     import sys

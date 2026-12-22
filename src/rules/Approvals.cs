@@ -114,6 +114,13 @@ namespace EasyWT.Rules
             Move(c, ActionType.SentToTaxUser, Stage.NeedsReview, a.Id, on, reason);
         }
 
+        /// <summary>Why this person cannot approve it, or null if they can.</summary>
+        public static string? WhyNot(CertificateState c, Actor a)
+        {
+            try { CheckApprove(c, a); return null; }
+            catch (RuleException e) { return e.Message; }
+        }
+
         private static void CheckApprove(CertificateState c, Actor a)
         {
             RequireLevel(c, a);

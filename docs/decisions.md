@@ -51,18 +51,21 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | # | Question | Default until answered |
 |---|---|---|
 | 1 | What is the tax-withheld tolerance? The FDS text is cut off | 0.01, as a setting |
-| 2 | Does the DAT trailer carry totals? FDS samples disagree | Yes |
 | 4 | Are FHBC and WPCS two filing companies? | Support several companies |
 | 5 | Is Approver 3 the Controller? The FDS gives two job titles | Yes |
 | 6 | Is a 2307 scanned together with its support form? | Accept both; pair manually if separate |
 | 7 | A 2307 for January of this year scanned in January or February goes to Q4 of last year, so it fails the taxable-year check. The same happens to a prior-year 2307 scanned from April 16. Is that right? | Marked Invalid for a person to handle |
-| 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | Yes, one line per payor and ATC |
+| 9 | Does the annual 1702 (Q4) DAT file use the same layout as 1702Q? | Yes, until compared with an accepted 1702 file |
 
-Item 3 is closed: the project owner confirmed that the `_V1` suffix is kept in the register and removed for BIR.
+Closed items:
+
+- Item 2: the trailer carries totals, as in the accepted files below.
+- Item 3: the project owner confirmed that the `_V1` suffix is kept in the register and removed for BIR.
+- Item 8: certificates of one payor with the same ATC are added into one SAWT line, as in the accepted files below.
 
 ## SAWT DAT layout
 
-Compared with two 1702Q files for Q2 2023 that the project owner supplied. They stay outside this repository. **Still to confirm: that BIR accepted these two files.** Until then items 2 and 8 stay open, although both files agree on them. There was no 1702 (Q4) file, so the annual return uses the same layout unconfirmed.
+Confirmed for 1702Q (Q1 to Q3) against two Q2 2023 files. The project owner confirmed on 2026-12-22 that BIR accepted both. They stay outside this repository. The annual 1702 is open item 9.
 
 | Part | Both files show |
 |---|---|

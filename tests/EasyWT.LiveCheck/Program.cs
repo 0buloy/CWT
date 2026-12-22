@@ -95,8 +95,8 @@ int Check()
     Say("Control numbers follow each other: " + string.Join(", ", numbers), int.Parse(numbers[1][5..]) == int.Parse(numbers[0][5..]) + 1);
     Say("Same file is a duplicate", Call("ewt_RegisterDocument", File("a"))["IsDuplicate"] is true);
     Refused("Uploader cannot approve", "someone else", "ewt_Approve", ("CertificateIds", good));
-    Refused("Uploader cannot bulk approve", "", "ewt_Approve", ("CertificateIds", $"{good},{bad}"));
     var c = Call("ewt_SaveCorrection", ("CertificateId", bad), ("DataJson", Data(amount + 1)), ("Submit", true)); Say("Correction is saved and submitted", c["Stage"] is "TaxApprover" && c["Validation"] is "Valid", c["Stage"]);
+    Refused("Uploader cannot bulk approve", "someone else", "ewt_Approve", ("CertificateIds", $"{good},{bad}"));
     var third = Scan("c", Data(amount), out var d); Say("Same content is a duplicate", d["Validation"] is "Invalid", d["Validation"]);
     Say("Return to AR/AP", Call("ewt_ReturnToArAp", ("CertificateId", third), ("Reason", "Live check"))["Stage"] is "WithArAp");
     Say("Send back to Tax User", Call("ewt_SendToTaxUser", ("CertificateId", third), ("Reason", "Live check"))["Stage"] is "NeedsReview");

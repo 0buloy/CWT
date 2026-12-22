@@ -1,0 +1,1377 @@
+Screens:
+  UsersScreen:
+    Properties:
+      Fill: |-
+        =ColorGround
+    Children:
+      - usRoot:
+          Control: GroupContainer
+          Variant: AutoLayout
+          Properties:
+            LayoutDirection: |-
+              =LayoutDirection.Horizontal
+            LayoutAlignItems: |-
+              =LayoutAlignItems.Stretch
+            LayoutMinWidth: |-
+              =0
+            LayoutMinHeight: |-
+              =0
+            FillPortions: |-
+              =0
+            DropShadow: |-
+              =DropShadow.None
+            RadiusTopLeft: |-
+              =0
+            RadiusTopRight: |-
+              =0
+            RadiusBottomLeft: |-
+              =0
+            RadiusBottomRight: |-
+              =0
+            Width: |-
+              =Parent.Width
+            Height: |-
+              =Parent.Height
+            Fill: |-
+              =ColorGround
+          Children:
+            - usSide:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =0
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  Fill: |-
+                    =ColorDeep
+                  Width: |-
+                    =If(App.Width >= 1000, 216, 68)
+                  LayoutGap: |-
+                    =4
+                  PaddingLeft: |-
+                    =12
+                  PaddingRight: |-
+                    =12
+                  PaddingTop: |-
+                    =16
+                  PaddingBottom: |-
+                    =16
+                Children:
+                  - usBrand:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="EasyWT"
+                        Text: |-
+                          ="EasyWT"
+                        Size: |-
+                          =18
+                        Height: |-
+                          =40
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Bold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - usTagline:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Withholding tax portal"
+                        Text: |-
+                          ="Withholding tax portal"
+                        Size: |-
+                          =10
+                        Height: |-
+                          =32
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - usMenu0:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Dashboard"
+                        Text: |-
+                          ="Dashboard"
+                        Icon: |-
+                          ="Home"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(DashboardScreen)
+                  - usMenu1:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Intake"
+                        Text: |-
+                          ="Intake"
+                        Icon: |-
+                          ="ArrowUpload"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(IntakeScreen)
+                  - usMenu2:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Approvals"
+                        Text: |-
+                          ="Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")
+                        Icon: |-
+                          ="CheckmarkCircle"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(ApprovalsScreen)
+                  - usMenu3:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Recon"
+                        Text: |-
+                          ="Recon"
+                        Icon: |-
+                          ="ArrowSwap"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(ReconScreen)
+                  - usMenu4:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Reports"
+                        Text: |-
+                          ="Reports"
+                        Icon: |-
+                          ="DocumentText"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(ReportsScreen)
+                  - usMenu5:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Users"
+                        Text: |-
+                          ="Users"
+                        Icon: |-
+                          ="People"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =Color.White
+                        Color: |-
+                          =ColorDeep
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(UsersScreen)
+                  - usMenu6:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Ask AI"
+                        Text: |-
+                          ="Ask AI"
+                        Icon: |-
+                          ="Chat"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(AskScreen)
+                  - usSpacer:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                  - usWho:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =User().FullName
+                        Text: |-
+                          =User().FullName
+                        Size: |-
+                          =10
+                        Height: |-
+                          =22
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        Wrap: |-
+                          =false
+                  - usRoles:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Text: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Size: |-
+                          =9
+                        Height: |-
+                          =54
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        VerticalAlign: |-
+                          =VerticalAlign.Top
+            - usMain:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =1
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  LayoutOverflowY: |-
+                    =LayoutOverflow.Hide
+                  LayoutGap: |-
+                    =12
+                  PaddingLeft: |-
+                    =24
+                  PaddingRight: |-
+                    =24
+                  PaddingTop: |-
+                    =20
+                  PaddingBottom: |-
+                    =20
+                Children:
+                  - usTitleRow:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Center
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =44
+                        LayoutGap: |-
+                          =12
+                      Children:
+                        - usTitle:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Users"
+                              Text: |-
+                                ="Users"
+                              Size: |-
+                                =20
+                              Height: |-
+                                =44
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Bold
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                        - usOnly:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Only Admins can edit"
+                              Text: |-
+                                ="Only Admins can edit"
+                              Size: |-
+                                =10
+                              Height: |-
+                                =44
+                              Color: |-
+                                =ColorMute
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =200
+                              Align: |-
+                                =Align.Right
+                              Visible: |-
+                                =!HasRole("Admin")
+                  - usNote:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="People here can get one email each working morning about what is waiting for them."
+                        Text: |-
+                          ="People here can get one email each working morning about what is waiting for them."
+                        Size: |-
+                          =10
+                        Height: |-
+                          =24
+                        Color: |-
+                          =ColorMute
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width
+                  - usAdd:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.End
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =66
+                        LayoutGap: |-
+                          =10
+                        Visible: |-
+                          =HasRole("Admin")
+                      Children:
+                        - fldtxtMail:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =66
+                              LayoutGap: |-
+                                =2
+                            Children:
+                              - lbltxtMail:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Add a person by email address"
+                                    Text: |-
+                                      ="Add a person by email address"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =20
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - txtMail:
+                                  Control: ModernTextInput
+                                  Properties:
+                                    Height: |-
+                                      =44
+                                    Size: |-
+                                      =11
+                                    Appearance: |-
+                                      =Appearance.Outline
+                                    Color: |-
+                                      =ColorInk
+                                    AccessibleLabel: |-
+                                      ="Add a person by email address"
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =44
+                                    FillPortions: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                                    Placeholder: |-
+                                      ="name@company.com"
+                                    MaxLength: |-
+                                      =200
+                        - usAddGo:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Add"
+                              Text: |-
+                                ="Add"
+                              OnSelect: |-
+                                =Set(varUser, LookUp(Users, 'Primary Email' = Trim(txtMail.Text))); Set(varUserId, varUser.User);
+                                If(IsBlank(varUserId), Notify("No user in this environment has that email.", NotificationType.Error), !IsBlank(LookUp('User profiles', User.User = varUserId)), Notify(varUser.'Full Name' & " is already in the list.", NotificationType.Warning),
+                                IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full Name', User: varUser, 'Email notifications': 'Email notifications (User profiles)'.Yes}), Notify(FirstError.Message, NotificationType.Error), Notify(varUser.'Full Name' & " will get the daily email.", NotificationType.Success); Reset(txtMail)))
+                              Width: |-
+                                =90
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Primary
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              DisplayMode: |-
+                                =If(IsBlank(Trim(txtMail.Text)), DisplayMode.Disabled, DisplayMode.Edit)
+                  - usTable:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =8
+                        RadiusTopRight: |-
+                          =8
+                        RadiusBottomLeft: |-
+                          =8
+                        RadiusBottomRight: |-
+                          =8
+                        Fill: |-
+                          =Color.White
+                        BorderColor: |-
+                          =ColorLine
+                        BorderThickness: |-
+                          =1
+                      Children:
+                        - usHead:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Horizontal
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Fill: |-
+                                =ColorMist
+                              Height: |-
+                                =40
+                              LayoutGap: |-
+                                =12
+                              PaddingLeft: |-
+                                =12
+                              PaddingRight: |-
+                                =12
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                            Children:
+                              - usHdNm:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Name"
+                                    Text: |-
+                                      ="Name"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =20
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                              - usHdMl:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Email"
+                                    Text: |-
+                                      ="Email"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =26
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                              - usHdNt:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Email notifications"
+                                    Text: |-
+                                      ="Email notifications"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                                    Width: |-
+                                      =150
+                              - usHdAct:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Action"
+                                    Text: |-
+                                      ="Action"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                                    Width: |-
+                                      =120
+                        - usGal:
+                            Control: Gallery
+                            Variant: Vertical
+                            Properties:
+                              Items: |-
+                                =SortByColumns('User profiles', "ewt_name", SortOrder.Ascending)
+                              TemplateSize: |-
+                                =52
+                              TemplatePadding: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              LayoutMinHeight: |-
+                                =60
+                              LayoutMinWidth: |-
+                                =0
+                              ShowScrollbar: |-
+                                =true
+                              TabIndex: |-
+                                =0
+                              AccessibleLabel: |-
+                                ="List"
+                              DelayItemLoading: |-
+                                =true
+                            Children:
+                              - usShell:
+                                  Control: GroupContainer
+                                  Variant: AutoLayout
+                                  Properties:
+                                    LayoutDirection: |-
+                                      =LayoutDirection.Horizontal
+                                    LayoutAlignItems: |-
+                                      =LayoutAlignItems.Center
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    RadiusTopLeft: |-
+                                      =0
+                                    RadiusTopRight: |-
+                                      =0
+                                    RadiusBottomLeft: |-
+                                      =0
+                                    RadiusBottomRight: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.TemplateWidth
+                                    Height: |-
+                                      =Parent.TemplateHeight
+                                    LayoutGap: |-
+                                      =12
+                                    Fill: |-
+                                      =Color.White
+                                    PaddingLeft: |-
+                                      =12
+                                    PaddingRight: |-
+                                      =12
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                  Children:
+                                    - usRwNm:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =ThisItem.Name
+                                          Text: |-
+                                            =ThisItem.Name
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =20
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                    - usRwMl:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =ThisItem.User.'Primary Email'
+                                          Text: |-
+                                            =ThisItem.User.'Primary Email'
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =26
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                    - usRwNt:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, "On", "Off")
+                                          Text: |-
+                                            =If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, "On", "Off")
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                          Width: |-
+                                            =150
+                                    - usBxAct:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Horizontal
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Center
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Width: |-
+                                            =120
+                                        Children:
+                                          - usFlip:
+                                              Control: ModernButton
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  =If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, "Turn off", "Turn on") & " emails for " & ThisItem.Name
+                                                Text: |-
+                                                  =If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, "Turn off", "Turn on")
+                                                OnSelect: |-
+                                                  =IfError(Patch('User profiles', ThisItem, {'Email notifications': If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, 'Email notifications (User profiles)'.No, 'Email notifications (User profiles)'.Yes)}), Notify(FirstError.Message, NotificationType.Error))
+                                                Width: |-
+                                                  =110
+                                                Height: |-
+                                                  =44
+                                                Size: |-
+                                                  =11
+                                                FontWeight: |-
+                                                  =FontWeight.Semibold
+                                                Appearance: |-
+                                                  =ButtonAppearance.Outline
+                                                BasePaletteColor: |-
+                                                  =ColorTeal
+                                                Color: |-
+                                                  =ColorTeal
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                FillPortions: |-
+                                                  =0
+                                                Visible: |-
+                                                  =HasRole("Admin")
+                        - usNone:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Nobody is in the list yet, so nobody gets the daily email."
+                              Text: |-
+                                ="Nobody is in the list yet, so nobody gets the daily email."
+                              Size: |-
+                                =11
+                              Height: |-
+                                =60
+                              Color: |-
+                                =ColorMute
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                              Align: |-
+                                =Align.Center
+                              Visible: |-
+                                =IsEmpty(usGal.AllItems)
+                  - usCan:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =8
+                        RadiusTopRight: |-
+                          =8
+                        RadiusBottomLeft: |-
+                          =8
+                        RadiusBottomRight: |-
+                          =8
+                        LayoutGap: |-
+                          =8
+                        Fill: |-
+                          =Color.White
+                        BorderColor: |-
+                          =ColorLine
+                        BorderThickness: |-
+                          =1
+                        PaddingLeft: |-
+                          =16
+                        PaddingRight: |-
+                          =16
+                        PaddingTop: |-
+                          =14
+                        PaddingBottom: |-
+                          =14
+                        Height: |-
+                          =360
+                      Children:
+                        - usCanTitle:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="What each role can do"
+                              Text: |-
+                                ="What each role can do"
+                              Size: |-
+                                =13
+                              Height: |-
+                                =28
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                        - htmRoles:
+                            Control: HtmlViewer
+                            Properties:
+                              HtmlText: |-
+                                ="<table style='width:100%;border-collapse:collapse;font-size:14px'><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>Tax User</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>Upload, correct extracted data, submit, run reports</td></tr><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>AR/AP</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>Follow up returned and pending certificates with customers</td></tr><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>Approver 1</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>Tax Approver: first approval, reject to AR/AP</td></tr><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>Approver 2</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>Tax Sr. Manager: second approval, reject to Tax User</td></tr><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>Approver 3</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>Controller: final approval, reject to Tax User</td></tr><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>Admin</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>Upload, edit user details and notifications, run reports</td></tr><tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>Super Admin</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>View everything, change nothing</td></tr></table>"
+                              AutoHeight: |-
+                                =true
+                              Size: |-
+                                =11
+                              Color: |-
+                                =ColorInk
+                              Font: |-
+                                =Font.'Segoe UI'
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                        - usCanNote:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="IT assigns roles in Power Platform, so they cannot be changed here."
+                              Text: |-
+                                ="IT assigns roles in Power Platform, so they cannot be changed here."
+                              Size: |-
+                                =10
+                              Height: |-
+                                =24
+                              Color: |-
+                                =ColorMute
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width

@@ -10,7 +10,7 @@ Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataver
 | 2. Rules library and tests | Approved |
 | 3. Dataverse solution | Approved. Three-level approval still needs test accounts |
 | 4. AI Builder model and intake flow | Built. Model training and the first real flow run are pending |
-| 5. Canvas app and remaining flows | In progress. Supporting Dataverse actions are built. Approvals and Review screens wait for review, see `docs/canvas-app.md` |
+| 5. Canvas app and remaining flows | In progress. Supporting Dataverse actions are built. All screens are built and wait for review. The flows are next, see `docs/canvas-app.md` |
 | 6. Copilot Studio agent | Not started |
 | 7. Deployment guide and UAT script | Not started |
 

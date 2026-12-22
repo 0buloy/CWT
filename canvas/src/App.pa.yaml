@@ -3,7 +3,7 @@ App:
     Theme: |-
       =PowerAppsTheme
     StartScreen: |-
-      =ApprovalsScreen
+      =DashboardScreen
     Formulas: |-
       =// Colors
       ColorTeal = ColorValue("#00736d"); ColorDeep = ColorValue("#063f3d"); ColorLift = ColorValue("#0b5753"); ColorMist = ColorValue("#e4f4f2");
@@ -16,12 +16,21 @@ App:
       Money(amount: Number): Text = If(IsBlank(amount), "", Text(amount, "#,##0.00"));
       // Roles decide which buttons show. Dataverse checks every action again.
       HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Value = role));
+      // Files need the SharePoint flows. Set this to true once they are added to the app.
+      FilesReady = false;
+      Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});
+      // Certificates waiting for any of my roles, shown in the menu
+      MyWaiting = If(HasRole("Approver1"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Approver')), 0) + If(HasRole("Approver2"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Sr. Manager')), 0) + If(HasRole("Approver3"), CountRows(Filter(Certificates, Stage = [@Stage].Controller)), 0) + If(HasRole("TaxUser"), CountRows(Filter(Certificates, Stage = [@Stage].'Needs review')), 0) + If(HasRole("ArAp"), CountRows(Filter(Certificates, Stage = [@Stage].'With AR/AP')), 0);
+      IntakeFilters = Table({t: "Any status", any: true, v: [@'Intake status'].Ready}, {t: "Extracting", any: false, v: [@'Intake status'].Extracting}, {t: "Ready", any: false, v: [@'Intake status'].Ready}, {t: "Failed", any: false, v: [@'Intake status'].Failed}, {t: "Duplicate", any: false, v: [@'Intake status'].Duplicate}, {t: "Unpaired", any: false, v: [@'Intake status'].Unpaired});
+      ResultFilters = Table({t: "Any result", any: true, v: [@'Recon result'].Matched}, {t: "Matched", any: false, v: [@'Recon result'].'Matched'}, {t: "Amount difference", any: false, v: [@'Recon result'].'Amount difference'}, {t: "Pending 2307", any: false, v: [@'Recon result'].'Pending 2307'}, {t: "Missing reference", any: false, v: [@'Recon result'].'Missing reference'}, {t: "Reversed", any: false, v: [@'Recon result'].'Reversed'}, {t: "Not in Oracle", any: false, v: [@'Recon result'].'Not in Oracle'});
+      ReportColumns = Table({k: "controlNumber", t: "Control number", d: false}, {k: "payorName", t: "Payor's registered name", d: false}, {k: "payorTin", t: "Payor TIN", d: false}, {k: "nature", t: "Nature of income", d: false}, {k: "atc", t: "ATC code", d: false}, {k: "rate", t: "Tax rate", d: false}, {k: "taxBase", t: "Tax base", d: false}, {k: "taxWithheld", t: "Tax withheld", d: false}, {k: "validation", t: "Validation", d: false}, {k: "status", t: "Status", d: false}, {k: "extractDate", t: "Extract date", d: true}, {k: "periodTo", t: "Period to date", d: true}, {k: "a1Date", t: "A1 date", d: true}, {k: "a2Date", t: "A2 date", d: true}, {k: "a3Date", t: "A3 date", d: true}, {k: "completedDate", t: "Completed date", d: true}, {k: "rejectedDate", t: "Rejected date", d: true});
+      DateColumns = Filter(ReportColumns, d);
       // Lists for the filters on Approvals
-      Queues = Table({k: "a1", t: "Waiting: Tax Approver", s: [@Stage].'Tax Approver', r: "Approver1"}, {k: "a2", t: "Waiting: Tax Sr. Manager", s: [@Stage].'Tax Sr. Manager', r: "Approver2"}, {k: "a3", t: "Waiting: Controller", s: [@Stage].'Controller', r: "Approver3"}, {k: "review", t: "Needs review", s: [@Stage].'Needs review', r: ""}, {k: "arap", t: "With AR/AP", s: [@Stage].'With AR/AP', r: ""}, {k: "rej", t: "Rejected", s: [@Stage].'Needs review', r: ""}, {k: "done", t: "Completed", s: [@Stage].'Completed', r: ""}, {k: "all", t: "All certificates", s: [@Stage].'Completed', r: ""});
+      Queues = Table({k: "a1", t: "Waiting: Tax Approver", s: [@Stage].'Tax Approver', r: "Approver1", j: "TaxApprover"}, {k: "a2", t: "Waiting: Tax Sr. Manager", s: [@Stage].'Tax Sr. Manager', r: "Approver2", j: "TaxSeniorManager"}, {k: "a3", t: "Waiting: Controller", s: [@Stage].'Controller', r: "Approver3", j: "Controller"}, {k: "review", t: "Needs review", s: [@Stage].'Needs review', r: "", j: "NeedsReview"}, {k: "arap", t: "With AR/AP", s: [@Stage].'With AR/AP', r: "", j: "WithArAp"}, {k: "rej", t: "Rejected", s: [@Stage].'Needs review', r: "", j: ""}, {k: "done", t: "Completed", s: [@Stage].'Completed', r: "", j: ""}, {k: "all", t: "All certificates", s: [@Stage].'Completed', r: "", j: ""});
       Validations = Table({k: "any", t: "Any validation", v: [@Validation].Valid}, {k: "v", t: "Valid", v: [@Validation].Valid}, {k: "p", t: "Provisional", v: [@Validation].Provisional}, {k: "i", t: "Invalid", v: [@Validation].Invalid});
     OnStart: |-
       =Set(gblAccess, Environment.ewt_GetMyAccess());
       Set(gblMe, If(IsBlank(gblAccess.UserId), Blank(), GUID(gblAccess.UserId)));
       Set(gblQueue, If(HasRole("Approver1"), "a1", HasRole("Approver2"), "a2", HasRole("Approver3"), "a3", HasRole("TaxUser"), "review", HasRole("ArAp"), "arap", "all"));
-      Set(varBusy, false);
+      Set(varBusy, false); Set(gblJump, false); Set(varYear, Text(Year(Today()), "0"));
       ClearCollect(colPicked, {id: GUID(), base: 0, tax: 0}); Clear(colPicked)

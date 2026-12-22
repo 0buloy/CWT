@@ -153,9 +153,79 @@ Screens:
                       Control: ModernButton
                       Properties:
                         AccessibleLabel: |-
+                          ="Dashboard"
+                        Text: |-
+                          ="Dashboard"
+                        Icon: |-
+                          ="Home"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(DashboardScreen)
+                  - rvMenu1:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Intake"
+                        Text: |-
+                          ="Intake"
+                        Icon: |-
+                          ="ArrowUpload"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(IntakeScreen)
+                  - rvMenu2:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
                           ="Approvals"
                         Text: |-
-                          ="Approvals"
+                          ="Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")
                         Icon: |-
                           ="CheckmarkCircle"
                         Layout: |-
@@ -184,6 +254,146 @@ Screens:
                           =0
                         OnSelect: |-
                           =Navigate(ApprovalsScreen)
+                  - rvMenu3:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Recon"
+                        Text: |-
+                          ="Recon"
+                        Icon: |-
+                          ="ArrowSwap"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(ReconScreen)
+                  - rvMenu4:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Reports"
+                        Text: |-
+                          ="Reports"
+                        Icon: |-
+                          ="DocumentText"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(ReportsScreen)
+                  - rvMenu5:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Users"
+                        Text: |-
+                          ="Users"
+                        Icon: |-
+                          ="People"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(UsersScreen)
+                  - rvMenu6:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Ask AI"
+                        Text: |-
+                          ="Ask AI"
+                        Icon: |-
+                          ="Chat"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =ColorDeep
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(AskScreen)
                   - rvSpacer:
                       Control: GroupContainer
                       Variant: AutoLayout
@@ -348,13 +558,13 @@ Screens:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
-                                ="Back to list"
+                                ="Back"
                               Text: |-
-                                ="Back to list"
+                                ="Back"
                               OnSelect: |-
-                                =Navigate(ApprovalsScreen)
+                                =Back()
                               Width: |-
-                                =130
+                                =90
                               Height: |-
                                 =44
                               Size: |-

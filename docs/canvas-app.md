@@ -4,13 +4,15 @@ The app is called **EasyWT** in the BuloyDev environment. `canvas/build.py` writ
 
 | Screen | State |
 |---|---|
-| Approvals | Built, waiting for review |
-| Review | Built, waiting for review |
-| Dashboard, Intake, Recon, Reports, Users, Ask AI | Not built |
+| Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built. Not yet confirmed on screen |
+| Ask AI | Placeholder until the agent is built |
+
+Uploads, downloads and Excel exports need the SharePoint flows. Until then their buttons are off, controlled by the formula `FilesReady` in `App.Formulas`. The buttons get their flow calls when the flows are added.
 
 ## Rules it follows
 
-- The app never writes to a table. Every change is a call such as `Environment.ewt_Approve(...)`, and Dataverse checks it again.
+- Every change to a certificate, support form, SAWT file or recon is a call such as `Environment.ewt_Approve(...)`, and Dataverse checks it again.
+- The app writes directly to two tables only: **Saved reports**, where people see only their own rows, and **User profiles**, which only Admins can change.
 - Roles come from `ewt_GetMyAccess`. They only decide which buttons show.
 - Text read from a scan goes through `EncodeHTML` before it is placed in the form view.
 - Lists are filtered and sorted in Dataverse.
@@ -35,3 +37,13 @@ Edit `canvas/build.py`, run `python3 canvas/build.py`, then compile the folder i
 5. On **Correct data**, change a field, choose **Save**, and check that the result updates.
 6. With a second account that has an approver role and did not upload the certificate, pick valid ones and choose **Approve**. The box shows the count and totals.
 7. Reject one. **Reject** stays off until a reason is typed.
+
+## Click-through for the other screens
+
+1. **Dashboard:** choose a year, then open a line under Waiting now. Approvals opens on that queue.
+2. **Intake:** filter by Duplicate and read the reason. Open a control number.
+3. **Reports, SAWT files:** Run report stays off for a quarter without completed certificates.
+4. **Reports, Customized:** pick columns and dates, choose **Count rows**, save the settings, then open them again.
+5. **Reports, Date logic:** compare the rows with `docs/decisions.md`.
+6. **Users, as an Admin:** add yourself by email, then turn the notification off and on.
+7. **Recon:** stays empty until the first Oracle report is uploaded.

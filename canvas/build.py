@@ -42,6 +42,7 @@ def field(name, label, control, props, width=None, **p):
 html_n = lambda name, body, **p: ctl(name, "HtmlViewer", {**dict(HtmlText=body, AutoHeight="true", Size="11", Color="ColorInk", Font="Font.'Segoe UI'", LayoutMinWidth="0", LayoutMinHeight="0", FillPortions="0", Width="Parent.Width", **pad(0)), **p})
 
 # ---------- app ----------
+WAITS = dict(a1="TaxApprover", a2="TaxSeniorManager", a3="Controller", review="NeedsReview", arap="WithArAp")
 STAGES = [("a1", "Waiting: Tax Approver", "Tax Approver", "Approver1"), ("a2", "Waiting: Tax Sr. Manager", "Tax Sr. Manager", "Approver2"), ("a3", "Waiting: Controller", "Controller", "Approver3"),
           ("review", "Needs review", "Needs review", ""), ("arap", "With AR/AP", "With AR/AP", ""), ("rej", "Rejected", "Needs review", ""), ("done", "Completed", "Completed", ""), ("all", "All certificates", "Completed", "")]
 FORMULAS = """
@@ -56,23 +57,38 @@ TagBack(kind: Text): Color = Switch(kind, "good", ColorGreenBack, "warn", ColorA
 Money(amount: Number): Text = If(IsBlank(amount), "", Text(amount, "#,##0.00"));
 // Roles decide which buttons show. Dataverse checks every action again.
 HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Value = role));
+// Files need the SharePoint flows. Set this to true once they are added to the app.
+FilesReady = false;
+Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});
+// Certificates waiting for any of my roles, shown in the menu
+MyWaiting = If(HasRole("Approver1"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Approver')), 0) + If(HasRole("Approver2"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Sr. Manager')), 0) + If(HasRole("Approver3"), CountRows(Filter(Certificates, Stage = [@Stage].Controller)), 0) + If(HasRole("TaxUser"), CountRows(Filter(Certificates, Stage = [@Stage].'Needs review')), 0) + If(HasRole("ArAp"), CountRows(Filter(Certificates, Stage = [@Stage].'With AR/AP')), 0);
+IntakeFilters = Table(%INTAKE%);
+ResultFilters = Table(%RESULT%);
+ReportColumns = Table(%COLUMNS%);
+DateColumns = Filter(ReportColumns, d);
 // Lists for the filters on Approvals
 Queues = Table(%s);
 Validations = Table({k: "any", t: "Any validation", v: [@Validation].Valid}, {k: "v", t: "Valid", v: [@Validation].Valid}, {k: "p", t: "Provisional", v: [@Validation].Provisional}, {k: "i", t: "Invalid", v: [@Validation].Invalid});
-""" % ", ".join(f'{{k: "{k}", t: "{t}", s: [@Stage].\'{s}\', r: "{r}"}}' for k, t, s, r in STAGES)
+""".replace("%INTAKE%", ", ".join(['{t: "Any status", any: true, v: [@\'Intake status\'].Ready}'] + [f'{{t: "{x}", any: false, v: [@\'Intake status\'].{x}}}' for x in ("Extracting", "Ready", "Failed", "Duplicate", "Unpaired")]))
+FORMULAS = FORMULAS.replace("%RESULT%", ", ".join(['{t: "Any result", any: true, v: [@\'Recon result\'].Matched}'] + [f'{{t: "{x}", any: false, v: [@\'Recon result\'].\'{x}\'}}' for x in ("Matched", "Amount difference", "Pending 2307", "Missing reference", "Reversed", "Not in Oracle")]))
+COLUMNS = [("controlNumber", "Control number", 0), ("payorName", "Payor's registered name", 0), ("payorTin", "Payor TIN", 0), ("nature", "Nature of income", 0), ("atc", "ATC code", 0), ("rate", "Tax rate", 0), ("taxBase", "Tax base", 0), ("taxWithheld", "Tax withheld", 0),
+           ("validation", "Validation", 0), ("status", "Status", 0), ("extractDate", "Extract date", 1), ("periodTo", "Period to date", 1), ("a1Date", "A1 date", 1), ("a2Date", "A2 date", 1), ("a3Date", "A3 date", 1), ("completedDate", "Completed date", 1), ("rejectedDate", "Rejected date", 1)]
+FORMULAS = FORMULAS.replace("%COLUMNS%", ", ".join(f'{{k: "{k}", t: "{t}", d: {"true" if d else "false"}}}' for k, t, d in COLUMNS))
+FORMULAS = FORMULAS % ", ".join(f'{{k: "{k}", t: "{t}", s: [@Stage].\'{s}\', r: "{r}", j: "{WAITS.get(k, '')}"}}' for k, t, s, r in STAGES)
 
-APP = dict(Theme="PowerAppsTheme", StartScreen="ApprovalsScreen", Formulas=FORMULAS.strip(), OnStart="""
+APP = dict(Theme="PowerAppsTheme", StartScreen="DashboardScreen", Formulas=FORMULAS.strip(), OnStart="""
 Set(gblAccess, Environment.ewt_GetMyAccess());
 Set(gblMe, If(IsBlank(gblAccess.UserId), Blank(), GUID(gblAccess.UserId)));
 Set(gblQueue, If(HasRole("Approver1"), "a1", HasRole("Approver2"), "a2", HasRole("Approver3"), "a3", HasRole("TaxUser"), "review", HasRole("ArAp"), "arap", "all"));
-Set(varBusy, false);
+Set(varBusy, false); Set(gblJump, false); Set(varYear, Text(Year(Today()), "0"));
 ClearCollect(colPicked, {id: GUID(), base: 0, tax: 0}); Clear(colPicked)
 """.strip())
 
 # ---------- side menu ----------
-MENU = [("Approvals", "ApprovalsScreen", "CheckmarkCircle")]
+MENU = [("Dashboard", "DashboardScreen", "Home"), ("Intake", "IntakeScreen", "ArrowUpload"), ("Approvals", "ApprovalsScreen", "CheckmarkCircle"), ("Recon", "ReconScreen", "ArrowSwap"),
+        ("Reports", "ReportsScreen", "DocumentText"), ("Users", "UsersScreen", "People"), ("Ask AI", "AskScreen", "Chat")]
 def shell(prefix, current, content, overflow="LayoutOverflow.Hide"):
-    items = [ctl(f"{prefix}Menu{i}", "ModernButton", dict(Text=f'"{t}"', Icon=f'"{icon}"', AccessibleLabel=f'"{t}"', Layout=f"If({WIDE}, ButtonLayout.IconBefore, ButtonLayout.IconOnly)", Align="Align.Left",
+    items = [ctl(f"{prefix}Menu{i}", "ModernButton", dict(Text='"Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")' if t == "Approvals" else f'"{t}"', Icon=f'"{icon}"', AccessibleLabel=f'"{t}"', Layout=f"If({WIDE}, ButtonLayout.IconBefore, ButtonLayout.IconOnly)", Align="Align.Left",
              Appearance="ButtonAppearance.Primary", BasePaletteColor="Color.White" if t == current else "ColorDeep", Color="ColorDeep" if t == current else "Color.White", FontWeight="FontWeight.Semibold" if t == current else "FontWeight.Normal",
              Size="12", Width="Parent.Width - 24", Height="44", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", OnSelect=f"Navigate({screen})")) for i, (t, screen, icon) in enumerate(MENU)]
     side = box(prefix + "Side", "Vertical", [
@@ -127,7 +143,7 @@ def approvals():
 """ + act('Set(varResult, Environment.ewt_Approve({CertificateIds: Concat(colPicked, Text(id), ",")}))', 'Clear(colPicked); Refresh(Certificates); Notify(varResult.ApprovedCount & " approved.", NotificationType.Success)') + ")"
     any_ = f"If({n} = 0 || varBusy, DisplayMode.Disabled, DisplayMode.Edit)"
     empty = f"{count} = 0"
-    return dict(name="ApprovalsScreen", props=dict(Fill="ColorGround", OnVisible="Clear(colPicked)"), children=[shell("apr", "Approvals", [
+    return dict(name="ApprovalsScreen", props=dict(Fill="ColorGround", OnVisible="Clear(colPicked); If(gblJump, Set(gblJump, false); Reset(ddQueue); Reset(txtSearch); Reset(ddValidation))"), children=[shell("apr", "Approvals", [
         box("aprTitleRow", "Horizontal", [text("aprTitle", '"Approvals"', None, 20, 44, weight="Bold", FillPortions="1"), button("aprRefresh", '"Refresh"', "Refresh(Certificates); Clear(colPicked)", 110)], Height="44", LayoutGap="12"),
         box("aprFilters", "Horizontal", [
             field("txtSearch", '"Control number or customer"', "ModernTextInput", dict(Type="TextInputType.Search", Placeholder='"Search"', TriggerOutput="TriggerOutput.Delayed", OnChange="Clear(colPicked)")),
@@ -257,11 +273,165 @@ def review():
         button("btnSave", '"Save"', save("false"), 90, DisplayMode=free, Visible=fix), button("btnSubmit", '"Save and submit"', save("true"), 160, "primary", DisplayMode=free, Visible=fix),
         button("btnToTax", '"Send to Tax User"', send("ewt_SendToTaxUser", " sent to the Tax User."), 170, "primary", DisplayMode=need, Visible=chase)],
         Height="90", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End", **PANEL, **pad(14, 12))
-    title = box("rvTitleRow", "Horizontal", [button("rvBack", '"Back to list"', "Navigate(ApprovalsScreen)", 130), text("rvTitle", "varCert.'Control number'", 150, 18, 44, weight="Bold", Wrap="false"), tag("rvTag", "Text(varCert.Validation)", VALID_KIND("varCert.Validation"), 100),
+    title = box("rvTitleRow", "Horizontal", [button("rvBack", '"Back"', "Back()", 90), text("rvTitle", "varCert.'Control number'", 150, 18, 44, weight="Bold", Wrap="false"), tag("rvTag", "Text(varCert.Validation)", VALID_KIND("varCert.Validation"), 100),
         text("rvPayor", "varCert.'Payor name'", None, 12, 44, FillPortions="1", Wrap="false"), button("rvScan", '"Open scan"', "Launch(varCert.'Document link')", 130, Visible="StartsWith(varCert.'Document link', \"https://\")")], Height="44", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center")
     # Side by side on a wide screen; stacked and scrolling on a narrow one.
     body = box("rvBody", "Horizontal", [left, right], LayoutDirection=f"If({WIDE}, LayoutDirection.Horizontal, LayoutDirection.Vertical)", LayoutGap="12", FillPortions="1", LayoutOverflowY=f"If({WIDE}, LayoutOverflow.Hide, LayoutOverflow.Scroll)")
     return dict(name="ReviewScreen", props=dict(Fill="ColorGround", OnVisible=load() + f";\n{resets}; Reset(txtReason); Reset(txtMessage); Reset(tabDoc)"), children=[shell("rv", "Approvals", [title, body, bar])])
+
+# ---------- tables on the other screens ----------
+def table(p, items, cols, empty, size=52, **box_props):
+    """A heading row over a scrolling list. A column is (name, heading, size, value or control, "R" for right, hide when narrow).
+    A size below 60 is a share of the free width. A larger one is a fixed width."""
+    fit = lambda n: dict(Width=str(n)) if n >= 60 else dict(FillPortions=str(n))
+    def more(c): return {**({"Align": "Align.Right"} if "R" in c[4:] else {}), **({"Visible": WIDE} if "N" in c[4:] else {})}
+    heads = [text(f"{p}Hd{c[0]}", f'"{c[1]}"', None, 10, 40, weight="Semibold", Wrap="false", **fit(c[2]), **more(c)) for c in cols]
+    cells = [box(f"{p}Bx{c[0]}", "Horizontal", [c[3]], LayoutAlignItems="LayoutAlignItems.Center", **fit(c[2]), **{k: v for k, v in more(c).items() if k == "Visible"}) if isinstance(c[3], dict)
+             else text(f"{p}Rw{c[0]}", c[3], None, 11, size - 6, Wrap="false", **fit(c[2]), **more(c)) for c in cols]
+    none = f"IsEmpty({p}Gal.AllItems)"
+    return box(p + "Table", "Vertical", [box(p + "Head", "Horizontal", heads, Fill="ColorMist", Height="40", LayoutGap="12", **pad(12, 0)),
+        ctl(p + "Gal", "Gallery", dict(Items=items, TemplateSize=str(size), TemplatePadding="0", FillPortions="1", LayoutMinHeight="60", LayoutMinWidth="0", ShowScrollbar="true", TabIndex="0", AccessibleLabel='"List"', DelayItemLoading="true"),
+            [box(p + "Shell", "Horizontal", cells, Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center", Fill="Color.White", **pad(12, 0))], "Vertical"),
+        text(p + "None", empty, "Parent.Width", 11, 60, "ColorMute", Align="Align.Center", Visible=none)], **{"FillPortions": "1", **PANEL, **box_props})
+
+def heading(p, title, *right): return box(p + "TitleRow", "Horizontal", [text(p + "Title", f'"{title}"', None, 20, 44, weight="Bold", FillPortions="1"), *right], Height="44", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center")
+def drop(name, label, items, show, default, change, width=None, **p): return field(name, label, "ModernDropdown", dict(Items=items, ItemDisplayText=show, Default=default, OnChange=change), width, **p)
+def panel(name, kids, **p): return box(name, "Vertical", kids, **{"LayoutGap": "8", **PANEL, **pad(16, 14), **p})
+def screen(name, prefix, current, visible, content): return dict(name=name, props=dict(Fill="ColorGround", **({"OnVisible": visible} if visible else {})), children=[shell(prefix, current, content)])
+WAIT_NOTE = "This turns on once the SharePoint site and its flows are connected."
+def file_button(name, label, width, look="plain", ready="false"): return button(name, f'"{label}"', f'Notify("{WAIT_NOTE}", NotificationType.Information)', width, look, DisplayMode=f"If(FilesReady && {ready}, DisplayMode.Edit, DisplayMode.Disabled)", Tooltip=f'If(FilesReady, "", "{WAIT_NOTE}")')
+def note(name, body, **p): return text(name, body, "Parent.Width", 10, 24, "ColorMute", **p)
+
+# ---------- dashboard ----------
+def dashboard():
+    load_ = """Set(varBusy, true);
+IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(FirstError.Message, NotificationType.Error, 8000));
+ClearCollect(colMonths, ForAll(Table(varDash.months) As m, {n: Value(m.Value.month), valid: Value(m.Value.valid), prov: Value(m.Value.provisional)}));
+ClearCollect(colWaiting, ForAll(Table(varDash.waiting) As w, {j: Text(w.Value.stage), n: Value(w.Value.count), oldest: Text(w.Value.oldest)}));
+Set(varBusy, false)"""
+    kpi = lambda k, l: box("dsBox" + l, "Vertical", [text("dsLbl" + l, f'"{l}"', "Parent.Width", 11, 24, "ColorMute"), text("dsNum" + l, f"Text(Coalesce(Value(varDash.{k}), 0), \"#,##0\")", "Parent.Width", 26, 52, weight="Bold")], FillPortions="1", **pad(18, 12))
+    # Bars are drawn as HTML, with their numbers above them, so they can be read without color.
+    bar = lambda f, c: f"""<td style='vertical-align:bottom;text-align:center;font-size:12px;color:#546562;padding:0 1px'>" & If({f} > 0, Text({f}), "") & "<div style='background:{c};border-radius:3px 3px 0 0;height:" & Round({f} / Max(1, Max(colMonths, Max(valid, prov))) * 200, 0) & "px'></div></td>"""
+    month = "<td style='vertical-align:bottom;padding:0 3px'><table style='width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1px solid #93a7a4'><tr style='height:224px'>" + bar("c.valid", "#00736d") + bar("c.prov", "#f0a400") + """</tr></table><div style='text-align:center;font-size:13px;color:#546562;padding-top:4px'>" & Text(Date(2024, c.n, 1), "mmm") & "</div></td>"""
+    key = lambda c, l: f"<span style='display:inline-block;width:12px;height:12px;background:{c};border-radius:3px'></span> {l} &nbsp; "
+    chart = '"' + "<div style='font-size:14px;margin-bottom:8px'>" + key("#00736d", "Valid") + key("#f0a400", "Provisional") + "</div><table style='width:100%;border-collapse:collapse;table-layout:fixed'><tr>\" & Concat(Sort(colMonths, n) As c, \"" + month + "\") & \"</tr></table>\""
+    go = "Set(gblQueue, LookUp(Queues, j = ThisItem.j).k); Set(gblJump, true); Navigate(ApprovalsScreen)"
+    waiting = ctl("galWaiting", "Gallery", dict(Items="colWaiting", TemplateSize="66", TemplatePadding="0", FillPortions="1", LayoutMinHeight="60", LayoutMinWidth="0", ShowScrollbar="true", TabIndex="0", AccessibleLabel='"Waiting now"'), [
+        box("dsWaitRow", "Horizontal", [box("dsWaitText", "Vertical", [button("dsWaitOpen", "LookUp(Queues, j = ThisItem.j).t", go, "Parent.Width", "link", Align="Align.Left", PaddingLeft="0", Width="Parent.Width", Height="36", LayoutMinHeight="36"),
+            text("dsWaitOld", 'If(IsBlank(ThisItem.oldest), "Nothing waiting", "Oldest scanned " & Text(DateValue(ThisItem.oldest, "en-US"), "dd-mmm-yyyy"))', "Parent.Width", 10, 20, "ColorMute")], FillPortions="1"),
+            text("dsWaitNum", "Text(ThisItem.n)", 70, 18, 44, weight="Bold", Align="Align.Right")], Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="8", LayoutAlignItems="LayoutAlignItems.Center")], "Vertical")
+    return screen("DashboardScreen", "ds", "Dashboard", load_, [heading("ds", "Dashboard"),
+        box("dsFilters", "Horizontal", [drop("ddDashYear", '"Year scanned"', "Years", "ThisItem.Value", "First(Years)", "Set(varYear, Self.Selected.Value);\n" + load_, 160)], Height="66"),
+        box("dsKpis", "Horizontal", [kpi(k, l) for k, l in (("loaded", "Loaded"), ("valid", "Valid"), ("provisional", "Provisional"), ("rejected", "Rejected"), ("completed", "Completed"))], Height="104", **PANEL),
+        box("dsBody", "Horizontal", [panel("dsChart", [text("dsChartTitle", '"Certificates scanned per month"', "Parent.Width", 13, 30, weight="Semibold"), html_n("htmChart", chart)], FillPortions="2", LayoutOverflowY="LayoutOverflow.Scroll"),
+            panel("dsWait", [text("dsWaitTitle", '"Waiting now, from any year"', "Parent.Width", 13, 30, weight="Semibold"), waiting], FillPortions="1")], FillPortions="1", LayoutGap="12")])
+
+# ---------- intake ----------
+OPEN_CERT = lambda id_: f"Set(varId, {id_}); Navigate(ReviewScreen)"
+def intake():
+    unpaired = "ThisItem.'Status (ewt_status)' = [@'Intake status'].Unpaired && HasRole(\"TaxUser\")"
+    kind = "Switch(ThisItem.'Status (ewt_status)', [@'Intake status'].Ready, \"good\", [@'Intake status'].Failed, \"bad\", [@'Intake status'].Duplicate, \"warn\", [@'Intake status'].Unpaired, \"warn\", \"none\")"
+    items = "Sort(Filter('Intake files', StartsWith('File name', txtFile.Text), ddIntake.Selected.any || 'Status (ewt_status)' = ddIntake.Selected.v), 'Created On', SortOrder.Descending)"
+    found = "LookUp(Certificates, 'Control number' = Trim(txtPair.Text))"
+    pair = f"With({{c: {found}}}, If(IsBlank(c), Notify(\"There is no certificate with that control number.\", NotificationType.Error),\n" + act("Environment.ewt_PairSupportForm({IntakeFileId: Text(varPair.'Intake file'), CertificateId: Text(c.Certificate)})", "Refresh('Intake files'); Notify(varPair.'File name' & \" was paired with \" & c.'Control number' & \".\", NotificationType.Success); Set(varPair, Blank()); Reset(txtPair)") + "))"
+    return screen("IntakeScreen", "in", "Intake", "Set(varPair, Blank()); Refresh('Intake files')", [heading("in", "Intake", button("inRefresh", '"Refresh"', "Refresh('Intake files')", 110)),
+        panel("inUpload", [text("inUploadTitle", '"Upload 2307 certificates or support forms"', "Parent.Width", 13, 28, weight="Semibold"),
+            note("inUploadNote", '"Uploading and the scan folder turn on once the SharePoint site is connected."'), file_button("inChoose", "Choose files", 140, "primary")], Height="140", LayoutAlignItems="LayoutAlignItems.Start", Visible='HasRole("TaxUser") || HasRole("Admin")'),
+        panel("inPair", [box("inPairRow", "Horizontal", [field("txtPair", "\"Control number of the 2307 for \" & varPair.'File name'", "ModernTextInput", dict(Placeholder='"Example: 1226-00001"', MaxLength="20")),
+            button("inPairGo", '"Pair"', pair, 100, "primary", DisplayMode="If(varBusy || IsBlank(Trim(txtPair.Text)), DisplayMode.Disabled, DisplayMode.Edit)"), button("inPairNo", '"Cancel"', "Set(varPair, Blank()); Reset(txtPair)", 100)], Height="66", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End")], Height="94", Visible="!IsBlank(varPair)"),
+        box("inFilters", "Horizontal", [field("txtFile", '"File name starts with"', "ModernTextInput", dict(Type="TextInputType.Search", Placeholder='"Search"', TriggerOutput="TriggerOutput.Delayed")),
+            drop("ddIntake", '"Status"', "IntakeFilters", "ThisItem.t", "First(IntakeFilters)", "false", 200)], Height="66", LayoutGap="12"),
+        table("in", items, [("Name", "File", 22, "ThisItem.'File name'"), ("On", "Received", 110, "Text(ThisItem.'Created On', \"dd-mmm-yyyy\")", "N"),
+            ("No", "Control number", 120, button("inOpen", "ThisItem.Certificate.'Control number'", OPEN_CERT("ThisItem.Certificate.Certificate"), 116, "link", Align="Align.Left", PaddingLeft="0", Visible="!IsBlank(ThisItem.Certificate)")),
+            ("Type", "Type", 110, "If(ThisItem.'Support form' = 'Support form (Intake files)'.Yes, \"Support form\", \"2307\")", "N"), ("St", "Status", 104, tag("inTag", "Text(ThisItem.'Status (ewt_status)')", kind, 100)),
+            ("Why", "Detail", 30, "ThisItem.Detail", "N"), ("Act", "Action", 90, button("inPairOpen", '"Pair"', "Set(varPair, ThisItem); Reset(txtPair)", 84, AccessibleLabel="\"Pair \" & ThisItem.'File name'", Visible=unpaired))], '"No files match."')])
+
+# ---------- recon ----------
+def recon():
+    rows = "Filter('Recon results', 'Recon batch'.'Recon batch' = ddBatch.Selected.'Recon batch'%s)"
+    count = lambda n: f"CountRows({rows % (f', Result = [@{chr(39)}Recon result{chr(39)}].{chr(39)}{n}{chr(39)}')})"
+    kpi = lambda p, n: box("rcBox" + p, "Vertical", [text("rcLbl" + p, f'"{n}"', "Parent.Width", 11, 24, "ColorMute"), text("rcNum" + p, f"Text({count(n)}, \"#,##0\")", "Parent.Width", 24, 48, weight="Bold")], FillPortions="1", **pad(18, 10))
+    one = "!IsBlank(ThisItem.'Control numbers') && !(\",\" in ThisItem.'Control numbers')"
+    kind = "Switch(ThisItem.Result, [@'Recon result'].Matched, \"good\", [@'Recon result'].'Amount difference', \"bad\", [@'Recon result'].'Pending 2307', \"warn\", \"none\")"
+    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches')", [heading("rc", "Oracle reconciliation", file_button("rcUpload", "Upload Oracle report", 190, "primary", 'HasRole("TaxUser") || HasRole("ArAp")'), file_button("rcExport", "Export to Excel", 150)),
+        note("rcNote", f'"Upload and export: {WAIT_NOTE[0].lower() + WAIT_NOTE[1:]}"', Visible="!FilesReady"),
+        box("rcFilters", "Horizontal", [drop("ddBatch", '"Oracle report"', "Sort('Recon batches', 'Created On', SortOrder.Descending)", "ThisItem.Name & \", Q\" & ThisItem.Quarter & \" \" & ThisItem.Year", "First(Sort('Recon batches', 'Created On', SortOrder.Descending))", "false"),
+            drop("ddResult", '"Result"', "ResultFilters", "ThisItem.t", "First(ResultFilters)", "false", 220)], Height="66", LayoutGap="12"),
+        box("rcKpis", "Horizontal", [kpi("Ok", "Matched"), kpi("Diff", "Amount difference"), kpi("Wait", "Pending 2307")], Height="96", **PANEL),
+        table("rc", f'SortByColumns({rows % ", ddResult.Selected.any || Result = ddResult.Selected.v"}, "ewt_name", SortOrder.Ascending)', [("Ref", "Reference number", 16, "ThisItem.'Reference number'"), ("Who", "Customer", 22, "ThisItem.'Trading partner'"), ("Ora", "Oracle CWT", 13, "Money(ThisItem.'Oracle CWT')", "R"),
+            ("Sup", "Support form CWT", 14, "Money(ThisItem.'Support form CWT')", "R"), ("Dif", "Difference", 12, "Money(ThisItem.Difference)", "R"), ("Res", "Result", 144, tag("rcTag", "Text(ThisItem.Result)", kind, 140)),
+            ("Cert", "Certificates", 150, button("rcOpen", "If(IsBlank(ThisItem.'Control numbers'), \"Not received\", ThisItem.'Control numbers')", OPEN_CERT("LookUp(Certificates, 'Control number' = ThisItem.'Control numbers').Certificate"), 146, "link", Align="Align.Left", PaddingLeft="0", DisplayMode=f"If({one}, DisplayMode.Edit, DisplayMode.Disabled)"))],
+            "If(IsEmpty('Recon batches'), \"No Oracle report has been uploaded yet.\", \"No results match.\")")])
+
+# ---------- reports ----------
+def reports():
+    tabs = ["SAWT files", "Support form summary", "Valid and provisional", "Customized", "Date logic"]
+    on = lambda *i: "(" + " || ".join(f'tabReport.Selected.Value = "{tabs[n]}"' for n in i) + ")"
+    ready = "Filter(Certificates, Stage = [@Stage].Completed, 'SAWT year' = Value(ddSawtYear.Selected.Value), 'SAWT quarter' = ThisItem.Value, Company.Company = ddCompany.Selected.Company)"
+    may = " || ".join(f'HasRole("{r}")' for r in ("TaxUser", "Approver1", "Approver2", "Approver3", "Admin"))
+    q = '"Q" & ThisItem.Value & " " & ddSawtYear.Selected.Value'
+    run = f"""If(Confirm("This makes a new SAWT file for " & {q} & ". Earlier versions are kept.", {{Title: "Run the SAWT report?", ConfirmButton: "Run report", CancelButton: "Cancel"}}),
+""" + act("Set(varResult3, Environment.ewt_GenerateSawt({LegalEntityId: Text(ddCompany.Selected.Company), Year: Value(ddSawtYear.Selected.Value), Quarter: ThisItem.Value}))", "Refresh('SAWT runs'); Set(varFile, {name: varResult3.FileName, content: varResult3.Content}); Notify(varResult3.FileName & \" is ready.\", NotificationType.Success)") + ")"
+    period = "'Scan date' >= dpRepFrom.SelectedDate && 'Scan date' <= dpRepTo.SelectedDate"
+    vp = f"SortByColumns(Filter(Certificates, {period}, Validation <> [@Validation].Invalid, Stage <> [@Stage].Extracting), \"ewt_scandate\", SortOrder.Ascending, \"ewt_name\", SortOrder.Ascending)"
+    wrong = "If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, \"The From date is after the To date.\", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), \"Choose a period of one year or less.\", \"\")"
+    opts = "JSON({from: Text(dpRepFrom.SelectedDate, \"yyyy-mm-dd\"), to: Text(dpRepTo.SelectedDate, \"yyyy-mm-dd\"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact)"
+    count = act(f'Set(varResult4, Environment.ewt_ExportReport({{Report: "custom", OptionsJson: {opts}}}))', 'Set(varRows, Text(varResult4.RowCount, "#,##0") & If(varResult4.RowCount = 1, " row", " rows") & " in this report")')
+    save = "Patch('Saved reports', Coalesce(LookUp('Saved reports', Name = Trim(txtRepName.Text)), Defaults('Saved reports')), {Name: Trim(txtRepName.Text), Columns: Concat(Filter(ReportColumns, k in colPickCols.k), k, \",\"), 'Date column': ddDateCol.Selected.k})"
+    save = f"IfError({save}, Notify(FirstError.Message, NotificationType.Error), Notify(\"Settings saved as \" & Trim(txtRepName.Text) & \".\", NotificationType.Success); Reset(txtRepName))"
+    open_ = "If(!IsBlank(Self.Selected), Set(varSaved, Self.Selected); ClearCollect(colPickCols, ForAll(Split(varSaved.Columns, \",\"), {k: Value})); Set(varDateCol, varSaved.'Date column'); Reset(ddDateCol); Set(varRows, \"\"))"
+    drop_saved = "If(Confirm(\"Delete the saved settings \" & varSaved.Name & \"?\", {Title: \"Delete saved settings?\", ConfirmButton: \"Delete\", CancelButton: \"Cancel\"}), IfError(Remove('Saved reports', varSaved), Notify(FirstError.Message, NotificationType.Error), Set(varSaved, Blank()); Reset(ddSaved)))"
+    picks = ctl("galCols", "Gallery", dict(Items="ReportColumns", WrapCount=f"If({WIDE}, 4, 2)", TemplateSize="44", TemplatePadding="0", Height=f"If({WIDE}, 224, 400)", FillPortions="0", LayoutMinHeight="100", LayoutMinWidth="0", ShowScrollbar="false", TabIndex="0", AccessibleLabel='"Columns to include"'), [
+        ctl("chkCol", "ModernCheckbox", dict(Label="ThisItem.t", AccessibleLabel="ThisItem.t", Default="ThisItem.k in colPickCols.k", OnCheck="If(!(ThisItem.k in colPickCols.k), Collect(colPickCols, {k: ThisItem.k})); Set(varRows, \"\")", OnUncheck="RemoveIf(colPickCols, k = ThisItem.k); Set(varRows, \"\")",
+            Width="Parent.TemplateWidth", Height="44", Size="11", Color="ColorInk", BasePaletteColor="ColorTeal"))], "Vertical")
+    day = lambda c: f"Text(Date(2024, RoundDown(ThisItem.'{c}' / 100, 0), Mod(ThisItem.'{c}', 100)), \"mmmm d\")"
+    init = 'ClearCollect(colPickCols, ForAll(FirstN(ReportColumns, 10), {k: k}))'
+    return screen("ReportsScreen", "rp", "Reports", f'If(IsEmpty(colPickCols), {init}); If(IsBlank(varDateCol), Set(varDateCol, "extractDate")); Set(varFile, Blank()); Set(varRows, "")', [heading("rp", "Reports"),
+        ctl("tabReport", "ModernTabList", dict(Items="[" + ", ".join(f'"{t}"' for t in tabs) + "]", ItemDisplayText="ThisItem.Value", OnSelect="Set(varFile, Blank())", Size="11", Height="44", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", BasePaletteColor="ColorTeal", AccessibleLabel='"Reports"')),
+        note("rpNote", f'"Excel export: {WAIT_NOTE[0].lower() + WAIT_NOTE[1:]}"', Visible=f"!FilesReady && !{on(0, 4)}"),
+        box("rpQuarterRow", "Horizontal", [drop("ddCompany", '"Company"', "Companies", "ThisItem.Name", "First(Companies)", "false"), drop("ddSawtYear", '"SAWT year"', "Years", "ThisItem.Value", "First(Years)", "false", 160),
+            text("rpOnly", '"Fully approved certificates only"', 230, 10, 44, "ColorMute", AlignInContainer="AlignInContainer.End")], Height="66", LayoutGap="12", Visible=on(0, 1)),
+        table("rq", "Sequence(4)", [("Q", "Quarter", 14, '"Quarter " & ThisItem.Value'), ("N", "Certificates ready", 14, f"Text(CountRows({ready}), \"#,##0\")", "R"), ("B", "Tax base", 18, f"Money(Sum({ready}, 'Tax base'))", "R"), ("T", "Tax withheld", 18, f"Money(Sum({ready}, 'Tax withheld'))", "R"),
+            ("A", "Action", 156, box("rqActs", "Horizontal", [button("rqRun", '"Run report"', run, 140, DisplayMode=f"If(varBusy || !({may}) || CountRows({ready}) = 0, DisplayMode.Disabled, DisplayMode.Edit)", AccessibleLabel=f'"Run the SAWT report for " & {q}', Visible=on(0)),
+                {**file_button("rqExport", "Export to Excel", 146), "props": {**file_button("rqExport", "Export to Excel", 146)["props"], "Visible": on(1)}}], FillPortions="1", LayoutAlignItems="LayoutAlignItems.Center"))], '"No quarters to show."', FillPortions="0", Height="252", Visible=on(0, 1)),
+        text("rpFilesTitle", '"Generated files"', "Parent.Width", 13, 30, weight="Semibold", Visible=on(0) + " && IsBlank(varFile)"),
+        table("rf", "Sort('SAWT runs', 'Generated on', SortOrder.Descending)", [("On", "Generated", 150, "Text(ThisItem.'Generated on', \"dd-mmm-yyyy hh:mm\")"), ("Nm", "File name", 24, "ThisItem.'File name'"), ("Ver", "Version", 80, '"V" & ThisItem.Version'), ("Ln", "Lines", 70, "Text(ThisItem.Lines)", "R"), ("Tx", "Tax withheld", 14, "Money(ThisItem.'Tax withheld')", "R"),
+            ("Act", "Action", 110, button("rfView", '"View file"', "Set(varFile, {name: ThisItem.'File name', content: ThisItem.'File content'})", 104, AccessibleLabel="\"View \" & ThisItem.'File name'"))], '"No SAWT file has been generated yet."', Visible=on(0) + " && IsBlank(varFile)"),
+        panel("rpFile", [box("rpFileRow", "Horizontal", [text("rpFileName", "varFile.name", None, 13, 44, weight="Semibold", FillPortions="1"), file_button("rpFileSave", "Download", 120), button("rpFileCopy", '"Copy text"', 'Copy(varFile.content); Notify("Copied.", NotificationType.Success)', 120), button("rpFileClose", '"Close"', "Set(varFile, Blank())", 90)], Height="44", LayoutGap="10"),
+            ctl("txtFileView", "ModernTextInput", dict(Type="TextInputType.Multiline", Default="varFile.content", DisplayMode="DisplayMode.View", AccessibleLabel='"SAWT file content"', Font="Font.'Courier New'", Size="10", Width="Parent.Width", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="120", Color="ColorInk"))], FillPortions="1", Visible=on(0) + " && !IsBlank(varFile)"),
+        panel("rpCols", [text("rpColsTitle", '"Columns"', "Parent.Width", 13, 28, weight="Semibold"), picks], Height=f"If({WIDE}, 288, 464)", Visible=on(3)),
+        box("rpPeriod", "Horizontal", [box("rpDateColBox", "Horizontal", [drop("ddDateCol", '"Date used"', "DateColumns", "ThisItem.t", "LookUp(DateColumns, k = varDateCol)", 'Set(varRows, "")')], Width="200", Visible=on(3)),
+            field("dpRepFrom", '"From"', "ModernDatePicker", dict(DefaultDate="Date(Year(Today()), Month(Today()), 1)", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 190), field("dpRepTo", '"To"', "ModernDatePicker", dict(DefaultDate="Today()", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 190),
+            button("rpCount", '"Count rows"', count, 130, DisplayMode=f'If(varBusy || IsEmpty(colPickCols) || {wrong} <> "", DisplayMode.Disabled, DisplayMode.Edit)', Visible=on(3)), file_button("rpExport", "Export to Excel", 150, "primary", f'{wrong} = ""'),
+            text("rpWrong", f'If({wrong} <> "", {wrong}, {on(3)}, varRows, "")', None, 11, 44, f'If({wrong} <> "", ColorRed, ColorInk)', "Semibold", FillPortions="1")], Height="66", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.End", Visible=on(2, 3)),
+        panel("rpSave", [box("rpSaveRow", "Horizontal", [drop("ddSaved", '"Open saved settings"', "SortByColumns('Saved reports', \"ewt_name\", SortOrder.Ascending)", "ThisItem.Name", "Blank()", open_), button("rpDelete", '"Delete"', drop_saved, 90, "danger", DisplayMode="If(IsBlank(varSaved), DisplayMode.Disabled, DisplayMode.Edit)"),
+            field("txtRepName", '"Save these settings as"', "ModernTextInput", dict(Placeholder='"Name"', MaxLength="200")), button("rpSaveGo", '"Save"', save, 90, DisplayMode="If(IsBlank(Trim(txtRepName.Text)) || IsEmpty(colPickCols), DisplayMode.Disabled, DisplayMode.Edit)")], Height="66", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End")], Height="94", Visible=on(3)),
+        table("rv2", vp, [("No", "Control number", 116, button("rv2Open", "ThisItem.'Control number'", OPEN_CERT("ThisItem.Certificate"), 112, "link", Align="Align.Left", PaddingLeft="0")), ("On", "Extract date", 104, "Text(ThisItem.'Scan date', \"dd-mmm-yyyy\")"), ("Who", "Customer", 24, "ThisItem.'Payor name'"),
+            ("B", "Tax base", 13, "Money(ThisItem.'Tax base')", "R"), ("T", "Tax withheld", 13, "Money(ThisItem.'Tax withheld')", "R"), ("V", "Validation", 104, tag("rv2Tag", "Text(ThisItem.Validation)", VALID_KIND("ThisItem.Validation"), 100)), ("S", "Stage", 16, "Text(ThisItem.Stage)", "N")], '"No valid or provisional certificates in this period."', Visible=on(2)),
+        table("rd", "SortByColumns('Date rules', \"ewt_fromday\", SortOrder.Ascending, \"ewt_period\", SortOrder.Ascending)", [("F", "Scanned from", 14, day("From (MMDD)")), ("U", "Until", 14, day("Until (MMDD)")), ("P", "2307 period", 16, "Text(ThisItem.'2307 period')"),
+            ("G", "Goes to", 26, "\"Q\" & ThisItem.Quarter & If(ThisItem.'Year offset' < 0, \" of the prior year\", \" of the current year\")")], '"No date rules are loaded."', Visible=on(4))])
+
+# ---------- users ----------
+WHO = [("Tax User", "Upload, correct extracted data, submit, run reports"), ("AR/AP", "Follow up returned and pending certificates with customers"), ("Approver 1", "Tax Approver: first approval, reject to AR/AP"), ("Approver 2", "Tax Sr. Manager: second approval, reject to Tax User"),
+       ("Approver 3", "Controller: final approval, reject to Tax User"), ("Admin", "Upload, edit user details and notifications, run reports"), ("Super Admin", "View everything, change nothing")]
+def users():
+    is_on = "ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes"
+    flip = f"IfError(Patch('User profiles', ThisItem, {{'Email notifications': If({is_on}, 'Email notifications (User profiles)'.No, 'Email notifications (User profiles)'.Yes)}}), Notify(FirstError.Message, NotificationType.Error))"
+    add = """Set(varUser, LookUp(Users, 'Primary Email' = Trim(txtMail.Text))); Set(varUserId, varUser.User);
+If(IsBlank(varUserId), Notify("No user in this environment has that email.", NotificationType.Error), !IsBlank(LookUp('User profiles', User.User = varUserId)), Notify(varUser.'Full Name' & " is already in the list.", NotificationType.Warning),
+IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full Name', User: varUser, 'Email notifications': 'Email notifications (User profiles)'.Yes}), Notify(FirstError.Message, NotificationType.Error), Notify(varUser.'Full Name' & " will get the daily email.", NotificationType.Success); Reset(txtMail)))"""
+    roles = "\"<table style='width:100%;border-collapse:collapse;font-size:14px'>" + "".join(f"<tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>{a}</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>{b}</td></tr>" for a, b in WHO) + "</table>\""
+    admin = 'HasRole("Admin")'
+    return screen("UsersScreen", "us", "Users", "", [heading("us", "Users", text("usOnly", '"Only Admins can edit"', 200, 10, 44, "ColorMute", Align="Align.Right", Visible=f"!{admin}")),
+        note("usNote", '"People here can get one email each working morning about what is waiting for them."'),
+        box("usAdd", "Horizontal", [field("txtMail", '"Add a person by email address"', "ModernTextInput", dict(Placeholder='"name@company.com"', MaxLength="200")), button("usAddGo", '"Add"', add, 90, "primary", DisplayMode="If(IsBlank(Trim(txtMail.Text)), DisplayMode.Disabled, DisplayMode.Edit)")], Height="66", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End", Visible=admin),
+        table("us", "SortByColumns('User profiles', \"ewt_name\", SortOrder.Ascending)", [("Nm", "Name", 20, "ThisItem.Name"), ("Ml", "Email", 26, "ThisItem.User.'Primary Email'"), ("Nt", "Email notifications", 150, f'If({is_on}, "On", "Off")'),
+            ("Act", "Action", 120, button("usFlip", f'If({is_on}, "Turn off", "Turn on")', flip, 110, AccessibleLabel=f'If({is_on}, "Turn off", "Turn on") & " emails for " & ThisItem.Name', Visible=admin))], '"Nobody is in the list yet, so nobody gets the daily email."'),
+        panel("usCan", [text("usCanTitle", '"What each role can do"', "Parent.Width", 13, 28, weight="Semibold"), html_n("htmRoles", roles), note("usCanNote", '"IT assigns roles in Power Platform, so they cannot be changed here."')], Height="360")])
+
+def ask():
+    return screen("AskScreen", "ak", "Ask AI", "", [heading("ak", "Ask AI"), panel("akPanel", [text("akHead", '"The assistant is not connected yet"', "Parent.Width", 13, 30, weight="Semibold"),
+        text("akBody", '"It will answer questions about certificates, explain failed checks and help prepare reports. It will never approve, reject or edit a certificate."', "Parent.Width", 11, 66)], Height="136")])
 
 # ---------- output ----------
 def emit(c, depth):
@@ -279,7 +449,7 @@ def props(p, depth):
 def main():
     SRC.mkdir(exist_ok=True)
     for old in SRC.glob("*.pa.yaml"): old.unlink()
-    screens = [approvals(), review()]; seen = []
+    screens = [dashboard(), intake(), approvals(), review(), recon(), reports(), users(), ask()]; seen = []
     for s in screens:
         out = ["Screens:", f"  {s['name']}:", "    Properties:", *props(s["props"], 3), "    Children:"]
         for c in s["children"]: out += emit(c, 3)

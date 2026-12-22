@@ -1219,7 +1219,7 @@ Screens:
                               OnSelect: |-
                                 =If(Confirm(CountRows(colPicked) & If(CountRows(colPicked) = 1, " certificate", " certificates") & Char(10) & "Total tax base: " & Money(Sum(colPicked, base)) & Char(10) & "Total tax withheld: " & Money(Sum(colPicked, tax)) & Char(10) & Char(10) & "Provisional certificates are never included. Open those one by one.", {Title: "Approve these certificates?", ConfirmButton: "Approve " & CountRows(colPicked), CancelButton: "Cancel"}),
                                 Set(varBusy, true);
-                                IfError(Set(varResult, Environment.ewt_Approve({CertificateIds: Concat(colPicked, Text(id), ",")})), Notify(FirstError.Message, NotificationType.Error, 8000), Clear(colPicked); Refresh(Certificates); Notify(varResult.ApprovedCount & " approved.", NotificationType.Success));
+                                IfError(Set(varResult, Environment.ewt_Approve({CertificateIds: Concat(colPicked, Text(id), ",")})); IsBlank(varResult), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Clear(colPicked); Refresh(Certificates); Notify(varResult.ApprovedCount & " approved.", NotificationType.Success));
                                 Set(varBusy, false))
                               Width: |-
                                 =170

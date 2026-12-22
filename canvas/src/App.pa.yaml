@@ -16,6 +16,8 @@ App:
       Money(amount: Number): Text = If(IsBlank(amount), "", Text(amount, "#,##0.00"));
       // Roles decide which buttons show. Dataverse checks every action again.
       HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Value = role));
+      // The sentence inside a Dataverse error, without the technical text around it
+      Plain(raw: Text): Text = IfError(Coalesce(Text(ParseJSON(Mid(raw, Find("{", raw))).error.message), raw), raw);
       // Set this to true once the two intake flows are on, so uploaded scans are read.
       ReadingOn = false;
       Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});

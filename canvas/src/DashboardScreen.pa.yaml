@@ -5,7 +5,7 @@ Screens:
         =ColorGround
       OnVisible: |-
         =Set(varBusy, true);
-        IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(FirstError.Message, NotificationType.Error, 8000));
+        IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(Plain(FirstError.Message), NotificationType.Error, 8000));
         ClearCollect(colMonths, ForAll(Table(varDash.months) As m, {n: Value(m.Value.month), valid: Value(m.Value.valid), prov: Value(m.Value.provisional)}));
         ClearCollect(colWaiting, ForAll(Table(varDash.waiting) As w, {j: Text(w.Value.stage), n: Value(w.Value.count), oldest: Text(w.Value.oldest)}));
         Set(varBusy, false)
@@ -916,7 +916,7 @@ Screens:
                                     OnChange: |-
                                       =Set(varYear, Self.Selected.Value);
                                       Set(varBusy, true);
-                                      IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(FirstError.Message, NotificationType.Error, 8000));
+                                      IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(Plain(FirstError.Message), NotificationType.Error, 8000));
                                       ClearCollect(colMonths, ForAll(Table(varDash.months) As m, {n: Value(m.Value.month), valid: Value(m.Value.valid), prov: Value(m.Value.provisional)}));
                                       ClearCollect(colWaiting, ForAll(Table(varDash.waiting) As w, {j: Text(w.Value.stage), n: Value(w.Value.count), oldest: Text(w.Value.oldest)}));
                                       Set(varBusy, false)

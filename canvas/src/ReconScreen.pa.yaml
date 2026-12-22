@@ -4,7 +4,7 @@ Screens:
       Fill: |-
         =ColorGround
       OnVisible: |-
-        =Refresh('Recon batches'); Set(varImport, false)
+        =Refresh('Recon batches'); Set(varImport, false); Set(varLink, "")
     Children:
       - rcRoot:
           Control: GroupContainer
@@ -793,6 +793,37 @@ Screens:
                                 =0
                               PaddingBottom: |-
                                 =0
+                        - rcOpenFile:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Open file"
+                              Text: |-
+                                ="Open file"
+                              OnSelect: |-
+                                =Launch(varLink & If(EndsWith(varLink, ".xlsx"), "?web=1", ""))
+                              Width: |-
+                                =110
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              Visible: |-
+                                =!IsBlank(varLink)
                         - rcUpload:
                             Control: ModernButton
                             Properties:
@@ -832,9 +863,10 @@ Screens:
                               Text: |-
                                 =If(varBusy, "Working...", "Export to Excel")
                               OnSelect: |-
-                                =Set(varBusy, true);
-                                IfError(Set(varExport, Environment.ewt_ExportReport({Report: "recon", OptionsJson: JSON({batchId: Text(ddBatch.Selected.'Recon batch')}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000),
-                                Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success));
+                                =Set(varLink, "");
+                                Set(varBusy, true);
+                                IfError(Set(varExport, Environment.ewt_ExportReport({Report: "recon", OptionsJson: JSON({batchId: Text(ddBatch.Selected.'Recon batch')}, JSONFormat.Compact)})); IsBlank(varExport), Notify(Plain(FirstError.Message), NotificationType.Error, 8000),
+                                Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link); IsBlank(varLink), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Notify(varExport.FileName & " is saved. Choose Open file to see it.", NotificationType.Success));
                                 Set(varBusy, false)
                               Width: |-
                                 =150
@@ -1204,9 +1236,9 @@ Screens:
                                                   =If(varBusy, "Working...", "Import")
                                                 OnSelect: |-
                                                   =Set(varBusy, true);
-                                                  IfError(Set(varOracle, First(attOracle.Attachments)), Notify(FirstError.Message, NotificationType.Error, 8000),
-                                                  Set(varOracleText, EasyWTReadfile.Run({name: varOracle.DisplayName, contentBytes: varOracle.Value}).content), Notify(FirstError.Message, NotificationType.Error, 8000),
-                                                  Set(varImported, Environment.ewt_ImportOracleReport({FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)})), Notify(FirstError.Message, NotificationType.Error, 8000), Refresh('Recon batches'); Refresh('Recon results'); Reset(ddBatch); Set(varImport, false); Reset(attOracle); Notify(varImported.Matched & " matched, " & varImported.AmountDifference & " with an amount difference, " & varImported.Pending & " pending.", NotificationType.Success));
+                                                  IfError(Set(varOracle, First(attOracle.Attachments)); IsBlank(varOracle), Notify(Plain(FirstError.Message), NotificationType.Error, 8000),
+                                                  Set(varOracleText, EasyWTReadfile.Run({name: varOracle.DisplayName, contentBytes: varOracle.Value}).content); IsBlank(varOracleText), Notify(Plain(FirstError.Message), NotificationType.Error, 8000),
+                                                  Set(varImported, Environment.ewt_ImportOracleReport({FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)})); IsBlank(varImported), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Refresh('Recon batches'); Refresh('Recon results'); Reset(ddBatch); Set(varImport, false); Reset(attOracle); Notify(varImported.Matched & " matched, " & varImported.AmountDifference & " with an amount difference, " & varImported.Pending & " pending.", NotificationType.Success));
                                                   Set(varBusy, false)
                                                 Width: |-
                                                   =130

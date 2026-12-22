@@ -7,7 +7,7 @@ The app is called **EasyWT** in the BuloyDev environment. `canvas/build.py` writ
 | Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built and approved |
 | Ask AI | Placeholder until the agent is built |
 
-Uploads, exports and the scan view use three flows: EasyWT Read file, EasyWT Save file and EasyWT Get scan. Exports are saved in EasyWT Files and open in a new tab. `ReadingOn` in `App.Formulas` is false until the intake flows are on; until then uploaded scans are saved but not read, and the Intake screen says so. The scan shows beside the checks on a wide screen. Studio allows a PDF viewer only directly on a screen, so it is laid over the Scan tab: if the size of the Review layout changes, change the viewer's position in `review()` too.
+Uploads, exports and the scan view use three flows: EasyWT Read file, EasyWT Save file and EasyWT Get scan. Exports are saved in EasyWT Files, then **Open file** shows. The app does not open the file by itself, because browsers block a tab that opens long after the click. `ReadingOn` in `App.Formulas` is false until the intake flows are on; until then uploaded scans are saved but not read, and the Intake screen says so. The scan shows beside the checks on a wide screen. Studio allows a PDF viewer only directly on a screen, so it is laid over the Scan tab: if the size of the Review layout changes, change the viewer's position in `review()` too.
 
 ## Rules it follows
 
@@ -47,3 +47,5 @@ Edit `canvas/build.py`, run `python3 canvas/build.py`, then compile the folder i
 5. **Reports, Date logic:** compare the rows with `docs/decisions.md`.
 6. **Users, as an Admin:** add yourself by email, then turn the notification off and on.
 7. **Recon:** upload an Oracle report for its year and quarter. The counts and results appear, and a certificate number opens its review.
+
+`Set` keeps an error in the variable and carries on, so `act()` in `canvas/build.py` also checks the variable. Without that check, a refused action looks as if it worked.

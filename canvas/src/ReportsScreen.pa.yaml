@@ -4,7 +4,7 @@ Screens:
       Fill: |-
         =ColorGround
       OnVisible: |-
-        =If(IsEmpty(colPickCols), ClearCollect(colPickCols, ForAll(FirstN(ReportColumns, 10), {k: k}))); If(IsBlank(varDateCol), Set(varDateCol, "extractDate")); Set(varFile, Blank()); Set(varRows, "")
+        =If(IsEmpty(colPickCols), ClearCollect(colPickCols, ForAll(FirstN(ReportColumns, 10), {k: k}))); If(IsBlank(varDateCol), Set(varDateCol, "extractDate")); Set(varFile, Blank()); Set(varRows, ""); Set(varLink, "")
     Children:
       - rpRoot:
           Control: GroupContainer
@@ -793,6 +793,37 @@ Screens:
                                 =0
                               PaddingBottom: |-
                                 =0
+                        - rpOpenFile:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Open file"
+                              Text: |-
+                                ="Open file"
+                              OnSelect: |-
+                                =Launch(varLink & If(EndsWith(varLink, ".xlsx"), "?web=1", ""))
+                              Width: |-
+                                =110
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              Visible: |-
+                                =!IsBlank(varLink)
                   - tabReport:
                       Control: ModernTabList
                       Properties:
@@ -1557,7 +1588,7 @@ Screens:
                                                       OnSelect: |-
                                                         =If(Confirm("This makes a new SAWT file for " & "Q" & ThisItem.Value & " " & ddSawtYear.Selected.Value & ". Earlier versions are kept.", {Title: "Run the SAWT report?", ConfirmButton: "Run report", CancelButton: "Cancel"}),
                                                         Set(varBusy, true);
-                                                        IfError(Set(varResult3, Environment.ewt_GenerateSawt({LegalEntityId: Text(ddCompany.Selected.Company), Year: Value(ddSawtYear.Selected.Value), Quarter: ThisItem.Value})), Notify(FirstError.Message, NotificationType.Error, 8000), Refresh('SAWT runs'); Set(varFile, {name: varResult3.FileName, content: varResult3.Content}); Notify(varResult3.FileName & " is ready.", NotificationType.Success));
+                                                        IfError(Set(varResult3, Environment.ewt_GenerateSawt({LegalEntityId: Text(ddCompany.Selected.Company), Year: Value(ddSawtYear.Selected.Value), Quarter: ThisItem.Value})); IsBlank(varResult3), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Refresh('SAWT runs'); Set(varFile, {name: varResult3.FileName, content: varResult3.Content}); Notify(varResult3.FileName & " is ready.", NotificationType.Success));
                                                         Set(varBusy, false))
                                                       Width: |-
                                                         =140
@@ -1591,9 +1622,10 @@ Screens:
                                                       Text: |-
                                                         =If(varBusy, "Working...", "Export to Excel")
                                                       OnSelect: |-
-                                                        =Set(varBusy, true);
-                                                        IfError(Set(varExport, Environment.ewt_ExportReport({Report: "support", OptionsJson: JSON({year: Value(ddSawtYear.Selected.Value), quarter: ThisItem.Value}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000),
-                                                        Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success));
+                                                        =Set(varLink, "");
+                                                        Set(varBusy, true);
+                                                        IfError(Set(varExport, Environment.ewt_ExportReport({Report: "support", OptionsJson: JSON({year: Value(ddSawtYear.Selected.Value), quarter: ThisItem.Value}, JSONFormat.Compact)})); IsBlank(varExport), Notify(Plain(FirstError.Message), NotificationType.Error, 8000),
+                                                        Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link); IsBlank(varLink), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Notify(varExport.FileName & " is saved. Choose Open file to see it.", NotificationType.Success));
                                                         Set(varBusy, false)
                                                       Width: |-
                                                         =146
@@ -2388,8 +2420,9 @@ Screens:
                                     Text: |-
                                       ="Download"
                                     OnSelect: |-
-                                      =Set(varBusy, true);
-                                      IfError(Set(varLink, EasyWTSavefile.Run("sawt", varFile.name, {text_2: varFile.content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink); Notify(varFile.name & " was saved in EasyWT Files.", NotificationType.Success));
+                                      =Set(varLink, "");
+                                      Set(varBusy, true);
+                                      IfError(Set(varLink, EasyWTSavefile.Run("sawt", varFile.name, {text_2: varFile.content}).link); IsBlank(varLink), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Notify(varFile.name & " is saved. Choose Open file to download it.", NotificationType.Success));
                                       Set(varBusy, false)
                                     Width: |-
                                       =120
@@ -2537,7 +2570,7 @@ Screens:
                         PaddingBottom: |-
                           =14
                         Height: |-
-                          =If(App.Width >= 1000, 288, 464)
+                          =If(App.Width >= 1000, 276, 452)
                         Visible: |-
                           =(tabReport.Selected.Value = "Customized")
                       Children:
@@ -2585,7 +2618,7 @@ Screens:
                               TemplatePadding: |-
                                 =0
                               Height: |-
-                                =If(App.Width >= 1000, 224, 400)
+                                =If(App.Width >= 1000, 220, 396)
                               FillPortions: |-
                                 =0
                               LayoutMinHeight: |-
@@ -2678,7 +2711,7 @@ Screens:
                               RadiusBottomRight: |-
                                 =0
                               Width: |-
-                                =200
+                                =180
                               Visible: |-
                                 =(tabReport.Selected.Value = "Customized")
                             Children:
@@ -2800,7 +2833,7 @@ Screens:
                               LayoutGap: |-
                                 =2
                               Width: |-
-                                =190
+                                =170
                             Children:
                               - lbldpRepFrom:
                                   Control: ModernText
@@ -2889,7 +2922,7 @@ Screens:
                               LayoutGap: |-
                                 =2
                               Width: |-
-                                =190
+                                =170
                             Children:
                               - lbldpRepTo:
                                   Control: ModernText
@@ -2958,7 +2991,7 @@ Screens:
                                 ="Count rows"
                               OnSelect: |-
                                 =Set(varBusy, true);
-                                IfError(Set(varResult4, Environment.ewt_ExportReport({Report: "custom", OptionsJson: JSON({from: Text(dpRepFrom.SelectedDate, "yyyy-mm-dd"), to: Text(dpRepTo.SelectedDate, "yyyy-mm-dd"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000), Set(varRows, Text(varResult4.RowCount, "#,##0") & If(varResult4.RowCount = 1, " row", " rows") & " in this report"));
+                                IfError(Set(varResult4, Environment.ewt_ExportReport({Report: "custom", OptionsJson: JSON({from: Text(dpRepFrom.SelectedDate, "yyyy-mm-dd"), to: Text(dpRepTo.SelectedDate, "yyyy-mm-dd"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact & JSONFormat.FlattenValueTables)})); IsBlank(varResult4), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Set(varRows, Text(varResult4.RowCount, "#,##0") & If(varResult4.RowCount = 1, " row", " rows") & " in this report"));
                                 Set(varBusy, false)
                               Width: |-
                                 =130
@@ -2992,9 +3025,10 @@ Screens:
                               Text: |-
                                 =If(varBusy, "Working...", "Export to Excel")
                               OnSelect: |-
-                                =Set(varBusy, true);
-                                IfError(Set(varExport, Environment.ewt_ExportReport({Report: "" & If((tabReport.Selected.Value = "Customized"), "custom", "validity") & "", OptionsJson: JSON({from: Text(dpRepFrom.SelectedDate, "yyyy-mm-dd"), to: Text(dpRepTo.SelectedDate, "yyyy-mm-dd"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact)})), Notify(FirstError.Message, NotificationType.Error, 8000),
-                                Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link), Notify(FirstError.Message, NotificationType.Error, 8000), Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success));
+                                =Set(varLink, "");
+                                Set(varBusy, true);
+                                IfError(Set(varExport, Environment.ewt_ExportReport({Report: "" & If((tabReport.Selected.Value = "Customized"), "custom", "validity") & "", OptionsJson: JSON({from: Text(dpRepFrom.SelectedDate, "yyyy-mm-dd"), to: Text(dpRepTo.SelectedDate, "yyyy-mm-dd"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact & JSONFormat.FlattenValueTables)})); IsBlank(varExport), Notify(Plain(FirstError.Message), NotificationType.Error, 8000),
+                                Set(varLink, EasyWTSavefile.Run("export", varExport.FileName, {text_2: varExport.Content}).link); IsBlank(varLink), Notify(Plain(FirstError.Message), NotificationType.Error, 8000), Notify(varExport.FileName & " is saved. Choose Open file to see it.", NotificationType.Success));
                                 Set(varBusy, false)
                               Width: |-
                                 =150
@@ -3018,35 +3052,39 @@ Screens:
                                 =0
                               DisplayMode: |-
                                 =If(varBusy || !(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") = "" && !((tabReport.Selected.Value = "Customized") && IsEmpty(colPickCols))), DisplayMode.Disabled, DisplayMode.Edit)
-                        - rpWrong:
-                            Control: ModernText
-                            Properties:
-                              AccessibleLabel: |-
-                                =If(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "", If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", ""), (tabReport.Selected.Value = "Customized"), varRows, "")
-                              Text: |-
-                                =If(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "", If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", ""), (tabReport.Selected.Value = "Customized"), varRows, "")
-                              Size: |-
-                                =11
-                              Height: |-
-                                =44
-                              Color: |-
-                                =If(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "", ColorRed, ColorInk)
-                              FontWeight: |-
-                                =FontWeight.Semibold
-                              LayoutMinWidth: |-
-                                =0
-                              LayoutMinHeight: |-
-                                =0
-                              FillPortions: |-
-                                =1
-                              PaddingLeft: |-
-                                =0
-                              PaddingRight: |-
-                                =0
-                              PaddingTop: |-
-                                =0
-                              PaddingBottom: |-
-                                =0
+                  - rpMsg:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =If(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "", If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", ""), (tabReport.Selected.Value = "Customized"), varRows, "")
+                        Text: |-
+                          =If(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "", If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", ""), (tabReport.Selected.Value = "Customized"), varRows, "")
+                        Size: |-
+                          =11
+                        Height: |-
+                          =24
+                        Color: |-
+                          =If(If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "", ColorRed, ColorInk)
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width
+                        Visible: |-
+                          =(tabReport.Selected.Value = "Valid and provisional" || tabReport.Selected.Value = "Customized") && (If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, "The From date is after the To date.", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), "Choose a period of one year or less.", "") <> "" || ((tabReport.Selected.Value = "Customized") && varRows <> ""))
                   - rpSave:
                       Control: GroupContainer
                       Variant: AutoLayout
@@ -3218,7 +3256,7 @@ Screens:
                                     Text: |-
                                       ="Delete"
                                     OnSelect: |-
-                                      =If(Confirm("Delete the saved settings " & varSaved.Name & "?", {Title: "Delete saved settings?", ConfirmButton: "Delete", CancelButton: "Cancel"}), IfError(Remove('Saved reports', varSaved), Notify(FirstError.Message, NotificationType.Error), Set(varSaved, Blank()); Reset(ddSaved)))
+                                      =If(Confirm("Delete the saved settings " & varSaved.Name & "?", {Title: "Delete saved settings?", ConfirmButton: "Delete", CancelButton: "Cancel"}), IfError(Remove('Saved reports', varSaved), Notify(Plain(FirstError.Message), NotificationType.Error), Set(varSaved, Blank()); Reset(ddSaved)))
                                     Width: |-
                                       =90
                                     Height: |-
@@ -3334,7 +3372,7 @@ Screens:
                                     Text: |-
                                       ="Save"
                                     OnSelect: |-
-                                      =IfError(Patch('Saved reports', Coalesce(LookUp('Saved reports', Name = Trim(txtRepName.Text)), Defaults('Saved reports')), {Name: Trim(txtRepName.Text), Columns: Concat(Filter(ReportColumns, k in colPickCols.k), k, ","), 'Date column': ddDateCol.Selected.k}), Notify(FirstError.Message, NotificationType.Error), Notify("Settings saved as " & Trim(txtRepName.Text) & ".", NotificationType.Success); Reset(txtRepName))
+                                      =IfError(Patch('Saved reports', Coalesce(LookUp('Saved reports', Name = Trim(txtRepName.Text)), Defaults('Saved reports')), {Name: Trim(txtRepName.Text), Columns: Concat(Filter(ReportColumns, k in colPickCols.k), k, ","), 'Date column': ddDateCol.Selected.k}), Notify(Plain(FirstError.Message), NotificationType.Error), Notify("Settings saved as " & Trim(txtRepName.Text) & ".", NotificationType.Success); Reset(txtRepName))
                                     Width: |-
                                       =90
                                     Height: |-

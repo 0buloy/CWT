@@ -983,7 +983,7 @@ Screens:
                               OnSelect: |-
                                 =Set(varUser, LookUp(Users, 'Primary Email' = Trim(txtMail.Text))); Set(varUserId, varUser.User);
                                 If(IsBlank(varUserId), Notify("No user in this environment has that email.", NotificationType.Error), !IsBlank(LookUp('User profiles', User.User = varUserId)), Notify(varUser.'Full Name' & " is already in the list.", NotificationType.Warning),
-                                IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full Name', User: varUser, 'Email notifications': 'Email notifications (User profiles)'.Yes}), Notify(FirstError.Message, NotificationType.Error), Notify(varUser.'Full Name' & " will get the daily email.", NotificationType.Success); Reset(txtMail)))
+                                IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full Name', User: varUser, 'Email notifications': 'Email notifications (User profiles)'.Yes}), Notify(Plain(FirstError.Message), NotificationType.Error), Notify(varUser.'Full Name' & " will get the daily email.", NotificationType.Success); Reset(txtMail)))
                               Width: |-
                                 =90
                               Height: |-
@@ -1400,7 +1400,7 @@ Screens:
                                                 Text: |-
                                                   =If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, "Turn off", "Turn on")
                                                 OnSelect: |-
-                                                  =IfError(Patch('User profiles', ThisItem, {'Email notifications': If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, 'Email notifications (User profiles)'.No, 'Email notifications (User profiles)'.Yes)}), Notify(FirstError.Message, NotificationType.Error))
+                                                  =IfError(Patch('User profiles', ThisItem, {'Email notifications': If(ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes, 'Email notifications (User profiles)'.No, 'Email notifications (User profiles)'.Yes)}), Notify(Plain(FirstError.Message), NotificationType.Error))
                                                 Width: |-
                                                   =110
                                                 Height: |-

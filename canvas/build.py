@@ -60,6 +60,8 @@ TagBack(kind: Text): Color = Switch(kind, "good", ColorGreenBack, "warn", ColorA
 Money(amount: Number): Text = If(IsBlank(amount), "", Text(amount, "#,##0.00"));
 // Roles decide which buttons show. Dataverse checks every action again.
 HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Value = role));
+// The sentence inside a Dataverse error, without the technical text around it
+Plain(raw: Text): Text = IfError(Coalesce(Text(ParseJSON(Mid(raw, Find("{", raw))).error.message), raw), raw);
 // Set this to true once the two intake flows are on, so uploaded scans are read.
 ReadingOn = false;
 Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});
@@ -114,8 +116,9 @@ VALID_KIND = lambda v: f"""Switch({v}, [@Validation].Valid, "good", [@Validation
 
 def act(call, after):
     """Runs one or more calls, stops at the first that fails and shows its message. The rest runs only if all worked."""
-    calls = [call] if isinstance(call, str) else call
-    steps = ",\n".join(f"{c}, Notify(FirstError.Message, NotificationType.Error, 8000)" for c in calls)
+    # Set keeps an error in the variable and carries on, so the variable is checked as well.
+    calls = [re.sub(r"^Set\((\w+),.*\)$", lambda m: f"{m[0]}; IsBlank({m[1]})", c, flags=re.S) for c in ([call] if isinstance(call, str) else call)]
+    steps = ",\n".join(f"{c}, Notify(Plain(FirstError.Message), NotificationType.Error, 8000)" for c in calls)
     return f"Set(varBusy, true);\nIfError({steps}, {after});\nSet(varBusy, false)"
 
 # ---------- approvals ----------
@@ -262,7 +265,7 @@ def review():
              button("edAdd", '"Add a line"', 'Collect(colEdit, {n: Coalesce(Max(colEdit, n), 0) + 1, nature: "", atc: "", m1: "", m2: "", m3: "", total: "", tax: ""})', 130)]
     is_pdf = 'StartsWith(varScan, "data:application/pdf")'
     # The scan is fetched only when someone opens its tab, and once per certificate.
-    show_scan = f"""If(Self.Selected.t = "Scan" && varScanState = "", Set(varScanState, "wait"); IfError(Set(varScan, {SCAN_FLOW}.Run(varCert.'Document link').content), Set(varScanState, "bad"), Set(varScanState, "ok")))"""
+    show_scan = f"""If(Self.Selected.t = "Scan" && varScanState = "", Set(varScanState, "wait"); IfError(Set(varScan, {SCAN_FLOW}.Run(varCert.'Document link').content); IsBlank(varScan), Set(varScanState, "bad"), Set(varScanState, "ok")))"""
     paper = lambda name, t, kids, **p: box(name, "Vertical", kids, Visible=tab(t), LayoutGap="8", FillPortions="1", LayoutOverflowY="LayoutOverflow.Scroll", **{**pad(12), **p})
     left = box("rvLeft", "Vertical", [
         ctl("tabDoc", "ModernTabList", dict(Items=tabs, ItemDisplayText="ThisItem.t", Size="11", Height="44", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", BasePaletteColor="ColorTeal", AccessibleLabel='"Views of this certificate"', OnSelect=show_scan)),
@@ -314,17 +317,19 @@ def heading(p, title, *right): return box(p + "TitleRow", "Horizontal", [text(p 
 def drop(name, label, items, show, default, change, width=None, **p): return field(name, label, "ModernDropdown", dict(Items=items, ItemDisplayText=show, Default=default, OnChange=change), width, **p)
 def panel(name, kids, **p): return box(name, "Vertical", kids, **{"LayoutGap": "8", **PANEL, **pad(16, 14), **p})
 def screen(name, prefix, current, visible, content): return dict(name=name, props=dict(Fill="ColorGround", **({"OnVisible": visible} if visible else {})), children=[shell(prefix, current, content)])
+def open_button(name): return button(name, '"Open file"', 'Launch(varLink & If(EndsWith(varLink, ".xlsx"), "?web=1", ""))', 110, Visible="!IsBlank(varLink)")
 def export_button(name, report, options, ready="true", width=150, look="plain", **p):
-    """Dataverse builds the Excel file, a flow saves it in SharePoint, and it opens in a new tab."""
-    on = act([f'Set(varExport, Environment.ewt_ExportReport({{Report: "{report}", OptionsJson: {options}}}))', f'Set(varLink, {SAVE_FLOW}.Run("export", varExport.FileName, {{text_2: varExport.Content}}).link)'],
-             'Launch(varLink & "?web=1"); Notify(varExport.FileName & " was saved in EasyWT Files, with the time in front of its name.", NotificationType.Success)')
+    """Dataverse builds the Excel file and a flow saves it in SharePoint. Then the Open file button shows.
+    The browser blocks a tab that opens by itself, because saving takes longer than it allows after a click."""
+    on = 'Set(varLink, "");\n' + act([f'Set(varExport, Environment.ewt_ExportReport({{Report: "{report}", OptionsJson: {options}}}))', f'Set(varLink, {SAVE_FLOW}.Run("export", varExport.FileName, {{text_2: varExport.Content}}).link)'],
+             'Notify(varExport.FileName & " is saved. Choose Open file to see it.", NotificationType.Success)')
     return button(name, 'If(varBusy, "Working...", "Export to Excel")', on, width, look, DisplayMode=f"If(varBusy || !({ready}), DisplayMode.Disabled, DisplayMode.Edit)", **p)
 def note(name, body, **p): return text(name, body, "Parent.Width", 10, 24, "ColorMute", **p)
 
 # ---------- dashboard ----------
 def dashboard():
     load_ = """Set(varBusy, true);
-IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(FirstError.Message, NotificationType.Error, 8000));
+IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(Plain(FirstError.Message), NotificationType.Error, 8000));
 ClearCollect(colMonths, ForAll(Table(varDash.months) As m, {n: Value(m.Value.month), valid: Value(m.Value.valid), prov: Value(m.Value.provisional)}));
 ClearCollect(colWaiting, ForAll(Table(varDash.waiting) As w, {j: Text(w.Value.stage), n: Value(w.Value.count), oldest: Text(w.Value.oldest)}));
 Set(varBusy, false)"""
@@ -393,7 +398,7 @@ def recon():
         box("rcImportSide", "Vertical", [drop("ddOraYear", '"Year"', "Years", "ThisItem.Value", "First(Years)", "false"), drop("ddOraQuarter", '"Quarter"', '["1", "2", "3", "4"]', "ThisItem.Value", "{Value: Text(RoundUp(Month(Today()) / 3, 0))}", "false"),
             box("rcImportActs", "Horizontal", [button("rcImportGo", 'If(varBusy, "Working...", "Import")', load_, 130, "primary", DisplayMode=f"If(varBusy || {chosen} <> 1, DisplayMode.Disabled, DisplayMode.Edit)"), button("rcImportNo", '"Cancel"', close, 100)], Height="44", LayoutGap="10")], Width="250", LayoutGap="8")], Height="200", LayoutGap="16")], Height="230", Visible="varImport")]
     start = button("rcUpload", '"Upload Oracle report"', "Set(varImport, true)", 190, "primary", Visible=may)
-    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches'); Set(varImport, false)", [heading("rc", "Oracle reconciliation", start, export_button("rcExport", "recon", "JSON({batchId: Text(ddBatch.Selected.'Recon batch')}, JSONFormat.Compact)", "!IsBlank(ddBatch.Selected)")),
+    return screen("ReconScreen", "rc", "Recon", "Refresh('Recon batches'); Set(varImport, false); Set(varLink, \"\")", [heading("rc", "Oracle reconciliation", open_button("rcOpenFile"), start, export_button("rcExport", "recon", "JSON({batchId: Text(ddBatch.Selected.'Recon batch')}, JSONFormat.Compact)", "!IsBlank(ddBatch.Selected)")),
         *upload,
         box("rcFilters", "Horizontal", [drop("ddBatch", '"Oracle report"', "Sort('Recon batches', 'Created On', SortOrder.Descending)", "ThisItem.Name & \", Q\" & ThisItem.Quarter & \" \" & ThisItem.Year", "First(Sort('Recon batches', 'Created On', SortOrder.Descending))", "false"),
             drop("ddResult", '"Result"', "ResultFilters", "ThisItem.t", "First(ResultFilters)", "false", 220)], Height="66", LayoutGap="12"),
@@ -415,19 +420,19 @@ def reports():
     period = "'Scan date' >= dpRepFrom.SelectedDate && 'Scan date' <= dpRepTo.SelectedDate"
     vp = f"SortByColumns(Filter(Certificates, {period}, Validation <> [@Validation].Invalid, Stage <> [@Stage].Extracting), \"ewt_scandate\", SortOrder.Ascending, \"ewt_name\", SortOrder.Ascending)"
     wrong = "If(dpRepFrom.SelectedDate > dpRepTo.SelectedDate, \"The From date is after the To date.\", dpRepTo.SelectedDate >= DateAdd(dpRepFrom.SelectedDate, 1, TimeUnit.Years), \"Choose a period of one year or less.\", \"\")"
-    opts = "JSON({from: Text(dpRepFrom.SelectedDate, \"yyyy-mm-dd\"), to: Text(dpRepTo.SelectedDate, \"yyyy-mm-dd\"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact)"
+    opts = "JSON({from: Text(dpRepFrom.SelectedDate, \"yyyy-mm-dd\"), to: Text(dpRepTo.SelectedDate, \"yyyy-mm-dd\"), dateColumn: ddDateCol.Selected.k, columns: ForAll(Filter(ReportColumns, k in colPickCols.k), k)}, JSONFormat.Compact & JSONFormat.FlattenValueTables)"
     count = act(f'Set(varResult4, Environment.ewt_ExportReport({{Report: "custom", OptionsJson: {opts}}}))', 'Set(varRows, Text(varResult4.RowCount, "#,##0") & If(varResult4.RowCount = 1, " row", " rows") & " in this report")')
     save = "Patch('Saved reports', Coalesce(LookUp('Saved reports', Name = Trim(txtRepName.Text)), Defaults('Saved reports')), {Name: Trim(txtRepName.Text), Columns: Concat(Filter(ReportColumns, k in colPickCols.k), k, \",\"), 'Date column': ddDateCol.Selected.k})"
-    save = f"IfError({save}, Notify(FirstError.Message, NotificationType.Error), Notify(\"Settings saved as \" & Trim(txtRepName.Text) & \".\", NotificationType.Success); Reset(txtRepName))"
+    save = f"IfError({save}, Notify(Plain(FirstError.Message), NotificationType.Error), Notify(\"Settings saved as \" & Trim(txtRepName.Text) & \".\", NotificationType.Success); Reset(txtRepName))"
     open_ = "If(!IsBlank(Self.Selected), Set(varSaved, Self.Selected); ClearCollect(colPickCols, ForAll(Split(varSaved.Columns, \",\"), {k: Value})); Set(varDateCol, varSaved.'Date column'); Reset(ddDateCol); Set(varRows, \"\"))"
-    drop_saved = "If(Confirm(\"Delete the saved settings \" & varSaved.Name & \"?\", {Title: \"Delete saved settings?\", ConfirmButton: \"Delete\", CancelButton: \"Cancel\"}), IfError(Remove('Saved reports', varSaved), Notify(FirstError.Message, NotificationType.Error), Set(varSaved, Blank()); Reset(ddSaved)))"
-    picks = ctl("galCols", "Gallery", dict(Items="ReportColumns", WrapCount=f"If({WIDE}, 4, 2)", TemplateSize="44", TemplatePadding="0", Height=f"If({WIDE}, 224, 400)", FillPortions="0", LayoutMinHeight="100", LayoutMinWidth="0", ShowScrollbar="false", TabIndex="0", AccessibleLabel='"Columns to include"'), [
+    drop_saved = "If(Confirm(\"Delete the saved settings \" & varSaved.Name & \"?\", {Title: \"Delete saved settings?\", ConfirmButton: \"Delete\", CancelButton: \"Cancel\"}), IfError(Remove('Saved reports', varSaved), Notify(Plain(FirstError.Message), NotificationType.Error), Set(varSaved, Blank()); Reset(ddSaved)))"
+    picks = ctl("galCols", "Gallery", dict(Items="ReportColumns", WrapCount=f"If({WIDE}, 4, 2)", TemplateSize="44", TemplatePadding="0", Height=f"If({WIDE}, 220, 396)", FillPortions="0", LayoutMinHeight="100", LayoutMinWidth="0", ShowScrollbar="false", TabIndex="0", AccessibleLabel='"Columns to include"'), [
         ctl("chkCol", "ModernCheckbox", dict(Label="ThisItem.t", AccessibleLabel="ThisItem.t", Default="ThisItem.k in colPickCols.k", OnCheck="If(!(ThisItem.k in colPickCols.k), Collect(colPickCols, {k: ThisItem.k})); Set(varRows, \"\")", OnUncheck="RemoveIf(colPickCols, k = ThisItem.k); Set(varRows, \"\")",
             Width="Parent.TemplateWidth", Height="44", Size="11", Color="ColorInk", BasePaletteColor="ColorTeal"))], "Vertical")
     day = lambda c: f"Text(Date(2024, RoundDown(ThisItem.'{c}' / 100, 0), Mod(ThisItem.'{c}', 100)), \"mmmm d\")"
-    save_sawt = act(f'Set(varLink, {SAVE_FLOW}.Run("sawt", varFile.name, {{text_2: varFile.content}}).link)', 'Launch(varLink); Notify(varFile.name & " was saved in EasyWT Files.", NotificationType.Success)')
+    save_sawt = 'Set(varLink, "");\n' + act(f'Set(varLink, {SAVE_FLOW}.Run("sawt", varFile.name, {{text_2: varFile.content}}).link)', 'Notify(varFile.name & " is saved. Choose Open file to download it.", NotificationType.Success)')
     init = 'ClearCollect(colPickCols, ForAll(FirstN(ReportColumns, 10), {k: k}))'
-    return screen("ReportsScreen", "rp", "Reports", f'If(IsEmpty(colPickCols), {init}); If(IsBlank(varDateCol), Set(varDateCol, "extractDate")); Set(varFile, Blank()); Set(varRows, "")', [heading("rp", "Reports"),
+    return screen("ReportsScreen", "rp", "Reports", f'If(IsEmpty(colPickCols), {init}); If(IsBlank(varDateCol), Set(varDateCol, "extractDate")); Set(varFile, Blank()); Set(varRows, ""); Set(varLink, "")', [heading("rp", "Reports", open_button("rpOpenFile")),
         ctl("tabReport", "ModernTabList", dict(Items="[" + ", ".join(f'"{t}"' for t in tabs) + "]", ItemDisplayText="ThisItem.Value", OnSelect="Set(varFile, Blank())", Size="11", Height="44", Width="Parent.Width", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", BasePaletteColor="ColorTeal", AccessibleLabel='"Reports"')),
         box("rpQuarterRow", "Horizontal", [drop("ddCompany", '"Company"', "Companies", "ThisItem.Name", "First(Companies)", "false"), drop("ddSawtYear", '"SAWT year"', "Years", "ThisItem.Value", "First(Years)", "false", 160),
             text("rpOnly", '"Fully approved certificates only"', 230, 10, 44, "ColorMute", AlignInContainer="AlignInContainer.End")], Height="66", LayoutGap="12", Visible=on(0, 1)),
@@ -439,11 +444,11 @@ def reports():
             ("Act", "Action", 110, button("rfView", '"View file"', "Set(varFile, {name: ThisItem.'File name', content: ThisItem.'File content'})", 104, AccessibleLabel="\"View \" & ThisItem.'File name'"))], '"No SAWT file has been generated yet."', Visible=on(0) + " && IsBlank(varFile)"),
         panel("rpFile", [box("rpFileRow", "Horizontal", [text("rpFileName", "varFile.name", None, 13, 44, weight="Semibold", FillPortions="1"), button("rpFileSave", '"Download"', save_sawt, 120, DisplayMode="If(varBusy, DisplayMode.Disabled, DisplayMode.Edit)"), button("rpFileCopy", '"Copy text"', 'Copy(varFile.content); Notify("Copied.", NotificationType.Success)', 120), button("rpFileClose", '"Close"', "Set(varFile, Blank())", 90)], Height="44", LayoutGap="10"),
             ctl("txtFileView", "ModernTextInput", dict(Type="TextInputType.Multiline", Default="varFile.content", DisplayMode="DisplayMode.View", AccessibleLabel='"SAWT file content"', Font="Font.'Courier New'", Size="10", Width="Parent.Width", FillPortions="1", LayoutMinWidth="0", LayoutMinHeight="120", Color="ColorInk"))], FillPortions="1", Visible=on(0) + " && !IsBlank(varFile)"),
-        panel("rpCols", [text("rpColsTitle", '"Columns"', "Parent.Width", 13, 28, weight="Semibold"), picks], Height=f"If({WIDE}, 288, 464)", Visible=on(3)),
-        box("rpPeriod", "Horizontal", [box("rpDateColBox", "Horizontal", [drop("ddDateCol", '"Date used"', "DateColumns", "ThisItem.t", "LookUp(DateColumns, k = varDateCol)", 'Set(varRows, "")')], Width="200", Visible=on(3)),
-            field("dpRepFrom", '"From"', "ModernDatePicker", dict(DefaultDate="Date(Year(Today()), Month(Today()), 1)", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 190), field("dpRepTo", '"To"', "ModernDatePicker", dict(DefaultDate="Today()", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 190),
-            button("rpCount", '"Count rows"', count, 130, DisplayMode=f'If(varBusy || IsEmpty(colPickCols) || {wrong} <> "", DisplayMode.Disabled, DisplayMode.Edit)', Visible=on(3)), export_button("rpExport", f'" & If({on(3)}, "custom", "validity") & "', opts, f'{wrong} = "" && !({on(3)} && IsEmpty(colPickCols))', 150, "primary"),
-            text("rpWrong", f'If({wrong} <> "", {wrong}, {on(3)}, varRows, "")', None, 11, 44, f'If({wrong} <> "", ColorRed, ColorInk)', "Semibold", FillPortions="1")], Height="66", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.End", Visible=on(2, 3)),
+        panel("rpCols", [text("rpColsTitle", '"Columns"', "Parent.Width", 13, 28, weight="Semibold"), picks], Height=f"If({WIDE}, 276, 452)", Visible=on(3)),
+        box("rpPeriod", "Horizontal", [box("rpDateColBox", "Horizontal", [drop("ddDateCol", '"Date used"', "DateColumns", "ThisItem.t", "LookUp(DateColumns, k = varDateCol)", 'Set(varRows, "")')], Width="180", Visible=on(3)),
+            field("dpRepFrom", '"From"', "ModernDatePicker", dict(DefaultDate="Date(Year(Today()), Month(Today()), 1)", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 170), field("dpRepTo", '"To"', "ModernDatePicker", dict(DefaultDate="Today()", Format="DatePickerFormat.Short", OnChange='Set(varRows, "")'), 170),
+            button("rpCount", '"Count rows"', count, 130, DisplayMode=f'If(varBusy || IsEmpty(colPickCols) || {wrong} <> "", DisplayMode.Disabled, DisplayMode.Edit)', Visible=on(3)), export_button("rpExport", f'" & If({on(3)}, "custom", "validity") & "', opts, f'{wrong} = "" && !({on(3)} && IsEmpty(colPickCols))', 150, "primary")], Height="66", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.End", Visible=on(2, 3)),
+        text("rpMsg", f'If({wrong} <> "", {wrong}, {on(3)}, varRows, "")', "Parent.Width", 11, 24, f'If({wrong} <> "", ColorRed, ColorInk)', "Semibold", Visible=f'{on(2, 3)} && ({wrong} <> "" || ({on(3)} && varRows <> ""))'),
         panel("rpSave", [box("rpSaveRow", "Horizontal", [drop("ddSaved", '"Open saved settings"', "SortByColumns('Saved reports', \"ewt_name\", SortOrder.Ascending)", "ThisItem.Name", "Blank()", open_), button("rpDelete", '"Delete"', drop_saved, 90, "danger", DisplayMode="If(IsBlank(varSaved), DisplayMode.Disabled, DisplayMode.Edit)"),
             field("txtRepName", '"Save these settings as"', "ModernTextInput", dict(Placeholder='"Name"', MaxLength="200")), button("rpSaveGo", '"Save"', save, 90, DisplayMode="If(IsBlank(Trim(txtRepName.Text)) || IsEmpty(colPickCols), DisplayMode.Disabled, DisplayMode.Edit)")], Height="66", LayoutGap="10", LayoutAlignItems="LayoutAlignItems.End")], Height="94", Visible=on(3)),
         table("rv2", vp, [("No", "Control number", 116, button("rv2Open", "ThisItem.'Control number'", OPEN_CERT("ThisItem.Certificate"), 112, "link", Align="Align.Left", PaddingLeft="0")), ("On", "Extract date", 104, "Text(ThisItem.'Scan date', \"dd-mmm-yyyy\")"), ("Who", "Customer", 24, "ThisItem.'Payor name'"),
@@ -456,10 +461,10 @@ WHO = [("Tax User", "Upload, correct extracted data, submit, run reports"), ("AR
        ("Approver 3", "Controller: final approval, reject to Tax User"), ("Admin", "Upload, edit user details and notifications, run reports"), ("Super Admin", "View everything, change nothing")]
 def users():
     is_on = "ThisItem.'Email notifications' = 'Email notifications (User profiles)'.Yes"
-    flip = f"IfError(Patch('User profiles', ThisItem, {{'Email notifications': If({is_on}, 'Email notifications (User profiles)'.No, 'Email notifications (User profiles)'.Yes)}}), Notify(FirstError.Message, NotificationType.Error))"
+    flip = f"IfError(Patch('User profiles', ThisItem, {{'Email notifications': If({is_on}, 'Email notifications (User profiles)'.No, 'Email notifications (User profiles)'.Yes)}}), Notify(Plain(FirstError.Message), NotificationType.Error))"
     add = """Set(varUser, LookUp(Users, 'Primary Email' = Trim(txtMail.Text))); Set(varUserId, varUser.User);
 If(IsBlank(varUserId), Notify("No user in this environment has that email.", NotificationType.Error), !IsBlank(LookUp('User profiles', User.User = varUserId)), Notify(varUser.'Full Name' & " is already in the list.", NotificationType.Warning),
-IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full Name', User: varUser, 'Email notifications': 'Email notifications (User profiles)'.Yes}), Notify(FirstError.Message, NotificationType.Error), Notify(varUser.'Full Name' & " will get the daily email.", NotificationType.Success); Reset(txtMail)))"""
+IfError(Patch('User profiles', Defaults('User profiles'), {Name: varUser.'Full Name', User: varUser, 'Email notifications': 'Email notifications (User profiles)'.Yes}), Notify(Plain(FirstError.Message), NotificationType.Error), Notify(varUser.'Full Name' & " will get the daily email.", NotificationType.Success); Reset(txtMail)))"""
     roles = "\"<table style='width:100%;border-collapse:collapse;font-size:14px'>" + "".join(f"<tr><td style='border-top:1px solid #d3dedc;padding:7px 12px 7px 0;white-space:nowrap;width:120px'><b>{a}</b></td><td style='border-top:1px solid #d3dedc;padding:7px 0'>{b}</td></tr>" for a, b in WHO) + "</table>\""
     admin = 'HasRole("Admin")'
     return screen("UsersScreen", "us", "Users", "", [heading("us", "Users", text("usOnly", '"Only Admins can edit"', 200, 10, 44, "ColorMute", Align="Align.Right", Visible=f"!{admin}")),

@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<customapiresponseproperty uniquename="Content"><description default="Content"><label description="Content" languagecode="1033" /></description><displayname default="Content"><label description="Content" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_GenerateSawt.Content</name><type>10</type></customapiresponseproperty>

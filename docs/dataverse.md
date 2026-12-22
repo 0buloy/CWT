@@ -1,0 +1,68 @@
+# Dataverse solution
+
+Everything that changes a certificate goes through a server-side action (a Custom API). The app, flows and agent call these actions, so none of them can skip a rule.
+
+**This solution has not been imported into a tenant yet.** It packs, matches Microsoft's solution schema, and its actions pass tests against a simulated Dataverse. The first import may still show problems.
+
+## Import it into a development environment
+
+1. In [make.powerapps.com](https://make.powerapps.com), pick the development environment, then Solutions > Import solution and choose `EasyWT.zip`.
+2. If the import fails, download the log. It names the component to fix.
+3. Select Publish all customizations.
+4. Turn on auditing for the environment, otherwise the tables' audit setting does nothing.
+5. Load the files in `data/` in this order: companies, branches, payors, ATC codes, date rules, settings. Open the table, then Import > Import data from Excel or CSV.
+   - Files ending in `.sample.csv` show the columns only. Replace their content with your real lists, and keep those files outside this repository.
+6. Give test users **Basic User** plus one EasyWT role. In production, assign roles to Entra group teams.
+7. Create an application user for the flows with Basic User and **EasyWT Service**. People should not hold that role.
+
+Each document's uploader must be a Dataverse user whose primary email matches the address sent by the flow.
+
+## Roles
+
+| Role | Can do |
+|---|---|
+| EasyWT Tax User | Correct and submit certificates, return them to AR/AP, pair support forms, SAWT, recon |
+| EasyWT AR/AP | Send a returned certificate back to the Tax User, recon |
+| EasyWT Approver 1, 2, 3 | Approve or reject at their own level, SAWT |
+| EasyWT Admin | Maintain companies, branches, payors, ATC codes, date rules, settings and user profiles; SAWT |
+| EasyWT Super Admin | View only |
+| EasyWT Service | Used by the flows: register files, save readings, load Oracle lines |
+
+All roles can read every EasyWT table, so a user can see all companies' certificates. No EasyWT role can edit certificates, history, SAWT runs or recon results directly. A Dataverse **System Administrator** still can, as on any table, so limit who holds that role and keep auditing on.
+
+## Actions
+
+| Action | Who | Purpose |
+|---|---|---|
+| `ewt_RegisterDocument` | Service | Record a file, detect a repeated file, issue the control number |
+| `ewt_SaveExtraction` | Service | Store and check the AI reading, then route it |
+| `ewt_SaveSupportForm` | Service | Store a support form |
+| `ewt_PairSupportForm` | Tax User | Link a support form to its 2307 |
+| `ewt_SaveCorrection` | Tax User | Save a correction and optionally submit it |
+| `ewt_Approve` | Approver at that level | Approve one, or several Valid ones |
+| `ewt_Reject` | Approver at that level | Reject with a reason |
+| `ewt_ReturnToArAp` | Tax User | Send from review to AR/AP |
+| `ewt_SendToTaxUser` | AR/AP | Send back to the Tax User |
+| `ewt_GenerateSawt` | Tax User, approvers, Admin | Create the next SAWT version |
+| `ewt_RunRecon` | Tax User, AR/AP, Service | Compare an Oracle batch with support forms |
+
+Each action runs in one transaction: if any part fails, nothing is saved.
+
+In the first import of a month, two files registered at the same moment can compete for the first number. One fails and nothing is saved for it, so the intake flow must retry.
+
+## Tables
+
+| Group | Tables |
+|---|---|
+| Certificates | Certificate, Income line, Validation result, Approval history, Support form, Support line |
+| Intake | Intake file, Number series |
+| Reports and recon | SAWT run, SAWT run line, Recon batch, Oracle line, Recon result, Saved report |
+| Reference | Company, Branch, Payor, ATC code, Date rule, Setting, User profile |
+
+Columns are defined once, in `solution/build.py`. The script stops if the C# code uses a name that is not there.
+
+## Changing the solution
+
+Until the first successful import, edit `solution/build.py` and rebuild. After that, make changes in the tenant and export them, because the tenant copy will hold forms and settings this script does not know about.
+
+`src/plugins/EasyWT.snk` gives the plug-in a fixed identity so updates replace the old version. It grants no access to anything.

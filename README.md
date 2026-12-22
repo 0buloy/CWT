@@ -7,8 +7,8 @@ Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataver
 | Stage | State |
 |---|---|
 | 1. Clickable UI prototype | Approved |
-| 2. Rules library and tests | Built, waiting for approval |
-| 3. Dataverse solution | Not started |
+| 2. Rules library and tests | Approved |
+| 3. Dataverse solution | Built, waiting for a first import and approval |
 | 4. AI Builder model and intake flow | Not started |
 | 5. Canvas app and remaining flows | Not started |
 | 6. Copilot Studio agent | Not started |
@@ -24,8 +24,21 @@ Needs the .NET 10 SDK.
 
 ```bash
 dotnet test tests/EasyWT.Rules.Tests
+dotnet test tests/EasyWT.Plugins.Tests
+```
+
+## Build the solution
+
+Needs the .NET 10 SDK, Python 3 and the Power Platform CLI (`pac`).
+
+```bash
+dotnet build src/plugins -c Release
+python3 solution/build.py
+pac solution pack --zipfile solution/EasyWT.zip --folder solution/src
+python3 solution/build.py verify solution/EasyWT.zip
 ```
 
 ## Documents
 
 - [Decisions, rules and open items](docs/decisions.md)
+- [Dataverse solution: import, tables, roles and actions](docs/dataverse.md)

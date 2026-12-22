@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<customapiresponseproperty uniquename="SawtRunId"><description default="SawtRunId"><label description="SawtRunId" languagecode="1033" /></description><displayname default="SawtRunId"><label description="SawtRunId" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_GenerateSawt.SawtRunId</name><type>10</type></customapiresponseproperty>

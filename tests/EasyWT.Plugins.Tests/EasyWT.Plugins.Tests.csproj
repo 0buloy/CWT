@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <NoWarn>CS8600;CS8602;CS8603;CS8604;CS8620;CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The plug-in targets .NET Framework, so its source is compiled here to run on any machine. -->
+    <Compile Include="../../src/plugins/*.cs" LinkBase="Plugins" />
+    <Compile Include="../../src/rules/*.cs" LinkBase="Rules" />
+    <PackageReference Include="Microsoft.PowerPlatform.Dataverse.Client" Version="1.2.27" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

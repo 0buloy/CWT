@@ -63,11 +63,12 @@ namespace EasyWT.Rules
             foreach (var x in rows)
             {
                 var atc = atcCodes.FirstOrDefault(a => TextRules.Same(a.Code, x.Line.AtcCode)) ?? throw new RuleException($"{x.Cert.ControlNumber} has an ATC code that is not in the lookup table.");
+                if (!Tin.TryParse(x.Cert.PayorTin, out var payorTin)) throw new RuleException($"{x.Cert.ControlNumber} has no usable payor TIN. Correct it before running the SAWT.");
                 var seq = file.Lines.Count + 1;
                 file.Lines.Add(new SawtLine
                 {
                     Sequence = seq, ControlNumber = x.Cert.ControlNumber, TaxBase = x.Line.Total, TaxWithheld = x.Line.TaxWithheld,
-                    Text = string.Join(",", "DSAWT", "D" + form, seq.ToString(CultureInfo.InvariantCulture), Tin.Parse(x.Cert.PayorTin).Base, "0000", x.Name, "", "", "",
+                    Text = string.Join(",", "DSAWT", "D" + form, seq.ToString(CultureInfo.InvariantCulture), payorTin.Base, "0000", x.Name, "", "", "",
                         period, TextRules.Clean(atc.Nature), atc.Code, Amount(atc.RatePercent), Amount(x.Line.Total), Amount(x.Line.TaxWithheld))
                 });
             }

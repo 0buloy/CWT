@@ -2,4 +2,5 @@ bin/
 obj/
 TestResults/
 *.DAT
-*.snk
+solution/*.zip
+__pycache__/

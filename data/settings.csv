@@ -1,0 +1,3 @@
+Name,Value,Description
+TaxTolerance,0.01,Largest allowed difference in pesos between tax withheld and total x ATC rate
+MinimumConfidence,0.80,Readings below this confidence (0 to 1) wait for a Tax User

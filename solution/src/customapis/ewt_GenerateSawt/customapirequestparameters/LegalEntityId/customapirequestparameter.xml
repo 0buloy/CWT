@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="utf-8"?>
+<customapirequestparameter uniquename="LegalEntityId"><description default="LegalEntityId"><label description="LegalEntityId" languagecode="1033" /></description><displayname default="LegalEntityId"><label description="LegalEntityId" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><isoptional>0</isoptional><logicalentityname /><name>ewt_GenerateSawt.LegalEntityId</name><type>10</type></customapirequestparameter>

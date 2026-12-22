@@ -71,6 +71,7 @@ namespace EasyWT.Rules
             ControlNumbers = s?.Select(x => x.ControlNumber).Distinct().ToList() ?? new List<string>()
         };
 
-        private static string Key(string? reference) => new string((reference ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
+        /// <summary>Reference numbers are compared without spaces or case.</summary>
+        public static string Key(string? reference) => new string((reference ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
     }
 }

@@ -1,0 +1,8 @@
+Name,From (MMDD),Until (MMDD),2307 period,Quarter,Year offset
+Jan to Feb,101,229,Any,4,-1
+Mar 1 to Apr 15 current year,301,415,Current year,1,0
+Mar 1 to Apr 15 earlier year,301,415,Earlier year,4,-1
+Apr 16 to May,416,531,Any,1,0
+Jun to Aug,601,831,Any,2,0
+Sep to Nov,901,1130,Any,3,0
+Dec,1201,1231,Any,4,0

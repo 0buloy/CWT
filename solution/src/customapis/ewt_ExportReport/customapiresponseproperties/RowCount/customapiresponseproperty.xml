@@ -1,0 +1,1 @@
+<customapiresponseproperty uniquename="RowCount"><description default="RowCount"><label description="RowCount" languagecode="1033" /></description><displayname default="RowCount"><label description="RowCount" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_ExportReport.RowCount</name><type>7</type></customapiresponseproperty>

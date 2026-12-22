@@ -1,0 +1,1810 @@
+Screens:
+  DashboardScreen:
+    Properties:
+      Fill: |-
+        =ColorGround
+      OnVisible: |-
+        =Set(varBusy, true);
+        IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(Plain(FirstError.Message), NotificationType.Error, 8000));
+        ClearCollect(colMonths, ForAll(Table(varDash.months) As m, {n: Value(m.Value.month), valid: Value(m.Value.valid), prov: Value(m.Value.provisional)}));
+        ClearCollect(colWaiting, ForAll(Table(varDash.waiting) As w, {j: Text(w.Value.stage), n: Value(w.Value.count), oldest: Text(w.Value.oldest)}));
+        Set(varBusy, false)
+    Children:
+      - dsRoot:
+          Control: GroupContainer
+          Variant: AutoLayout
+          Properties:
+            LayoutDirection: |-
+              =LayoutDirection.Horizontal
+            LayoutAlignItems: |-
+              =LayoutAlignItems.Stretch
+            LayoutMinWidth: |-
+              =0
+            LayoutMinHeight: |-
+              =0
+            FillPortions: |-
+              =0
+            DropShadow: |-
+              =DropShadow.None
+            RadiusTopLeft: |-
+              =0
+            RadiusTopRight: |-
+              =0
+            RadiusBottomLeft: |-
+              =0
+            RadiusBottomRight: |-
+              =0
+            Width: |-
+              =Parent.Width
+            Height: |-
+              =Parent.Height
+            Fill: |-
+              =ColorGround
+          Children:
+            - dsSide:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =0
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  Fill: |-
+                    =ColorDeep
+                  Width: |-
+                    =If(App.Width >= 1000, 216, 68)
+                  LayoutGap: |-
+                    =4
+                  PaddingLeft: |-
+                    =12
+                  PaddingRight: |-
+                    =12
+                  PaddingTop: |-
+                    =16
+                  PaddingBottom: |-
+                    =16
+                Children:
+                  - dsBrand:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="EasyWT"
+                        Text: |-
+                          ="EasyWT"
+                        Size: |-
+                          =18
+                        Height: |-
+                          =40
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Bold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - dsTagline:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Withholding tax portal"
+                        Text: |-
+                          ="Withholding tax portal"
+                        Size: |-
+                          =10
+                        Height: |-
+                          =32
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - dsPage0:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =Color.White
+                      Children:
+                        - dsNav0:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Dashboard"
+                              Text: |-
+                                ="Dashboard"
+                              Icon: |-
+                                ="Home"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorDeep
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(DashboardScreen)
+                  - dsPage1:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - dsNav1:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Intake"
+                              Text: |-
+                                ="Intake"
+                              Icon: |-
+                                ="DocumentAdd"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(IntakeScreen)
+                  - dsPage2:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - dsNav2:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Approvals"
+                              Text: |-
+                                ="Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")
+                              Icon: |-
+                                ="CheckmarkCircle"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ApprovalsScreen)
+                  - dsPage3:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - dsNav3:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Recon"
+                              Text: |-
+                                ="Recon"
+                              Icon: |-
+                                ="ArrowSwap"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ReconScreen)
+                  - dsPage4:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - dsNav4:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Reports"
+                              Text: |-
+                                ="Reports"
+                              Icon: |-
+                                ="DocumentText"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ReportsScreen)
+                  - dsPage5:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - dsNav5:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Users"
+                              Text: |-
+                                ="Users"
+                              Icon: |-
+                                ="People"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(UsersScreen)
+                  - dsPage6:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - dsNav6:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Ask AI"
+                              Text: |-
+                                ="Ask AI"
+                              Icon: |-
+                                ="Chat"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(AskScreen)
+                  - dsSpacer:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                  - dsWho:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =User().FullName
+                        Text: |-
+                          =User().FullName
+                        Size: |-
+                          =10
+                        Height: |-
+                          =22
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        Wrap: |-
+                          =false
+                  - dsRoles:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Text: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Size: |-
+                          =9
+                        Height: |-
+                          =54
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        VerticalAlign: |-
+                          =VerticalAlign.Top
+            - dsMain:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =1
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  LayoutOverflowY: |-
+                    =LayoutOverflow.Hide
+                  LayoutGap: |-
+                    =12
+                  PaddingLeft: |-
+                    =24
+                  PaddingRight: |-
+                    =24
+                  PaddingTop: |-
+                    =20
+                  PaddingBottom: |-
+                    =20
+                Children:
+                  - dsTitleRow:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Center
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =44
+                        LayoutGap: |-
+                          =12
+                      Children:
+                        - dsTitle:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Dashboard"
+                              Text: |-
+                                ="Dashboard"
+                              Size: |-
+                                =20
+                              Height: |-
+                                =44
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Bold
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                  - dsFilters:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =66
+                      Children:
+                        - fldddDashYear:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =66
+                              LayoutGap: |-
+                                =2
+                              Width: |-
+                                =160
+                            Children:
+                              - lblddDashYear:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Year scanned"
+                                    Text: |-
+                                      ="Year scanned"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =20
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - ddDashYear:
+                                  Control: ModernDropdown
+                                  Properties:
+                                    Height: |-
+                                      =44
+                                    Size: |-
+                                      =11
+                                    Appearance: |-
+                                      =Appearance.Outline
+                                    Color: |-
+                                      =ColorInk
+                                    AccessibleLabel: |-
+                                      ="Year scanned"
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =44
+                                    FillPortions: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                                    Items: |-
+                                      =Years
+                                    ItemDisplayText: |-
+                                      =ThisItem.Value
+                                    Default: |-
+                                      =First(Years)
+                                    OnChange: |-
+                                      =Set(varYear, Self.Selected.Value);
+                                      Set(varBusy, true);
+                                      IfError(Set(varDash, ParseJSON(Environment.ewt_GetDashboard({Year: Value(Coalesce(varYear, Text(Year(Today()), "0")))}).Json)), Notify(Plain(FirstError.Message), NotificationType.Error, 8000));
+                                      ClearCollect(colMonths, ForAll(Table(varDash.months) As m, {n: Value(m.Value.month), valid: Value(m.Value.valid), prov: Value(m.Value.provisional)}));
+                                      ClearCollect(colWaiting, ForAll(Table(varDash.waiting) As w, {j: Text(w.Value.stage), n: Value(w.Value.count), oldest: Text(w.Value.oldest)}));
+                                      Set(varBusy, false)
+                  - dsKpis:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =8
+                        RadiusTopRight: |-
+                          =8
+                        RadiusBottomLeft: |-
+                          =8
+                        RadiusBottomRight: |-
+                          =8
+                        Height: |-
+                          =104
+                        Fill: |-
+                          =Color.White
+                        BorderColor: |-
+                          =ColorLine
+                        BorderThickness: |-
+                          =1
+                      Children:
+                        - dsBoxLoaded:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              PaddingLeft: |-
+                                =18
+                              PaddingRight: |-
+                                =18
+                              PaddingTop: |-
+                                =12
+                              PaddingBottom: |-
+                                =12
+                            Children:
+                              - dsLblLoaded:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Loaded"
+                                    Text: |-
+                                      ="Loaded"
+                                    Size: |-
+                                      =11
+                                    Height: |-
+                                      =24
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - dsNumLoaded:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      =Text(Coalesce(Value(varDash.loaded), 0), "#,##0")
+                                    Text: |-
+                                      =Text(Coalesce(Value(varDash.loaded), 0), "#,##0")
+                                    Size: |-
+                                      =26
+                                    Height: |-
+                                      =52
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Bold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                        - dsBoxValid:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              PaddingLeft: |-
+                                =18
+                              PaddingRight: |-
+                                =18
+                              PaddingTop: |-
+                                =12
+                              PaddingBottom: |-
+                                =12
+                            Children:
+                              - dsLblValid:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Valid"
+                                    Text: |-
+                                      ="Valid"
+                                    Size: |-
+                                      =11
+                                    Height: |-
+                                      =24
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - dsNumValid:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      =Text(Coalesce(Value(varDash.valid), 0), "#,##0")
+                                    Text: |-
+                                      =Text(Coalesce(Value(varDash.valid), 0), "#,##0")
+                                    Size: |-
+                                      =26
+                                    Height: |-
+                                      =52
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Bold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                        - dsBoxProvisional:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              PaddingLeft: |-
+                                =18
+                              PaddingRight: |-
+                                =18
+                              PaddingTop: |-
+                                =12
+                              PaddingBottom: |-
+                                =12
+                            Children:
+                              - dsLblProvisional:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Provisional"
+                                    Text: |-
+                                      ="Provisional"
+                                    Size: |-
+                                      =11
+                                    Height: |-
+                                      =24
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - dsNumProvisional:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      =Text(Coalesce(Value(varDash.provisional), 0), "#,##0")
+                                    Text: |-
+                                      =Text(Coalesce(Value(varDash.provisional), 0), "#,##0")
+                                    Size: |-
+                                      =26
+                                    Height: |-
+                                      =52
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Bold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                        - dsBoxRejected:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              PaddingLeft: |-
+                                =18
+                              PaddingRight: |-
+                                =18
+                              PaddingTop: |-
+                                =12
+                              PaddingBottom: |-
+                                =12
+                            Children:
+                              - dsLblRejected:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Rejected"
+                                    Text: |-
+                                      ="Rejected"
+                                    Size: |-
+                                      =11
+                                    Height: |-
+                                      =24
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - dsNumRejected:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      =Text(Coalesce(Value(varDash.rejected), 0), "#,##0")
+                                    Text: |-
+                                      =Text(Coalesce(Value(varDash.rejected), 0), "#,##0")
+                                    Size: |-
+                                      =26
+                                    Height: |-
+                                      =52
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Bold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                        - dsBoxCompleted:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              PaddingLeft: |-
+                                =18
+                              PaddingRight: |-
+                                =18
+                              PaddingTop: |-
+                                =12
+                              PaddingBottom: |-
+                                =12
+                            Children:
+                              - dsLblCompleted:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Completed"
+                                    Text: |-
+                                      ="Completed"
+                                    Size: |-
+                                      =11
+                                    Height: |-
+                                      =24
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - dsNumCompleted:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      =Text(Coalesce(Value(varDash.completed), 0), "#,##0")
+                                    Text: |-
+                                      =Text(Coalesce(Value(varDash.completed), 0), "#,##0")
+                                    Size: |-
+                                      =26
+                                    Height: |-
+                                      =52
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Bold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                  - dsBody:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        LayoutGap: |-
+                          =12
+                      Children:
+                        - dsChart:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =2
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =8
+                              RadiusTopRight: |-
+                                =8
+                              RadiusBottomLeft: |-
+                                =8
+                              RadiusBottomRight: |-
+                                =8
+                              LayoutGap: |-
+                                =8
+                              Fill: |-
+                                =Color.White
+                              BorderColor: |-
+                                =ColorLine
+                              BorderThickness: |-
+                                =1
+                              PaddingLeft: |-
+                                =16
+                              PaddingRight: |-
+                                =16
+                              PaddingTop: |-
+                                =14
+                              PaddingBottom: |-
+                                =14
+                              LayoutOverflowY: |-
+                                =LayoutOverflow.Scroll
+                            Children:
+                              - dsChartTitle:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Certificates scanned per month"
+                                    Text: |-
+                                      ="Certificates scanned per month"
+                                    Size: |-
+                                      =13
+                                    Height: |-
+                                      =30
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - htmChart:
+                                  Control: HtmlViewer
+                                  Properties:
+                                    HtmlText: |-
+                                      ="<div style='font-size:14px;margin-bottom:8px'><span style='display:inline-block;width:12px;height:12px;background:#00736d;border-radius:3px'></span> Valid &nbsp; <span style='display:inline-block;width:12px;height:12px;background:#f0a400;border-radius:3px'></span> Provisional &nbsp; </div><table style='width:100%;border-collapse:collapse;table-layout:fixed'><tr>" & Concat(Sort(colMonths, n) As c, "<td style='vertical-align:bottom;padding:0 3px'><table style='width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1px solid #93a7a4'><tr style='height:224px'><td style='vertical-align:bottom;text-align:center;font-size:12px;color:#546562;padding:0 1px'>" & If(c.valid > 0, Text(c.valid), "") & "<div style='background:#00736d;border-radius:3px 3px 0 0;height:" & Round(c.valid / Max(1, Max(colMonths, Max(valid, prov))) * 200, 0) & "px'></div></td><td style='vertical-align:bottom;text-align:center;font-size:12px;color:#546562;padding:0 1px'>" & If(c.prov > 0, Text(c.prov), "") & "<div style='background:#f0a400;border-radius:3px 3px 0 0;height:" & Round(c.prov / Max(1, Max(colMonths, Max(valid, prov))) * 200, 0) & "px'></div></td></tr></table><div style='text-align:center;font-size:13px;color:#546562;padding-top:4px'>" & Text(Date(2024, c.n, 1), "mmm") & "</div></td>") & "</tr></table>"
+                                    AutoHeight: |-
+                                      =true
+                                    Size: |-
+                                      =11
+                                    Color: |-
+                                      =ColorInk
+                                    Font: |-
+                                      =Font.'Segoe UI'
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                        - dsWait:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =8
+                              RadiusTopRight: |-
+                                =8
+                              RadiusBottomLeft: |-
+                                =8
+                              RadiusBottomRight: |-
+                                =8
+                              LayoutGap: |-
+                                =8
+                              Fill: |-
+                                =Color.White
+                              BorderColor: |-
+                                =ColorLine
+                              BorderThickness: |-
+                                =1
+                              PaddingLeft: |-
+                                =16
+                              PaddingRight: |-
+                                =16
+                              PaddingTop: |-
+                                =14
+                              PaddingBottom: |-
+                                =14
+                            Children:
+                              - dsWaitTitle:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Waiting now, from any year"
+                                    Text: |-
+                                      ="Waiting now, from any year"
+                                    Size: |-
+                                      =13
+                                    Height: |-
+                                      =30
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - galWaiting:
+                                  Control: Gallery
+                                  Variant: Vertical
+                                  Properties:
+                                    Items: |-
+                                      =colWaiting
+                                    TemplateSize: |-
+                                      =58
+                                    TemplatePadding: |-
+                                      =0
+                                    FillPortions: |-
+                                      =1
+                                    LayoutMinHeight: |-
+                                      =60
+                                    LayoutMinWidth: |-
+                                      =0
+                                    ShowScrollbar: |-
+                                      =true
+                                    TabIndex: |-
+                                      =0
+                                    AccessibleLabel: |-
+                                      ="Waiting now"
+                                  Children:
+                                    - dsWaitRow:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Horizontal
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Center
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Width: |-
+                                            =Parent.TemplateWidth
+                                          Height: |-
+                                            =Parent.TemplateHeight
+                                          LayoutGap: |-
+                                            =8
+                                          PaddingRight: |-
+                                            =24
+                                        Children:
+                                          - dsWaitText:
+                                              Control: GroupContainer
+                                              Variant: AutoLayout
+                                              Properties:
+                                                LayoutDirection: |-
+                                                  =LayoutDirection.Vertical
+                                                LayoutAlignItems: |-
+                                                  =LayoutAlignItems.Stretch
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =0
+                                                FillPortions: |-
+                                                  =1
+                                                DropShadow: |-
+                                                  =DropShadow.None
+                                                RadiusTopLeft: |-
+                                                  =0
+                                                RadiusTopRight: |-
+                                                  =0
+                                                RadiusBottomLeft: |-
+                                                  =0
+                                                RadiusBottomRight: |-
+                                                  =0
+                                              Children:
+                                                - dsWaitOpen:
+                                                    Control: ModernButton
+                                                    Properties:
+                                                      AccessibleLabel: |-
+                                                        =LookUp(Queues, j = ThisItem.j).t
+                                                      Text: |-
+                                                        =LookUp(Queues, j = ThisItem.j).t
+                                                      OnSelect: |-
+                                                        =Set(gblQueue, LookUp(Queues, j = ThisItem.j).k); Set(gblJump, true); Navigate(ApprovalsScreen)
+                                                      Width: |-
+                                                        =Parent.Width
+                                                      Height: |-
+                                                        =36
+                                                      Size: |-
+                                                        =11
+                                                      FontWeight: |-
+                                                        =FontWeight.Semibold
+                                                      Appearance: |-
+                                                        =ButtonAppearance.Transparent
+                                                      BasePaletteColor: |-
+                                                        =ColorTeal
+                                                      Color: |-
+                                                        =ColorTeal
+                                                      LayoutMinWidth: |-
+                                                        =0
+                                                      LayoutMinHeight: |-
+                                                        =36
+                                                      FillPortions: |-
+                                                        =0
+                                                      Align: |-
+                                                        =Align.Left
+                                                      PaddingLeft: |-
+                                                        =0
+                                                - dsWaitOld:
+                                                    Control: ModernText
+                                                    Properties:
+                                                      AccessibleLabel: |-
+                                                        =If(IsBlank(ThisItem.oldest), "Nothing waiting", "Oldest scanned " & Text(DateValue(ThisItem.oldest, "en-US"), "dd-mmm-yyyy"))
+                                                      Text: |-
+                                                        =If(IsBlank(ThisItem.oldest), "Nothing waiting", "Oldest scanned " & Text(DateValue(ThisItem.oldest, "en-US"), "dd-mmm-yyyy"))
+                                                      Size: |-
+                                                        =10
+                                                      Height: |-
+                                                        =20
+                                                      Color: |-
+                                                        =ColorMute
+                                                      FontWeight: |-
+                                                        =FontWeight.Normal
+                                                      LayoutMinWidth: |-
+                                                        =0
+                                                      LayoutMinHeight: |-
+                                                        =0
+                                                      FillPortions: |-
+                                                        =0
+                                                      PaddingLeft: |-
+                                                        =0
+                                                      PaddingRight: |-
+                                                        =0
+                                                      PaddingTop: |-
+                                                        =0
+                                                      PaddingBottom: |-
+                                                        =0
+                                                      Width: |-
+                                                        =Parent.Width
+                                          - dsWaitNum:
+                                              Control: ModernText
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  =Text(ThisItem.n)
+                                                Text: |-
+                                                  =Text(ThisItem.n)
+                                                Size: |-
+                                                  =18
+                                                Height: |-
+                                                  =44
+                                                Color: |-
+                                                  =ColorInk
+                                                FontWeight: |-
+                                                  =FontWeight.Bold
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =0
+                                                FillPortions: |-
+                                                  =0
+                                                PaddingLeft: |-
+                                                  =0
+                                                PaddingRight: |-
+                                                  =0
+                                                PaddingTop: |-
+                                                  =0
+                                                PaddingBottom: |-
+                                                  =0
+                                                Width: |-
+                                                  =70
+                                                Align: |-
+                                                  =Align.Right

@@ -1,0 +1,26 @@
+kind: WorkflowTool
+workflowId: 0c905ebd-6524-5d1f-a6e5-135e03cc7665
+toolInputs:
+  - name: text
+    displayName: "Search"
+    description: "A control number such as 0126-00001, or part of a customer (payor) name."
+  - name: text_1
+    displayName: "Status"
+    description: "One of: Mine, Extracting, Needs review, Tax Approver, Tax Sr. Manager, Controller, Completed, With AR/AP. Mine means waiting for the person asking."
+  - name: text_2
+    displayName: "Validation"
+    description: "One of: Valid, Provisional, Invalid."
+  - name: text_3
+    displayName: "From"
+    description: "First scan date, yyyy-MM-dd."
+  - name: text_4
+    displayName: "To"
+    description: "Last scan date, yyyy-MM-dd. At most one year after From."
+toolOutputs:
+  - name: answer
+    displayName: answer
+connectionProperties:
+  $kind: ConnectionProperties
+  diagnostics:
+  mode: Invoker
+

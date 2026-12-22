@@ -1,0 +1,6 @@
+bin/
+obj/
+TestResults/
+*.DAT
+solution/*.zip
+__pycache__/

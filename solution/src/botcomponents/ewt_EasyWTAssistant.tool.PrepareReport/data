@@ -1,0 +1,32 @@
+kind: WorkflowTool
+workflowId: b46c47d0-4698-59e2-9c46-c9a9e6a9023b
+toolInputs:
+  - name: text
+    displayName: "Report"
+    description: "One of: recon (Oracle recon of a quarter), support (support form summary of a quarter), validity (valid and provisional certificates of a period), custom (chosen columns for a period)."
+  - name: text_1
+    displayName: "Year"
+    description: "For recon and support: the year, for example 2026."
+  - name: text_2
+    displayName: "Quarter"
+    description: "For recon and support: 1, 2, 3 or 4."
+  - name: text_3
+    displayName: "From"
+    description: "For validity and custom: first date, yyyy-MM-dd."
+  - name: text_4
+    displayName: "To"
+    description: "For validity and custom: last date, yyyy-MM-dd. At most one year after From."
+  - name: text_5
+    displayName: "Date used"
+    description: "For custom: extractDate, periodTo, a1Date, a2Date, a3Date, completedDate or rejectedDate. Empty means extractDate."
+  - name: text_6
+    displayName: "Columns"
+    description: "For custom, separated by commas: controlNumber, payorName, payorTin, nature, atc, rate, taxBase, taxWithheld, validation, status, extractDate, periodTo, a1Date, a2Date, a3Date, completedDate, rejectedDate. Empty means the usual columns."
+toolOutputs:
+  - name: answer
+    displayName: answer
+connectionProperties:
+  $kind: ConnectionProperties
+  diagnostics:
+  mode: Invoker
+

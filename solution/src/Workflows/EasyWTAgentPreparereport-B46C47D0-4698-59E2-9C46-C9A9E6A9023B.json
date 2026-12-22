@@ -1,0 +1,286 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_SharePoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "EasyWT scan site (ewt_ScanSite)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_ScanSite",
+            "description": "Address of the SharePoint site that receives the scans"
+          }
+        },
+        "EasyWT files folder (ewt_FolderFiles)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_FolderFiles",
+            "description": "Folder for SAWT files and Excel exports, for example /EasyWT Files/Exports"
+          }
+        },
+        "EasyWT environment address (ewt_DataverseUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_DataverseUrl",
+            "description": "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Skills",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Report",
+                  "description": "One of: recon (Oracle recon of a quarter), support (support form summary of a quarter), validity (valid and provisional certificates of a period), custom (chosen columns for a period).",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_1": {
+                  "title": "Year",
+                  "description": "For recon and support: the year, for example 2026.",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_2": {
+                  "title": "Quarter",
+                  "description": "For recon and support: 1, 2, 3 or 4.",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_3": {
+                  "title": "From",
+                  "description": "For validity and custom: first date, yyyy-MM-dd.",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_4": {
+                  "title": "To",
+                  "description": "For validity and custom: last date, yyyy-MM-dd. At most one year after From.",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_5": {
+                  "title": "Date used",
+                  "description": "For custom: extractDate, periodTo, a1Date, a2Date, a3Date, completedDate or rejectedDate. Empty means extractDate.",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                },
+                "text_6": {
+                  "title": "Columns",
+                  "description": "For custom, separated by commas: controlNumber, payorName, payorTin, nature, atc, rate, taxBase, taxWithheld, validation, status, extractDate, periodTo, a1Date, a2Date, a3Date, completedDate, rejectedDate. Empty means the usual columns.",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "required": [
+                "text"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Work": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "Options": {
+              "runAfter": {},
+              "type": "Compose",
+              "inputs": {
+                "year": "@int(if(empty(trim(coalesce(triggerBody()?['text_1'], ''))), '0', trim(coalesce(triggerBody()?['text_1'], ''))))",
+                "quarter": "@int(if(empty(trim(coalesce(triggerBody()?['text_2'], ''))), '0', trim(coalesce(triggerBody()?['text_2'], ''))))",
+                "from": "@trim(coalesce(triggerBody()?['text_3'], ''))",
+                "to": "@trim(coalesce(triggerBody()?['text_4'], ''))",
+                "dateColumn": "@if(empty(trim(coalesce(triggerBody()?['text_5'], ''))), 'extractDate', trim(coalesce(triggerBody()?['text_5'], '')))",
+                "columns": "@split(replace(if(empty(trim(coalesce(triggerBody()?['text_6'], ''))), 'controlNumber,payorName,atc,taxBase,taxWithheld,validation,status,extractDate', trim(coalesce(triggerBody()?['text_6'], ''))), ' ', ''), ',')"
+              }
+            },
+            "Build": {
+              "runAfter": {
+                "Options": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "PerformUnboundActionWithOrganization"
+                },
+                "parameters": {
+                  "organization": "@parameters('EasyWT environment address (ewt_DataverseUrl)')",
+                  "actionName": "ewt_ExportReport",
+                  "item/Report": "@toLower(trim(coalesce(triggerBody()?['text'], '')))",
+                  "item/OptionsJson": "@string(outputs('Options'))"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            },
+            "Name": {
+              "runAfter": {
+                "Build": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@concat(convertFromUtc(utcNow(), 'Singapore Standard Time', 'yyyyMMdd-HHmmss'), ' ', body('Build')?['FileName'])"
+            },
+            "Save": {
+              "runAfter": {
+                "Name": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                  "connectionName": "shared_sharepointonline",
+                  "operationId": "CreateFile"
+                },
+                "parameters": {
+                  "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                  "folderPath": "@parameters('EasyWT files folder (ewt_FolderFiles)')",
+                  "name": "@outputs('Name')",
+                  "body": "@base64ToBinary(body('Build')?['Content'])"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "Respond_to_the_agent": {
+          "runAfter": {
+            "Work": [
+              "Succeeded"
+            ]
+          },
+          "type": "Response",
+          "kind": "Skills",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "answer": "@concat('{\"file\":\"', outputs('Name'), '\",\"rows\":', string(body('Build')?['RowCount']), ',\"link\":\"', parameters('EasyWT scan site (ewt_ScanSite)'), replace(encodeUriComponent(concat(parameters('EasyWT files folder (ewt_FolderFiles)'), '/', outputs('Name'))), '%2F', '/'), '\"}')"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "title": "answer",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "additionalProperties": {}
+            }
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
+        },
+        "Respond_with_the_problem": {
+          "runAfter": {
+            "Work": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Response",
+          "kind": "Skills",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "answer": "@concat('Error: ', coalesce(body('Build')?['error']?['message'], body('Save')?['error']?['message'], 'The request could not be completed.'))"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "answer": {
+                  "title": "answer",
+                  "type": "string",
+                  "x-ms-content-hint": "TEXT",
+                  "x-ms-dynamically-added": true
+                }
+              },
+              "additionalProperties": {}
+            }
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

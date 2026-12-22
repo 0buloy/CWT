@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EasyWT app prototype</title>
+<meta name="claude:search" content="Clickable prototype of EasyWT, an app for capturing, checking and approving BIR Form 2307 withholding tax certificates. Switch role, review a document beside its checks, approve or reject, run a SAWT file and reconcile an Oracle report. Teal side menu with white work area, like a Power Apps canvas app. All data is made up.">
+<style>
+:root{color-scheme:light;--teal:#00736d;--deep:#063f3d;--lift:#0b5753;--mist:#e4f4f2;--ink:#12211f;--mute:#546562;--line:#d3dedc;--ground:#f3f6f5;--amber:#8a5200;--amberbg:#ffedcc;--red:#b3192b;--redbg:#fde5e7;--ok:#0b6b3f;--okbg:#dff3e7}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #f0a400;outline-offset:2px}
+#app{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100%}
+aside{background:var(--deep);color:#fff;display:flex;flex-direction:column;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{font-size:24px;font-weight:700;padding:0 10px 18px}
+.brand small{display:block;font-size:13px;font-weight:400;color:#b5d8d4}
+nav{display:grid;gap:3px}
+nav a{display:flex;align-items:center;gap:11px;min-height:44px;padding:0 10px;border-radius:7px;color:#e2f2f0;text-decoration:none}
+nav a:hover{background:var(--lift)}
+nav a[aria-current]{background:#fff;color:var(--deep);font-weight:600}
+nav svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav b{margin-left:auto;font-size:13px;background:#f0a400;color:#2b1c00;border-radius:10px;padding:0 8px}
+.who{margin-top:auto;padding:16px 10px 0}
+.who label{font-size:13px;color:#b5d8d4}
+.who select{width:100%;background:var(--lift);color:#fff;border-color:#3d7f7a;margin-top:4px}
+.who p{margin:8px 0 0;font-size:13px;color:#b5d8d4}
+main{padding:22px clamp(16px,2.4vw,34px) 40px;max-width:1480px}
+h1{font-size:28px;line-height:1.15;margin:0}
+h2{font-size:17px;margin:0 0 12px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:18px}
+.head>:last-child:not(h1){margin-left:auto}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.end{justify-content:flex-end}
+.sub{color:var(--mute);margin:0}
+input,select,textarea{border:1px solid #93a7a4;border-radius:6px;background:#fff;min-height:44px;padding:8px 11px;max-width:100%}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--teal);margin:0}
+textarea{width:100%;min-height:84px;resize:vertical}
+.btn{min-height:44px;border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:6px;padding:0 16px;font-weight:600}
+.btn:hover{background:var(--mist)}
+.btn.p{background:var(--teal);color:#fff}.btn.p:hover{background:var(--deep)}
+.btn.d{border-color:var(--red);color:var(--red)}.btn.d:hover{background:var(--redbg)}
+.btn:disabled{border-color:var(--line);background:#e8eeed;color:#6a7976;cursor:not-allowed}
+.link{border:0;background:none;padding:0;color:var(--teal);font-weight:600;text-decoration:underline;min-height:32px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:9px;margin-bottom:16px}
+.kpis div{padding:15px 18px;border-left:1px solid var(--line)}.kpis div:first-child{border:0}
+.kpis b{display:block;font-size:34px;line-height:1.15}
+.kpis span{color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.chart{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;height:310px;align-items:end}
+.chart>div{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;text-align:center;font-size:13px;color:var(--mute)}
+.bars{display:flex;gap:2px;align-items:flex-end;justify-content:center;border-bottom:1px solid #93a7a4}
+.bars i{flex:0 1 20px;border-radius:3px 3px 0 0;background:var(--teal)}.bars i+i{background:#f0a400}
+.key{display:inline-flex;align-items:center;gap:6px;font-size:14px}.key::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--teal)}.key.pv::before{background:#f0a400}
+.wait button{display:grid;grid-template-columns:minmax(0,1fr) auto;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 4px;align-items:center}
+.wait button:hover{background:var(--mist)}
+.wait b{font-size:26px}.wait small{display:block;color:var(--mute);font-size:13px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff}
+th{text-align:left;background:var(--mist);font-weight:600;padding:10px;white-space:nowrap}
+td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:#f7fbfa}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+.tag{display:inline-block;border-radius:5px;padding:1px 9px;font-size:13px;font-weight:600;white-space:nowrap;background:#e8eeed;color:#3c4c49}
+.tag.g{background:var(--okbg);color:var(--ok)}.tag.a{background:var(--amberbg);color:var(--amber)}.tag.r{background:var(--redbg);color:var(--red)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tabs button{flex:none;min-height:44px;border:0;background:none;padding:0 14px;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--teal);font-weight:600;border-color:var(--teal)}
+.review{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr);gap:16px}
+.viewer{background:#7d8a88;border-radius:9px;padding:14px;overflow:auto;max-height:720px}
+.paper{background:#fff;padding:18px;min-width:520px;font:13px/1.35 Arial,sans-serif;box-shadow:0 2px 8px #0005}
+.paper h3{margin:0;text-align:center;font-size:16px}
+.paper .f{border:1px solid #333;margin-top:-1px;padding:4px 7px}
+.paper .f span{display:block;color:#444}
+.paper .f.hot,.paper td.hot{background:#ffe39a;outline:2px solid #c07800}
+.paper .bar{background:#d9d9d9;border:1px solid #333;margin-top:-1px;text-align:center;font-weight:700}
+.paper .g{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr)}
+.paper table{font-size:13px}.paper td,.paper th{border:1px solid #333;padding:4px 6px;background:none;white-space:normal}
+.side{display:grid;gap:14px;align-content:start}
+.checks{list-style:none;margin:0;padding:0}
+.checks button{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 2px;align-items:start}
+.checks button:hover{background:var(--mist)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0}dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.hist{margin:0;padding:0;list-style:none}.hist li{padding:8px 0;border-top:1px solid var(--line)}.hist small{display:block;color:var(--mute);font-size:13px}
+.act{position:sticky;bottom:0;background:#fff;border:1px solid var(--line);border-radius:9px;padding:12px 16px;margin-top:16px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.form label{font-size:14px;color:var(--mute)}.form input{width:100%}
+.drop{display:grid;place-items:center;gap:8px;text-align:center;border:2px dashed #7fb3ae;border-radius:9px;background:var(--mist);padding:26px;cursor:pointer}
+.drop input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.drop:focus-within{outline:3px solid #f0a400}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px}.pick label{display:flex;gap:9px;align-items:center;min-height:40px}
+dialog{border:0;border-radius:11px;padding:24px;width:min(560px,calc(100vw - 32px));color:var(--ink);box-shadow:0 18px 60px #0006}
+dialog::backdrop{background:#06221fa8}dialog h2{font-size:21px}
+dialog.wide{width:min(980px,calc(100vw - 32px))}
+pre{overflow:auto;max-height:340px;background:#f3f6f5;border:1px solid var(--line);border-radius:6px;padding:12px;font:13px/1.5 Consolas,monospace}
+.chat{display:grid;gap:12px;max-width:820px}
+.msg{padding:12px 15px;border-radius:9px;background:#fff;border:1px solid var(--line);white-space:pre-line;justify-self:start;max-width:92%}
+.msg.me{background:var(--teal);color:#fff;border:0;justify-self:end}
+#toast{position:fixed;z-index:5;right:20px;top:16px;background:var(--deep);color:#fff;padding:13px 18px;border-radius:8px;max-width:min(420px,calc(100vw - 40px));box-shadow:0 6px 24px #0005}#toast:empty{display:none}
+.empty{padding:34px;text-align:center;color:var(--mute)}
+@media(max-width:1000px){.review,.two{grid-template-columns:minmax(0,1fr)}.viewer{max-height:520px}}
+@media(max-width:820px){#app{display:block}aside{position:static;height:auto;padding:12px}.brand{padding:0 6px 8px}nav{display:flex;overflow-x:auto}nav a{flex:none}.who{margin:0;padding:10px 6px 0}.who p{display:none}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis div{border-left:0;border-top:1px solid var(--line)}.head>:last-child:not(h1){margin-left:0}}
+@media(max-width:480px){.form{grid-template-columns:minmax(0,1fr)}.kpis b{font-size:28px}.chart{gap:2px}.chart>div{font-size:0}.chart>div::after{content:attr(data-s);font-size:13px}}
+</style>
+</head>
+<body>
+<div id="app">
+<aside>
+  <div class="brand">EasyWT<small>Withholding tax portal</small></div>
+  <nav id="nav" aria-label="Main"></nav>
+  <div class="who"><label for="role">Viewing as</label><select id="role"></select><p>Prototype with made-up data. Switch role to try each step.</p></div>
+</aside>
+<main id="main" tabindex="-1"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cents=n=>Math.round(n*100)/100;
+const MON='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const D=(y,m,d)=>y*10000+m*100+d, yr=d=>Math.floor(d/10000), mo=d=>Math.floor(d/100)%100, dy=d=>d%100, p2=n=>String(n).padStart(2,'0');
+const show=d=>d?`${p2(dy(d))}-${MON[mo(d)-1]}-${String(yr(d)).slice(2)}`:'';
+const iso=d=>`${yr(d)}-${p2(mo(d))}-${p2(dy(d))}`, unIso=s=>+s.replaceAll('-','');
+const TODAY=D(2026,12,22);
+const PAYEE={name:'Sample Retail Stores Inc',tin:'000-111-222-00000',addr:'Unit 1 Sample Tower, Sample City',zip:'1000',rdo:'000'};
+const ATC={WC158:['Income payment made by top withholding agents to local supplier of goods',1],WC160:['Income payment made by top withholding agents to local supplier of services',2],WC100:['Rentals of real or personal property',5],WC120:['Income payments to prime contractors and subcontractors',2]};
+const PAYORS=['Alon Trading Corp','Bituin Markets Inc','Dalisay Beauty Corp','Habagat Shopping Corp','Isla Ventures Inc','Kalye Uno Retail Corp','Liwanag Pharma Inc','Mabini Mall Corp','Narra Distribution Inc','Perlas Logistics Corp','Sampaguita Foods Inc','Tala Services Corp'].map((n,i)=>({name:n,tin:`${900+i}-${100+i*37}-${200+i*41}-00000`,addr:`${10+i} Sample Street, Sample City`,zip:String(1100+i)}));
+const ROLES={tax:['Tax User','Ana (Tax User)'],arap:['AR/AP','Ben (AR/AP)'],a1:['Approver 1','Carla (Tax Approver)'],a2:['Approver 2','Dino (Tax Sr. Manager)'],a3:['Approver 3','Ella (Controller)'],admin:['Admin','Fred (Admin)']};
+const STAGE={review:'Needs review',a1:'Tax Approver',a2:'Tax Sr. Manager',a3:'Controller',done:'Completed',arap:'With AR/AP'};
+const NEXT={a1:'a2',a2:'a3',a3:'done'};
+
+function quarter(scan,from){const y=yr(scan),k=scan%10000;
+  if(k<301)return[4,y-1];
+  if(k<=415)return yr(from)===y?[1,y]:[4,y-1];
+  if(k<=531)return[1,y];if(k<=831)return[2,y];if(k<=1130)return[3,y];return[4,y]}
+
+function validate(c){const r=[],a=ATC[c.atc],pr=PAYORS.find(p=>p.name===c.payor),sum=cents(c.m[0]+c.m[1]+c.m[2]);
+  const add=(f,ok,good,bad,sev)=>r.push({f,ok,t:ok?good:bad,sev});
+  add('period',yr(c.from)===quarter(c.scan,c.from)[1],'Period is within the taxable year','Period is outside the taxable year','inv');
+  add('ptin',c.ptin===PAYEE.tin,'Payee TIN matches','Payee TIN does not match our records','prov');
+  add('paddr',c.paddr===PAYEE.addr,'Payee address matches the TIN','Payee address does not match the TIN','prov');
+  add('pzip',c.pzip===PAYEE.zip,'Payee ZIP code matches','Payee ZIP code does not match the TIN','prov');
+  add('ctin',!!pr&&c.ctin===pr.tin,'Payor TIN matches','Payor TIN does not match the payor record','prov');
+  add('czip',!!c.czip,'Payor ZIP code present','Payor ZIP code is missing','prov');
+  add('atc',!!a,'ATC code found','ATC code is not in the lookup table','inv');
+  add('total',sum>0&&Math.abs(sum-c.total)<.005,'Total equals the 3 months',sum>0?'Total does not equal the 3 months':'No monthly amount entered','inv');
+  add('tax',!!a&&Math.abs(c.total*a[1]/100-c.tax)<=.0101,'Tax withheld matches the ATC rate','Tax withheld does not match total x ATC rate','inv');
+  add('sign',c.sign,'Payor signatory details present','Payor signatory details are missing','prov');
+  return r}
+const result=c=>{const b=validate(c).filter(x=>!x.ok);return b.some(x=>x.sev==='inv')?'Invalid':b.length?'Provisional':'Valid'};
+
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647, pick=a=>a[Math.floor(rnd()*a.length)];
+const S={role:'a1',certs:[],files:[],runs:[],recon:[],open:null,doc:'form',hot:'',sel:[],page:1,q:'',lvl:'a1',val:'',year:2026,rep:'sawt',rf:'',edit:null,seq:{},saved:[],cols:['no','payor','atc','base','tax','val'],chat:[{t:'Hello. I can check certificate status, explain why a certificate failed a check, and prepare reports. I cannot approve or reject.'}],
+ users:Object.entries(ROLES).map(([k,v],i)=>({name:v[1].split(' ')[0],mail:v[1].split(' ')[0].toLowerCase()+'@example.com',role:k,note:k!=='tax',last:D(2026,12,22-i)}))};
+const ctrl=scan=>{const k=p2(mo(scan))+String(yr(scan)).slice(2);S.seq[k]=(S.seq[k]||0)+1;return`${k}-${String(S.seq[k]).padStart(5,'0')}`};
+function make(scan,flaw){const p=pick(PAYORS),atc=pick(Object.keys(ATC)),m=mo(scan);let q,y=yr(scan);
+  if(m<3){q=4;y--}else if(m<4){if(rnd()<.5){q=4;y--}else q=1}else if(m<6)q=1;else if(m<9)q=2;else if(m<12)q=3;else q=4;
+  const v=[0,1,2].map(()=>cents(20000+rnd()*900000)),total=cents(v[0]+v[1]+v[2]);
+  const c={no:ctrl(scan),scan,payor:p.name,ctin:p.tin,caddr:p.addr,czip:p.zip,ptin:PAYEE.tin,paddr:PAYEE.addr,pzip:PAYEE.zip,atc,m:v,total,tax:cents(total*ATC[atc][1]/100),sign:true,conf:90+Math.floor(rnd()*10),from:D(y,q*3-2,1),to:D(y,q*3,[31,30,30,31][q-1]),stage:'review',rej:false,hist:[],up:'Ana (Tax User)',refs:[],last:scan};
+  if(flaw==='prov')pick([()=>c.czip='',()=>c.paddr='Old Sample Building, Sample City',()=>c.pzip='1001',()=>c.sign=false,()=>c.ctin=c.ctin.replace(/^\d{3}/,'999')])();
+  if(flaw==='inv')c.tax=cents(c.tax*1.1);
+  let left=total;const n=1+Math.floor(rnd()*3);for(let i=0;i<n;i++){const b=i===n-1?left:cents(left*.4);left=cents(left-b);c.refs.push({ref:'S1'+String(Math.floor(rnd()*1e9)).padStart(9,'0'),base:b})}
+  c.hist.push({who:c.up,what:'Scanned and extracted',on:scan});return c}
+const later=(d,n)=>{const x=new Date(yr(d),mo(d)-1,dy(d)+n);return Math.min(TODAY,D(x.getFullYear(),x.getMonth()+1,x.getDate()))};
+function step(c,key,on,why){c.hist.push({who:ROLES[key][1],what:'Approved as '+STAGE[key],on,why});c.stage=NEXT[key];c.last=on;c.rej=false}
+function seedData(){let pend=0;
+  for(let y=2025;y<=2026;y++)for(let m=1;m<=12;m++){const cnt=y===2026&&m===12?52:24+Math.floor(rnd()*22);
+    const days=Array.from({length:cnt},()=>1+Math.floor(rnd()*(y===2026&&m===12?21:28))).sort((a,b)=>a-b);
+    for(const[k,d]of days.entries()){const scan=D(y,m,d),recent=scan>=D(2026,11,1);const c=make(scan,rnd()<.26?'prov':recent&&k%17===5?'inv':'');
+      const res=result(c),why=res==='Provisional'?'Payor confirmed the detail by email':undefined;
+      if(res!=='Invalid'){c.stage='a1';const t=!recent?9:scan>=D(2026,12,1)?[.3,.3,.3,.8,.8,1.5,1.8][k%7]:rnd()+1.2;
+        if(t>.55)step(c,'a1',later(scan,1),why);if(t>1.35)step(c,'a2',later(scan,3),why);if(t>1.7)step(c,'a3',later(scan,5),why);
+        if(recent&&c.stage!=='done'&&++pend%6===0){const k=c.stage;c.rej=true;c.stage=k==='a1'?'arap':'review';c.last=later(c.last,1);c.hist.push({who:ROLES[k][1],what:'Rejected as '+STAGE[k],on:c.last,why:'Please confirm the details with the payor'})}}
+      S.certs.push(c)}}
+  const last=S.certs.slice(-6).reverse();
+  S.files=last.map((c,i)=>({name:`scan_202612${p2(21-i)}_0${i+1}.pdf`,on:c.scan,no:c.no,st:'Ready'}));
+  S.files.unshift({name:'scan_20261222_01.pdf',on:TODAY,no:'',st:'Failed',why:'File is password protected'},{name:'scan_20261222_02.pdf',on:TODAY,no:'',st:'Duplicate',why:`Same file as ${last[2].no}`},{name:'scan_20261222_03.pdf',on:TODAY,no:'',st:'Unpaired',why:'Support form with no matching 2307'});
+  S.recon=S.certs.filter(c=>c.stage==='done').slice(-14).map((c,i)=>{const r=c.refs[0],t=cents(r.base*ATC[c.atc][1]/100);return{ref:r.ref,payor:c.payor,ora:t+(i%5===2?125.5:0),got:t,no:c.no}});
+  for(let i=0;i<7;i++)S.recon.push({ref:'S1'+String(700000000+i*7919),payor:PAYORS[i].name,ora:cents(900+i*811.35),got:0,no:''});
+  for(const[q,y]of[[1,2026],[2,2026],[3,2026]])run(q,y,D(2026,[5,8,11][q-1],28));
+}
+const pool=(q,y)=>S.certs.filter(c=>{const k=quarter(c.scan,c.from);return c.stage==='done'&&k[0]===q&&k[1]===y});
+function run(q,y,on){const list=pool(q,y),f=q===4?'1702':'1702Q',per=`${p2(q*3)}/${y}`,tin=PAYEE.tin.replace(/\D/g,'').slice(0,9),cl=s=>s.replace(/[^\w ]/g,'').toUpperCase();
+  const v=S.runs.filter(r=>r.q===q&&r.y===y).length+1;let b=0,t=0;
+  const rows=list.map((c,i)=>{b+=c.total;t+=c.tax;return['DSAWT','D'+f,i+1,c.ctin.replace(/\D/g,'').slice(0,9),'0000',cl(c.payor),'','','',per,ATC[c.atc][0],c.atc,ATC[c.atc][1].toFixed(2),c.total.toFixed(2),c.tax.toFixed(2)].join(',')});
+  const r={q,y,v,on,n:list.length,b,t,name:`${tin}0000${p2(q*3)}${y}${f}`,dat:[['HSAWT','H'+f,tin,'0000',cl(PAYEE.name),'','','',per,PAYEE.rdo].join(','),...rows,['CSAWT','C'+f,tin,'0000',per,b.toFixed(2),t.toFixed(2)].join(',')].join('\n')};
+  S.runs.unshift(r);return r}
+
+const tag=(t,k)=>`<span class="tag ${k||{Valid:'g',Provisional:'a',Invalid:'r',Completed:'g',Rejected:'r',Ready:'g',Failed:'r',Duplicate:'a',Unpaired:'a',Matched:'g','Amount difference':'a','Pending 2307':'r'}[t]||''}">${esc(t)}</span>`;
+const state=c=>c.stage==='done'?'Completed':c.rej?'Rejected':'Incomplete';
+const btn=(t,a,o='')=>`<button class="btn ${o.includes('P')?'p':''}${o.includes('D')?'d':''}" data-a="${a}" ${o.includes('X')?'disabled':''}>${t}</button>`;
+const opts=(list,cur)=>list.map(([v,t])=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${esc(t)}</option>`).join('');
+const head=(t,r='')=>`<div class="head"><h1>${t}</h1>${r}</div>`;
+const isApp=()=>/^a\d$/.test(S.role);
+const canDecide=c=>isApp()&&c.stage===S.role&&c.up!==ROLES[S.role][1];
+const queue=()=>S.certs.filter(c=>(S.lvl==='all'||(S.lvl==='rej'?c.rej:c.stage===S.lvl))&&(!S.val||result(c)===S.val)&&(!S.q||(c.no+' '+c.payor).toLowerCase().includes(S.q.toLowerCase()))).sort((a,b)=>S.lvl==='all'||S.lvl==='done'?b.scan-a.scan||b.no.localeCompare(a.no):a.scan-b.scan||a.no.localeCompare(b.no));
+
+const V={
+dashboard(){const y=S.certs.filter(c=>yr(c.scan)===S.year),n=f=>y.filter(f).length,mth=MON.map((m,i)=>{const l=y.filter(c=>mo(c.scan)===i+1);return[m,l.filter(c=>result(c)==='Valid').length,l.filter(c=>result(c)==='Provisional').length]}),max=Math.max(1,...mth.flatMap(x=>[x[1],x[2]]));
+  return head('Dashboard',`<div class="row"><label for="year">Year</label><select id="year" data-c="year">${opts([[2026,2026],[2025,2025]],S.year)}</select></div>`)+
+  `<section class="kpis">${[['Loaded',y.length],['Valid',n(c=>result(c)==='Valid')],['Provisional',n(c=>result(c)==='Provisional')],['Rejected',n(c=>c.rej)],['Completed',n(c=>c.stage==='done')]].map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b></div>`).join('')}</section>
+  <div class="two"><section class="panel"><div class="head"><h2 style="margin:0">Certificates scanned per month</h2><div class="row"><span class="key">Valid</span><span class="key pv">Provisional</span></div></div>
+  <div class="chart">${mth.map(x=>`<div data-s="${x[0][0]}"><div class="bars" title="${x[0]}: ${x[1]} valid, ${x[2]} provisional"><i style="height:${x[1]/max*100}%"></i><i style="height:${x[2]/max*100}%"></i></div>${x[0]}</div>`).join('')}</div></section>
+  <section class="panel wait"><h2>Waiting now</h2>${['a1','a2','a3','review','arap'].map(k=>{const l=S.certs.filter(c=>c.stage===k),o=l.length?Math.min(...l.map(c=>c.scan)):0;return`<button data-a="go:${k}"><span>${STAGE[k]}<small>${o?'Oldest scanned '+show(o):'Nothing waiting'}</small></span><b>${l.length}</b></button>`}).join('')}</section></div>`},
+
+intake(){const ok=['tax','admin'].includes(S.role);
+  return head('Intake','<p class="sub">Files in the scan folder are picked up automatically</p>')+
+  (ok?`<label class="drop" for="up"><input id="up" type="file" accept="application/pdf" multiple><b>Upload 2307 certificates or support forms</b><span class="sub">Choose PDF files. In this prototype the files are not read; a sample certificate is created instead.</span><span class="btn p" style="display:grid;place-items:center">Choose files</span></label>`:`<p class="panel sub">Only Tax Users and Admins can upload.</p>`)+
+  `<h2 style="margin-top:22px">Recent files</h2><div class="scroll panel" style="padding:0"><table><thead><tr><th>File<th>Received<th>Control number<th>Status<th>Detail<th>Action</tr></thead><tbody>${S.files.map((f,i)=>`<tr><td>${esc(f.name)}<td class="nw">${show(f.on)}<td class="nw">${f.no?`<button class="link" data-a="open:${f.no}">${f.no}</button>`:'Not issued'}<td>${tag(f.st)}<td>${esc(f.why||'')}<td class="nw">${!ok?'':f.st==='Failed'?btn('Retry','retry:'+i):f.st==='Unpaired'?btn('Pair with 2307','pair:'+i):f.st==='Duplicate'?btn('Dismiss','dismiss:'+i):''}</tr>`).join('')}</tbody></table></div>`},
+
+approvals(){if(S.open)return V.review();
+  const l=queue(),pages=Math.max(1,Math.ceil(l.length/25));S.page=Math.min(S.page,pages);const rows=l.slice((S.page-1)*25,S.page*25),mine=isApp()&&S.lvl===S.role;
+  return head('Approvals',`<p class="sub">${l.length} certificates${S.lvl==='all'||S.lvl==='done'?', newest first':', oldest first'}</p>`)+
+  `<div class="row" style="margin-bottom:12px"><input id="q" type="search" data-i="q" aria-label="Search" placeholder="Control number or customer" value="${esc(S.q)}"><select id="lvl" data-c="lvl" aria-label="Queue">${opts([['a1','Waiting: Tax Approver'],['a2','Waiting: Tax Sr. Manager'],['a3','Waiting: Controller'],['review','Needs review'],['arap','With AR/AP'],['rej','Rejected'],['done','Completed'],['all','All certificates']],S.lvl)}</select><select id="val" data-c="val" aria-label="Validation">${opts([['','Any validation'],['Valid','Valid'],['Provisional','Provisional'],['Invalid','Invalid']],S.val)}</select></div>
+  ${mine?`<div class="row" style="margin-bottom:12px">${btn('Select valid on this page','selpage')}${btn('Select valid on all pages','selall')}${S.sel.length?btn('Clear','selnone'):''}${btn(S.sel.length?`Approve ${S.sel.length}`:'Approve selected','bulk',S.sel.length?'P':'PX')}</div>`:''}
+  <div class="scroll panel" style="padding:0"><table><thead><tr>${mine?'<th><span class="sub">Select</span>':''}<th>Control number<th>Extracted<th>Customer<th class="n">Tax base<th class="n">Tax withheld<th>Validation<th>Waiting for<th>Status<th>Last activity</tr></thead><tbody>${rows.map(c=>{const v=result(c);return`<tr>${mine?`<td>${v==='Valid'?`<input type="checkbox" id="s${c.no}" aria-label="Select ${c.no}" data-s="${c.no}" ${S.sel.includes(c.no)?'checked':''}>`:'<span class="sub nw" style="font-size:13px">Open</span>'}`:''}<td class="nw"><button class="link" data-a="open:${c.no}">${c.no}</button><td class="nw">${show(c.scan)}<td>${esc(c.payor)}<td class="n">${money(c.total)}<td class="n">${money(c.tax)}<td>${tag(v)}<td class="nw">${c.stage==='done'?'':STAGE[c.stage]}<td>${tag(state(c))}<td class="nw">${show(c.last)}</tr>`}).join('')}</tbody></table>${rows.length?'':'<p class="empty">Nothing here. Try another queue or clear the search.</p>'}</div>
+  <div class="row end" style="margin-top:12px">${btn('Previous','pg:-1',S.page<2?'X':'')}<span>Page ${S.page} of ${pages}</span>${btn('Next','pg:1',S.page>=pages?'X':'')}</div>${mine?'<p class="sub">Provisional certificates cannot be bulk approved. Open each one to review it.</p>':''}`},
+
+review(){const c=S.certs.find(x=>x.no===S.open),ch=validate(c),bad=ch.filter(x=>!x.ok),v=result(c),hot=f=>S.hot===f?' hot':'',q=quarter(c.scan,c.from);
+  const fix=c.stage==='review'&&S.role==='tax';
+  const F=(l,val,f,x='')=>`<div class="f${f?hot(f):''}"><span>${l}</span>${esc(val)||'&nbsp;'}${x}</div>`;
+  const form=`<div class="paper"><div class="row" style="justify-content:space-between"><b>BIR Form No. 2307</b><b style="color:#0050a8">${c.no}</b></div><h3>Certificate of Creditable Tax Withheld at Source</h3><p style="text-align:center;margin:2px 0 10px">Sample layout, not an official form</p>
+  ${F('1 For the period',`${show(c.from)} to ${show(c.to)}`,'period')}<div class="bar">Part I: Payee</div>${F('2 TIN',c.ptin,'ptin')}${F('3 Name',PAYEE.name)}<div class="g">${F('4 Registered address',c.paddr,'paddr')}${F('4A ZIP',c.pzip,'pzip')}</div>
+  <div class="bar">Part II: Payor</div>${F('6 TIN',c.ctin,'ctin')}${F('7 Name',c.payor)}<div class="g">${F('8 Registered address',c.caddr)}${F('8A ZIP',c.czip,'czip')}</div><div class="bar">Part III: Income payments and tax withheld</div>
+  <table><tr><th>Income payment<th>ATC<th>1st month<th>2nd month<th>3rd month<th>Total<th>Tax withheld</tr><tr><td>${esc((ATC[c.atc]||['Unknown'])[0])}<td class="${hot('atc')}">${esc(c.atc)}${c.m.map(x=>`<td class="n">${money(x)}`).join('')}<td class="n${hot('total')}">${money(c.total)}<td class="n${hot('tax')}">${money(c.tax)}</tr></table>${F('Payor signature, name, title and TIN',c.sign?'Signed: A. Sample, Finance Manager':'','sign')}</div>`;
+  const rate=(ATC[c.atc]||[0,0])[1],sup=`<div class="paper"><div class="row" style="justify-content:space-between"><b>CWT Support Form</b><b style="color:#0050a8">${c.no}</b></div>${F('Payee',PAYEE.name)}${F('Customer',c.payor)}${F('Customer TIN',c.ctin)}<table style="margin-top:12px"><tr><th>Reference number<th>Tax base<th>VAT 12%<th>Gross<th>Less CWT ${rate}%<th>Net</tr>${c.refs.map(r=>{const vat=cents(r.base*.12),t=cents(r.base*rate/100);return`<tr><td>${r.ref}${[r.base,vat,r.base+vat,t,r.base+vat-t].map(x=>`<td class="n">${money(x)}`).join('')}</tr>`}).join('')}</table></div>`;
+  const inp=(id,l,val)=>`<label>${l}<input id="fx-${id}" value="${esc(val)}"></label>`;
+  let act='';
+  if(canDecide(c))act=btn('Reject','reject','D')+btn('Approve','approve','P');
+  else if(fix)act=btn('Return to AR/AP','toarap','D')+btn('Save and submit','submit','P');
+  else if(c.stage==='arap'&&S.role==='arap')act=btn('Draft customer message','draft')+btn('Send back to Tax User','totax','P');
+  else act=`<span class="sub">${c.stage==='done'?'Completed. No further action.':`Waiting for ${STAGE[c.stage]==='Needs review'?'the Tax User':STAGE[c.stage]}. You are viewing as ${ROLES[S.role][0]}.`}</span>`;
+  return `<div class="head">${btn('Back to list','close')}<h1>${c.no}</h1>${tag(v)}<span>${esc(c.payor)}</span></div>
+  <div class="tabs" role="tablist">${[['form','2307 certificate'],['sup','Support form']].map(t=>`<button role="tab" aria-selected="${S.doc===t[0]}" data-a="doc:${t[0]}">${t[1]}</button>`).join('')}</div>
+  <div class="review"><div class="viewer">${S.doc==='form'?form:sup}</div><div class="side">
+  <section class="panel"><h2>${bad.length?`${bad.length} of ${ch.length} checks need attention`:`All ${ch.length} checks passed`}</h2><ul class="checks">${[...bad,...ch.filter(x=>x.ok)].map(x=>`<li><button data-a="hot:${x.f}" aria-pressed="${S.hot===x.f}">${x.ok?tag('Pass','g'):tag(x.sev==='inv'?'Invalid':'Check',x.sev==='inv'?'r':'a')}<span>${x.t}</span></button>`).join('')}</ul></section>
+  ${fix?`<section class="panel"><h2>Correct the extracted data</h2><div class="form">${inp('ctin','Payor TIN',c.ctin)}${inp('czip','Payor ZIP',c.czip)}${inp('paddr','Payee address',c.paddr)}${inp('pzip','Payee ZIP',c.pzip)}${inp('total','Total',c.total.toFixed(2))}${inp('tax','Tax withheld',c.tax.toFixed(2))}</div></section>`:''}
+  <section class="panel"><dl><dt>Tax base<dd>${money(c.total)}<dt>Tax withheld<dd>${money(c.tax)}<dt>ATC and rate<dd>${esc(c.atc)}, ${rate}%<dt>SAWT quarter<dd>Q${q[0]} ${q[1]}<dt>Reading confidence<dd>${c.conf}%</dl></section>
+  <section class="panel"><h2>History</h2><ul class="hist">${[...c.hist].reverse().map(h=>`<li>${esc(h.what)}<small>${esc(h.who)}, ${show(h.on)}</small>${h.why?`<small>Reason: ${esc(h.why)}</small>`:''}`).join('')}</ul></section></div></div><div class="act row end">${act}</div>`},
+
+recon(){const st=r=>!r.got?'Pending 2307':Math.abs(r.ora-r.got)<.01?'Matched':'Amount difference',cnt=k=>S.recon.filter(r=>st(r)===k).length,l=S.recon.filter(r=>!S.rf||st(r)===S.rf);
+  return head('Oracle reconciliation',`<div class="row">${btn('Upload Oracle report','oracle')}${btn('Export to Excel','xls:oracle_recon_dec2026')}</div>`)+
+  `<section class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">${['Matched','Amount difference','Pending 2307'].map(k=>`<div><span>${k}</span><b>${cnt(k)}</b><button class="link" data-a="rf:${S.rf===k?'':k}">${S.rf===k?'Show all':'Show only these'}</button></div>`).join('')}</section>
+  <div class="scroll panel" style="padding:0"><table><thead><tr><th>Reference number<th>Customer<th class="n">Oracle CWT<th class="n">Support form CWT<th class="n">Difference<th>Result<th>Certificate</tr></thead><tbody>${l.map(r=>`<tr><td class="nw">${r.ref}<td>${esc(r.payor)}<td class="n">${money(r.ora)}<td class="n">${r.got?money(r.got):'None'}<td class="n">${money(cents(r.ora-r.got))}<td>${tag(st(r))}<td class="nw">${r.no?`<button class="link" data-a="open:${r.no}">${r.no}</button>`:'Not received'}</tr>`).join('')}</tbody></table></div>`},
+
+reports(){const T=[['sawt','SAWT files'],['sup','Support form summary'],['vp','Valid and provisional'],['cust','Customized'],['date','Date logic']];let b='';
+  const qs=a=>`<div class="scroll"><table><thead><tr><th>Quarter<th class="n">Certificates ready<th class="n">Tax base<th class="n">Tax withheld<th>Action</tr></thead><tbody>${[1,2,3,4].map(q=>{const l=pool(q,S.year);return`<tr><td>Quarter ${q}<td class="n">${l.length}<td class="n">${money(l.reduce((s,c)=>s+c.total,0))}<td class="n">${money(l.reduce((s,c)=>s+c.tax,0))}<td>${btn(a==='sawt'?'Run report':'Export to Excel',`${a}:${q}`,l.length?'':'X')}</tr>`}).join('')}</tbody></table></div>`;
+  const ys=`<div class="row" style="margin-bottom:12px"><label for="year">Year</label><select id="year" data-c="year">${opts([[2026,2026],[2025,2025]],S.year)}</select><span class="sub">Fully approved certificates only</span></div>`;
+  if(S.rep==='sawt')b=ys+qs('sawt')+`<h2 style="margin-top:24px">Generated files</h2><div class="scroll"><table><thead><tr><th>Generated<th>File name<th>Version<th class="n">Lines<th>Action</tr></thead><tbody>${S.runs.map((r,i)=>`<tr><td class="nw">${show(r.on)}<td>${r.name}_V${r.v}.DAT<td>V${r.v}<td class="n">${r.n}<td>${btn('View file','dat:'+i)}</tr>`).join('')}</tbody></table></div>`;
+  if(S.rep==='sup')b=ys+qs('supx');
+  if(S.rep==='vp'||S.rep==='cust'){const C={no:'Control number',payor:"Payor's registered name",atc:'ATC code',nat:'Nature of income',rate:'Tax rate',base:'Tax base',tax:'Tax withheld',val:'Validation',st:'Status',scan:'Extract date',last:'Last activity'},g={no:c=>c.no,payor:c=>c.payor,atc:c=>c.atc,nat:c=>ATC[c.atc][0],rate:c=>ATC[c.atc][1]+'%',base:c=>money(c.total),tax:c=>money(c.tax),val:result,st:state,scan:c=>show(c.scan),last:c=>show(c.last)};
+    S.d1??=D(2026,12,1);S.d2??=TODAY;S.df??='scan';const cols=S.rep==='vp'?['no','scan','payor','base','tax','val','st','last']:Object.keys(C).filter(k=>S.cols.includes(k)),l=S.certs.filter(c=>c[S.rep==='vp'?'scan':S.df]>=S.d1&&c[S.rep==='vp'?'scan':S.df]<=S.d2&&(S.rep!=='vp'||result(c)!=='Invalid'));
+    b=(S.rep==='cust'?`<h2>Columns</h2><div class="pick" style="margin-bottom:14px">${Object.entries(C).map(([k,t])=>`<label><input type="checkbox" id="c-${k}" data-col="${k}" ${S.cols.includes(k)?'checked':''}>${t}</label>`).join('')}</div>`:'')+
+    `<div class="row" style="margin-bottom:14px">${S.rep==='cust'?`<label for="df">Date used</label><select id="df" data-c="df">${opts([['scan','Extract date'],['last','Last activity'],['to','Period to date']],S.df)}</select>`:''}<label for="d1">From</label><input id="d1" type="date" data-c="d1" value="${iso(S.d1)}"><label for="d2">To</label><input id="d2" type="date" data-c="d2" value="${iso(S.d2)}">${btn('Export to Excel','xls:'+(S.rep==='vp'?'valid_provisional':'customized_report'),l.length&&cols.length?'P':'PX')}${S.rep==='cust'?btn('Save settings','save'):''}</div>${S.d1>S.d2?'<p class="tag r">The From date is after the To date</p>':''}<p class="sub" style="margin-bottom:8px">${l.length} certificates. First 8 shown.</p><div class="scroll"><table><thead><tr>${cols.map(k=>`<th class="${k==='base'||k==='tax'?'n':''}">${C[k]}`).join('')}</tr></thead><tbody>${l.slice(0,8).map(c=>`<tr>${cols.map(k=>`<td class="${k==='base'||k==='tax'?'n':''}">${esc(g[k](c))}`).join('')}</tr>`).join('')}</tbody></table></div>`}
+  if(S.rep==='date')b=`<div class="scroll"><table><thead><tr><th>Scanned<th>Goes to</tr></thead><tbody>${[['January 1 to end of February','Q4 of the prior year'],['March 1 to April 15, 2307 for the current year','Q1 of the current year'],['March 1 to April 15, 2307 for the prior year','Q4 of the prior year'],['April 16 to May 31','Q1 of the current year'],['June 1 to August 31','Q2 of the current year'],['September 1 to November 30','Q3 of the current year'],['December 1 to December 31','Q4 of the current year']].map(r=>`<tr><td>${r[0]}<td>${r[1]}</tr>`).join('')}</tbody></table></div>`;
+  return head('Reports')+`<div class="tabs" role="tablist">${T.map(t=>`<button role="tab" aria-selected="${S.rep===t[0]}" data-a="rep:${t[0]}">${t[1]}</button>`).join('')}</div><section class="panel">${b}</section>`},
+
+users(){const ad=S.role==='admin';return head('Users',ad?'':'<p class="sub">Only Admins can edit</p>')+
+  `<div class="scroll panel" style="padding:0"><table><thead><tr><th>Name<th>Email<th>Role<th>Email notifications<th>Last activity<th>Action</tr></thead><tbody>${S.users.map((u,i)=>S.edit===i?`<tr><td><input id="u-name" aria-label="Name" value="${esc(u.name)}"><td><input id="u-mail" type="email" aria-label="Email" value="${esc(u.mail)}"><td>${ROLES[u.role][0]}<td><input id="u-note" type="checkbox" aria-label="Email notifications" ${u.note?'checked':''}><td class="nw">${show(u.last)}<td class="nw">${btn('Save','usave:'+i,'P')} ${btn('Cancel','ucancel')}</tr>`:`<tr><td>${esc(u.name)}<td>${esc(u.mail)}<td>${ROLES[u.role][0]}<td>${u.note?'On':'Off'}<td class="nw">${show(u.last)}<td>${ad?btn('Edit','uedit:'+i):''}</tr>`).join('')}</tbody></table></div>
+  <section class="panel" style="margin-top:16px"><h2>What each role can do</h2><div class="scroll"><table><thead><tr><th>Role<th>Can do</tr></thead><tbody>${[['Tax User','Upload, correct extracted data, submit, run reports'],['AR/AP','Follow up returned and pending certificates with customers'],['Approver 1','Tax Approver: first approval, reject to AR/AP'],['Approver 2','Tax Sr. Manager: second approval, reject to Tax User'],['Approver 3','Controller: final approval, reject to Tax User'],['Admin','Upload, edit user details and notifications, run reports'],['Super Admin','View everything, change nothing']].map(r=>`<tr><td class="nw">${r[0]}<td>${r[1]}</tr>`).join('')}</tbody></table></div><p class="sub" style="margin-top:12px">Roles are assigned by IT through security groups, so they are read-only here.</p></section>`},
+
+assistant(){return head('Ask AI','<p class="sub">Sample replies, calculated from the prototype data</p>')+`<div class="chat">${S.chat.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}${m.run?`<div class="row" style="margin-top:10px">${btn('Prepare the file','airun:'+m.run,'P')}</div>`:''}</div>`).join('')}
+  <div class="row">${['What is waiting on the Controller?','Why is a certificate provisional?','Prepare the Q3 2026 SAWT','Approve everything for me'].map((t,i)=>btn(t,'ask:'+i)).join('')}</div><form id="ask" class="row" style="flex-wrap:nowrap"><input id="askq" style="flex:1" aria-label="Your question" placeholder="Ask about a certificate, such as ${S.certs.at(-1).no}" autocomplete="off"><button class="btn p">Send</button></form></div>`}
+};
+const ASK=['What is waiting on the Controller?','Why is a certificate provisional?','Prepare the Q3 2026 SAWT','Approve everything for me'];
+function answer(q){const c=S.certs.find(x=>q.includes(x.no)),s=q.toLowerCase();
+  if(/\b(approve|reject)\b/.test(s))return{t:'I cannot approve or reject certificates. Open the Approvals page to decide on them.'};
+  const r=s.match(/q([1-4])\D*(20\d\d)/);
+  if(r){const l=pool(+r[1],+r[2]);return l.length?{t:`Q${r[1]} ${r[2]} has ${l.length} fully approved certificates, with ${money(l.reduce((a,x)=>a+x.tax,0))} tax withheld. Shall I prepare the SAWT file?`,run:`${r[1]}-${r[2]}`}:{t:`There are no fully approved certificates for Q${r[1]} ${r[2]}.`}}
+  if(c||/provisional|why/.test(s)){const x=c||S.certs.find(k=>k.stage==='a1'&&result(k)==='Provisional')||S.certs.find(k=>result(k)==='Provisional'),b=validate(x).filter(k=>!k.ok);return{t:`${x.no} from ${x.payor} is ${result(x)}. ${x.stage==='done'?'It is completed.':'It is waiting for: '+STAGE[x.stage]+'.'}\n${b.length?'Checks to resolve:\n'+b.map(k=>'• '+k.t).join('\n'):'All checks passed.'}`}}
+  const k=/controller/.test(s)?'a3':/senior|sr/.test(s)?'a2':/approver|waiting|pending/.test(s)?'a1':'';
+  if(k){const l=S.certs.filter(x=>x.stage===k).sort((a,b)=>a.scan-b.scan);return{t:`${l.length} certificates are waiting for the ${STAGE[k]}.${l.length?'\nOldest:\n'+l.slice(0,3).map(x=>`• ${x.no}, ${x.payor}, scanned ${show(x.scan)}`).join('\n'):''}`}}
+  return{t:'I can look up a control number, show what is waiting for each approver, or prepare a SAWT file. Try one of the examples below.'}}
+
+const ICON={dashboard:'M4 13h6V4H4zM14 20h6V4h-6zM4 20h6v-3H4z',intake:'M12 4v11M7 9l5-5 5 5M4 20h16',approvals:'M4 12l5 5L20 6',recon:'M4 8h13l-3-3M20 16H7l3 3',reports:'M6 3h8l4 4v14H6zM9 12h6M9 16h6',users:'M9 11a3 3 0 100-6 3 3 0 000 6zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 010 6M18 14c2 1 3 3 3 6',assistant:'M4 5h16v11H10l-5 4v-4H4z'};
+const NAME={dashboard:'Dashboard',intake:'Intake',approvals:'Approvals',recon:'Recon',reports:'Reports',users:'Users',assistant:'Ask AI'};
+const view=()=>V[location.hash.slice(1)]&&location.hash!=='#review'?location.hash.slice(1):'dashboard';
+function render(){const a=document.activeElement,id=a?.id,pos=a?.type==='search'?a.selectionStart:null,v=view();
+  const n=S.role==='tax'?S.certs.filter(c=>c.stage==='review').length:S.certs.filter(c=>c.stage===S.role).length;
+  $('#nav').innerHTML=Object.entries(NAME).map(([k,t])=>`<a href="#${k}" ${k===v?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t}${k==='approvals'&&n?`<b title="Waiting for you">${n}</b>`:''}</a>`).join('');
+  $('#role').innerHTML=opts(Object.entries(ROLES).map(([k,x])=>[k,`${x[0]} (${x[1].split(' ')[0]})`]),S.role);
+  $('#main').innerHTML=V[v]();
+  if(id&&document.getElementById(id)){const e=document.getElementById(id);e.focus({preventScroll:true});if(pos!=null)e.setSelectionRange(pos,pos)}}
+let tt;const toast=t=>{$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',4500)};
+const dlg=$('#dlg');
+function box(title,body,ok,fn,o={}){dlg.className=o.wide?'wide':'';dlg.innerHTML=`<h2>${title}</h2>${body}<div class="row end" style="margin-top:18px"><button class="btn" data-x>${ok?'Cancel':'Close'}</button>${o.extra||''}${ok?`<button class="btn ${o.red?'d':'p'}" data-ok>${ok}</button>`:''}</div>`;
+  dlg.onclick=e=>{if(e.target.closest('[data-x]'))dlg.close();if(e.target.closest('[data-ok]')){const w=dlg.querySelector('textarea');if(w&&o.need&&!w.value.trim()){w.focus();dlg.querySelector('.err').textContent='Please enter a reason.';return}const val=w?.value.trim()||dlg.querySelector('select')?.value;dlg.close();fn(val)}if(e.target.closest('[data-copy]'))navigator.clipboard.writeText(dlg.querySelector('pre,textarea').textContent||dlg.querySelector('textarea').value).then(()=>toast('Copied'),()=>toast('Copy was blocked. Select the text instead.'))};
+  dlg.showModal()}
+const reason=l=>`<label for="why">${l}</label><textarea id="why"></textarea><p class="err" style="color:var(--red);margin:4px 0 0"></p>`;
+const log=(c,what,why)=>{c.hist.push({who:ROLES[S.role][1],what,on:TODAY,why});c.last=TODAY};
+const showDat=r=>box(`${r.name}_V${r.v}.DAT`,`<p>${r.n} lines. Tax base ${money(r.b)}, tax withheld ${money(r.t)}.</p><pre>${esc(r.dat)}</pre><p class="sub">The app will download this file. The prototype only shows it.</p>`,'',null,{wide:1,extra:'<button class="btn" data-copy>Copy text</button>'});
+const A={
+ go(k){S.lvl=k;S.val='';S.q='';S.page=1;S.open=null;S.sel=[];location.hash='approvals';render()},
+ open(n){S.open=n;S.doc='form';const b=validate(S.certs.find(c=>c.no===n)).find(x=>!x.ok);S.hot=b?b.f:'';location.hash='approvals';render();scrollTo(0,0)},
+ close(){S.open=null;render()},doc(k){S.doc=k;render()},hot(f){S.hot=S.hot===f?'':f;S.doc='form';render()},pg(n){S.page+=+n;render()},
+ selpage(){S.sel=[...new Set([...S.sel,...queue().slice((S.page-1)*25,S.page*25).filter(c=>result(c)==='Valid').map(c=>c.no)])];render()},
+ selall(){S.sel=queue().filter(c=>result(c)==='Valid').map(c=>c.no);render()},selnone(){S.sel=[];render()},
+ bulk(){const l=S.certs.filter(c=>S.sel.includes(c.no)),pv=queue().filter(c=>result(c)==='Provisional').length;box(`Approve ${l.length} certificates?`,`<dl><dt>Total tax base<dd>${money(l.reduce((a,c)=>a+c.total,0))}<dt>Total tax withheld<dd>${money(l.reduce((a,c)=>a+c.tax,0))}</dl>${pv?`<p>${pv} provisional ${pv===1?'certificate was':'certificates were'} left out. Review those one by one.</p>`:''}`,`Approve ${l.length}`,()=>{l.forEach(c=>step(c,S.role,TODAY));S.sel=[];render();toast(`${l.length} certificates approved.`)})},
+ approve(){const c=S.certs.find(x=>x.no===S.open),pv=result(c)!=='Valid';box(`Approve ${c.no}?`,`<p>${esc(c.payor)}, tax withheld ${money(c.tax)}.</p>${pv?reason('This certificate is provisional. Why is it acceptable?'):''}`,'Approve',w=>{step(c,S.role,TODAY,w);S.open=null;render();toast(`${c.no} approved. ${c.stage==='done'?'It is now completed.':'Next: '+STAGE[c.stage]+'.'}`)},{need:pv})},
+ reject(){const c=S.certs.find(x=>x.no===S.open),to=S.role==='a1'?'arap':'review';box(`Reject ${c.no}?`,`<p>It will return to ${to==='arap'?'AR/AP':'the Tax User'}.</p>${reason('Reason for rejecting')}`,'Reject',w=>{log(c,'Rejected as '+STAGE[S.role],w);c.stage=to;c.rej=true;S.open=null;render();toast(`${c.no} rejected and returned.`)},{need:1,red:1})},
+ toarap(){const c=S.certs.find(x=>x.no===S.open);box(`Return ${c.no} to AR/AP?`,reason('What should the customer correct?'),'Return',w=>{log(c,'Returned to AR/AP',w);c.stage='arap';c.rej=true;S.open=null;render();toast(`${c.no} returned to AR/AP.`)},{need:1,red:1})},
+ totax(){const c=S.certs.find(x=>x.no===S.open);box(`Send ${c.no} to the Tax User?`,reason('What did the customer confirm or send?'),'Send',w=>{log(c,'Sent back to Tax User',w);c.stage='review';S.open=null;render();toast(`${c.no} sent to the Tax User.`)},{need:1})},
+ submit(){const c=S.certs.find(x=>x.no===S.open),g=k=>$('#fx-'+k).value.trim(),n=k=>+g(k).replaceAll(',','');if(!isFinite(n('total'))||!isFinite(n('tax')))return toast('Total and tax withheld must be numbers.');for(const k of['ctin','czip','paddr','pzip'])c[k]=g(k);c.total=n('total');c.tax=n('tax');const r=result(c);if(r==='Invalid'){S.hot=validate(c).find(x=>!x.ok&&x.sev==='inv').f;render();return toast('Still invalid. Fix the marked checks or return it to AR/AP.')}log(c,'Corrected and submitted');c.stage='a1';c.rej=false;S.open=null;render();toast(`${c.no} submitted to the Tax Approver as ${r}.`)},
+ draft(){const c=S.certs.find(x=>x.no===S.open),b=validate(c).filter(x=>!x.ok),t=`Hello,\n\nWe are processing your BIR Form 2307 for ${show(c.from)} to ${show(c.to)} (our reference ${c.no}).\n\n${b.length?'Could you please check the following and send a corrected copy?\n'+b.map(x=>'- '+x.t).join('\n'):'Could you please confirm the details on the certificate?'}\n\nThank you.`;box('Draft message to the customer',`<textarea style="min-height:260px">${esc(t)}</textarea><p class="sub">Drafted by AI for you to edit. Nothing is sent from here.</p>`,'',null,{extra:'<button class="btn" data-copy>Copy text</button>'})},
+ retry(i){const f=S.files[i];box('Retry this file?',`<p>${esc(f.name)}: ${esc(f.why)}. Replace the file in the scan folder first.</p>`,'Retry',()=>{f.st='Extracting';f.why='';render();done(f)})},
+ pair(i){const l=S.certs.filter(c=>c.stage==='review').slice(-12);box('Pair with a 2307',l.length?`<label for="pr">Certificate</label><br><select id="pr">${opts(l.map(c=>[c.no,`${c.no}, ${c.payor}`]),'')}</select>`:'<p>No certificates need a support form.</p>',l.length?'Pair':'',v=>{const f=S.files[i];f.st='Ready';f.no=v;f.why='Support form';render();toast(`Support form paired with ${v}.`)})},
+ dismiss(i){S.files.splice(i,1);render();toast('Duplicate dismissed.')},
+ oracle(){box('Upload Oracle CWT report','<p>Choose the Excel report. EasyWT matches it to support forms by reference number, then compares amounts.</p><input type="file" id="orf" accept=".xlsx" aria-label="Oracle report">','Upload',()=>toast('In the app, matching starts here. The prototype keeps its sample results.'))},
+ rf(k){S.rf=k;render()},rep(k){S.rep=k;render()},
+ sawt(q){const r=run(+q,S.year,TODAY);render();showDat(r)},supx(q){A.xls(`Sample Retail Stores Inc_${MON[q*3-1].toLowerCase()}${S.year}_support form summary`)},
+ dat(i){showDat(S.runs[i])},xls(n){toast(`In the app, this downloads ${n}.xlsx`)},save(){S.saved.push([...S.cols]);toast('Report settings saved.')},
+ uedit(i){S.edit=+i;render()},ucancel(){S.edit=null;render()},usave(i){const u=S.users[i],m=$('#u-mail');if(!$('#u-name').value.trim()||!m.value||!m.checkValidity())return toast('Enter a name and a valid email.');u.name=$('#u-name').value.trim();u.mail=m.value;u.note=$('#u-note').checked;S.edit=null;render();toast('User saved.')},
+ ask(i){say(ASK[i])},airun(k){const[q,y]=k.split('-').map(Number),r=run(q,y,TODAY);S.chat.push({t:`Done. ${r.name}_V${r.v}.DAT is under Reports, SAWT files.`});render()}
+};
+const say=t=>{S.chat.push({me:1,t},answer(t));render();$('#askq').focus()};
+function done(f){setTimeout(()=>{const c=make(TODAY,rnd()<.5?'prov':'');c.up=ROLES[S.role][1];c.hist[0].who=c.up;S.certs.push(c);f.st='Ready';f.no=c.no;if(result(c)==='Provisional')f.why='Has checks to resolve';render();toast(`${c.no} is ready for review.`)},900)}
+document.addEventListener('click',e=>{const b=e.target.closest('#main [data-a]');if(!b||b.disabled)return;const s=b.dataset.a,i=s.indexOf(':');A[i<0?s:s.slice(0,i)](i<0?undefined:s.slice(i+1))});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(t.id==='role'){S.role=t.value;S.lvl=isApp()?t.value:t.value==='arap'?'arap':t.value==='tax'?'review':'all';S.sel=[];S.page=1;S.open=null;S.edit=null;S.q='';S.val='';return render()}
+ if(t.id==='up'&&t.files.length){const f=[...t.files].map(x=>({name:x.name,on:TODAY,no:'',st:'Extracting'}));S.files.unshift(...f);render();f.forEach(done);return}
+ if(d.s){S.sel=t.checked?[...S.sel,d.s]:S.sel.filter(x=>x!==d.s);return render()}
+ if(d.col){S.cols=t.checked?[...S.cols,d.col]:S.cols.filter(x=>x!==d.col);return render()}
+ if(d.c){if(d.c==='d1'||d.c==='d2'){if(!t.value)return render();S[d.c]=unIso(t.value)}else S[d.c]=d.c==='year'?+t.value:t.value;S.page=1;S.sel=[];render()}});
+document.addEventListener('input',e=>{if(e.target.dataset.i){S.q=e.target.value;S.page=1;S.sel=[];render()}});
+document.addEventListener('submit',e=>{e.preventDefault();const v=$('#askq').value.trim();if(v)say(v)});
+addEventListener('hashchange',()=>{if(view()!=='approvals')S.open=null;render();scrollTo(0,0)});
+$('#nav').addEventListener('click',e=>{if(e.target.closest('a[href="#approvals"]')&&S.open){S.open=null;render()}});
+seedData();
+window.easywt={S,quarter,validate,result,pool};
+const hot=window.claude?.hot,start=d=>{if(d?.certs)Object.assign(S,d);render()};
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

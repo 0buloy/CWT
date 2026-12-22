@@ -1,0 +1,10 @@
+EditorState:
+  ScreensOrder:
+    - DashboardScreen
+    - IntakeScreen
+    - ApprovalsScreen
+    - ReviewScreen
+    - ReconScreen
+    - ReportsScreen
+    - UsersScreen
+    - AskScreen

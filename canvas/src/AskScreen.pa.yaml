@@ -1,0 +1,962 @@
+Screens:
+  AskScreen:
+    Properties:
+      Fill: |-
+        =ColorGround
+      OnVisible: |-
+        =Set(varAskLink, LookUp(Settings, Name = "AssistantUrl").Value)
+    Children:
+      - akRoot:
+          Control: GroupContainer
+          Variant: AutoLayout
+          Properties:
+            LayoutDirection: |-
+              =LayoutDirection.Horizontal
+            LayoutAlignItems: |-
+              =LayoutAlignItems.Stretch
+            LayoutMinWidth: |-
+              =0
+            LayoutMinHeight: |-
+              =0
+            FillPortions: |-
+              =0
+            DropShadow: |-
+              =DropShadow.None
+            RadiusTopLeft: |-
+              =0
+            RadiusTopRight: |-
+              =0
+            RadiusBottomLeft: |-
+              =0
+            RadiusBottomRight: |-
+              =0
+            Width: |-
+              =Parent.Width
+            Height: |-
+              =Parent.Height
+            Fill: |-
+              =ColorGround
+          Children:
+            - akSide:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =0
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  Fill: |-
+                    =ColorDeep
+                  Width: |-
+                    =If(App.Width >= 1000, 216, 68)
+                  LayoutGap: |-
+                    =4
+                  PaddingLeft: |-
+                    =12
+                  PaddingRight: |-
+                    =12
+                  PaddingTop: |-
+                    =16
+                  PaddingBottom: |-
+                    =16
+                Children:
+                  - akBrand:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="EasyWT"
+                        Text: |-
+                          ="EasyWT"
+                        Size: |-
+                          =18
+                        Height: |-
+                          =40
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Bold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - akTagline:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Withholding tax portal"
+                        Text: |-
+                          ="Withholding tax portal"
+                        Size: |-
+                          =10
+                        Height: |-
+                          =32
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - akPage0:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - akNav0:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Dashboard"
+                              Text: |-
+                                ="Dashboard"
+                              Icon: |-
+                                ="Home"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(DashboardScreen)
+                  - akPage1:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - akNav1:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Intake"
+                              Text: |-
+                                ="Intake"
+                              Icon: |-
+                                ="DocumentAdd"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(IntakeScreen)
+                  - akPage2:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - akNav2:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Approvals"
+                              Text: |-
+                                ="Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")
+                              Icon: |-
+                                ="CheckmarkCircle"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ApprovalsScreen)
+                  - akPage3:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - akNav3:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Recon"
+                              Text: |-
+                                ="Recon"
+                              Icon: |-
+                                ="ArrowSwap"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ReconScreen)
+                  - akPage4:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - akNav4:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Reports"
+                              Text: |-
+                                ="Reports"
+                              Icon: |-
+                                ="DocumentText"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ReportsScreen)
+                  - akPage5:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - akNav5:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Users"
+                              Text: |-
+                                ="Users"
+                              Icon: |-
+                                ="People"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(UsersScreen)
+                  - akPage6:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        Fill: |-
+                          =Color.White
+                      Children:
+                        - akNav6:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Ask AI"
+                              Text: |-
+                                ="Ask AI"
+                              Icon: |-
+                                ="Chat"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorDeep
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(AskScreen)
+                  - akSpacer:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                  - akWho:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =User().FullName
+                        Text: |-
+                          =User().FullName
+                        Size: |-
+                          =10
+                        Height: |-
+                          =22
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        Wrap: |-
+                          =false
+                  - akRoles:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Text: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Size: |-
+                          =9
+                        Height: |-
+                          =54
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        VerticalAlign: |-
+                          =VerticalAlign.Top
+            - akMain:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =1
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  LayoutOverflowY: |-
+                    =LayoutOverflow.Hide
+                  LayoutGap: |-
+                    =12
+                  PaddingLeft: |-
+                    =24
+                  PaddingRight: |-
+                    =24
+                  PaddingTop: |-
+                    =20
+                  PaddingBottom: |-
+                    =20
+                Children:
+                  - akTitleRow:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Center
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =44
+                        LayoutGap: |-
+                          =12
+                      Children:
+                        - akTitle:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Ask AI"
+                              Text: |-
+                                ="Ask AI"
+                              Size: |-
+                                =20
+                              Height: |-
+                                =44
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Bold
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                  - akPanel:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =8
+                        RadiusTopRight: |-
+                          =8
+                        RadiusBottomLeft: |-
+                          =8
+                        RadiusBottomRight: |-
+                          =8
+                        LayoutGap: |-
+                          =8
+                        Fill: |-
+                          =Color.White
+                        BorderColor: |-
+                          =ColorLine
+                        BorderThickness: |-
+                          =1
+                        PaddingLeft: |-
+                          =16
+                        PaddingRight: |-
+                          =16
+                        PaddingTop: |-
+                          =14
+                        PaddingBottom: |-
+                          =14
+                        Height: |-
+                          =290
+                      Children:
+                        - akHead:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                =If(StartsWith(varAskLink, "https://teams.microsoft.com/"), "Ask the EasyWT Assistant in Teams", "The assistant is not connected yet")
+                              Text: |-
+                                =If(StartsWith(varAskLink, "https://teams.microsoft.com/"), "Ask the EasyWT Assistant in Teams", "The assistant is not connected yet")
+                              Size: |-
+                                =13
+                              Height: |-
+                                =30
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                        - akBody:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="It tells you what is waiting, explains failed checks and prepares Excel reports. It cannot approve, reject or edit a certificate. Answers can be wrong, so check before you decide."
+                              Text: |-
+                                ="It tells you what is waiting, explains failed checks and prepares Excel reports. It cannot approve, reject or edit a certificate. Answers can be wrong, so check before you decide."
+                              Size: |-
+                                =11
+                              Height: |-
+                                =66
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                        - akTry:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="You can ask:" & Char(10) & "What is waiting for me?" & Char(10) & "Why did 0126-00001 fail?" & Char(10) & "Prepare the valid and provisional report for last month."
+                              Text: |-
+                                ="You can ask:" & Char(10) & "What is waiting for me?" & Char(10) & "Why did 0126-00001 fail?" & Char(10) & "Prepare the valid and provisional report for last month."
+                              Size: |-
+                                =11
+                              Height: |-
+                                =92
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                        - akOpen:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Open in Teams"
+                              Text: |-
+                                ="Open in Teams"
+                              OnSelect: |-
+                                =Launch(varAskLink)
+                              Width: |-
+                                =150
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              Visible: |-
+                                =StartsWith(varAskLink, "https://teams.microsoft.com/")

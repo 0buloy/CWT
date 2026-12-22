@@ -1,0 +1,1 @@
+<customapiresponseproperty uniquename="Pending"><description default="Pending"><label description="Pending" languagecode="1033" /></description><displayname default="Pending"><label description="Pending" languagecode="1033" /></displayname><iscustomizable>0</iscustomizable><logicalentityname /><name>ewt_ImportOracleReport.Pending</name><type>7</type></customapiresponseproperty>

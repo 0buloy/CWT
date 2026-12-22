@@ -90,17 +90,19 @@ ClearCollect(colPicked, {id: GUID(), base: 0, tax: 0}); Clear(colPicked)
 MENU = [("Dashboard", "DashboardScreen", "Home"), ("Intake", "IntakeScreen", "DocumentAdd"), ("Approvals", "ApprovalsScreen", "CheckmarkCircle"), ("Recon", "ReconScreen", "ArrowSwap"),
         ("Reports", "ReportsScreen", "DocumentText"), ("Users", "UsersScreen", "People"), ("Ask AI", "AskScreen", "Chat")]
 def shell(prefix, current, content, overflow="LayoutOverflow.Hide"):
+    # Studio mixes up the order when controls move, so a changed menu needs new control names here.
+    side_ = prefix + ("Bar" if prefix in ("apr", "rv") else "")
     # The current page is a white box behind a see-through button. A white button palette turns gray.
-    items = [box(f"{prefix}Item{i}", "Horizontal", [ctl(f"{prefix}Menu{i}", "ModernButton", dict(Text='"Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")' if t == "Approvals" else f'"{t}"', Icon=f'"{icon}"', AccessibleLabel=f'"{t}"', Layout=f"If({WIDE}, ButtonLayout.IconBefore, ButtonLayout.IconOnly)", Align="Align.Left",
+    items = [box(f"{side_}Page{i}", "Horizontal", [ctl(f"{side_}Nav{i}", "ModernButton", dict(Text='"Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")' if t == "Approvals" else f'"{t}"', Icon=f'"{icon}"', AccessibleLabel=f'"{t}"', Layout=f"If({WIDE}, ButtonLayout.IconBefore, ButtonLayout.IconOnly)", Align="Align.Left",
              Appearance="ButtonAppearance.Transparent", BasePaletteColor="ColorTeal", Color="ColorDeep" if t == current else "Color.White", FontWeight="FontWeight.Semibold" if t == current else "FontWeight.Normal",
              Size="12", Width="Parent.Width", Height="44", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", OnSelect=f"Navigate({screen})"))],
              Width="Parent.Width - 24", Height="44", Fill="Color.White" if t == current else "ColorDeep", **{f"Radius{c}": "7" for c in ("TopLeft", "TopRight", "BottomLeft", "BottomRight")}) for i, (t, screen, icon) in enumerate(MENU)]
-    side = box(prefix + "Side", "Vertical", [
-        text(prefix + "Brand", '"EasyWT"', "Parent.Width - 24", 18, 40, "Color.White", "Bold", Visible=WIDE),
-        text(prefix + "Tagline", '"Withholding tax portal"', "Parent.Width - 24", 10, 32, 'ColorValue("#b5d8d4")', Visible=WIDE), *items,
-        box(prefix + "Spacer", "Vertical", [], FillPortions="1"),
-        text(prefix + "Who", "User().FullName", "Parent.Width - 24", 10, 22, "Color.White", "Semibold", Visible=WIDE, Wrap="false"),
-        text(prefix + "Roles", 'If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))', "Parent.Width - 24", 9, 54, 'ColorValue("#b5d8d4")', Visible=WIDE, VerticalAlign="VerticalAlign.Top")],
+    side = box(side_ + "Side", "Vertical", [
+        text(side_ + "Brand", '"EasyWT"', "Parent.Width - 24", 18, 40, "Color.White", "Bold", Visible=WIDE),
+        text(side_ + "Tagline", '"Withholding tax portal"', "Parent.Width - 24", 10, 32, 'ColorValue("#b5d8d4")', Visible=WIDE), *items,
+        box(side_ + "Spacer", "Vertical", [], FillPortions="1"),
+        text(side_ + "Who", "User().FullName", "Parent.Width - 24", 10, 22, "Color.White", "Semibold", Visible=WIDE, Wrap="false"),
+        text(side_ + "Roles", 'If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))', "Parent.Width - 24", 9, 54, 'ColorValue("#b5d8d4")', Visible=WIDE, VerticalAlign="VerticalAlign.Top")],
         Fill="ColorDeep", Width=f"If({WIDE}, 216, 68)", LayoutGap="4", **pad(12, 16))
     main = box(prefix + "Main", "Vertical", content, FillPortions="1", LayoutOverflowY=overflow, LayoutGap="12", **pad(24, 20))
     return box(prefix + "Root", "Horizontal", [side, main], Width="Parent.Width", Height="Parent.Height", Fill="ColorGround")

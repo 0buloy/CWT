@@ -142,7 +142,7 @@ Screens:
                           =Parent.Width - 24
                         Visible: |-
                           =App.Width >= 1000
-                  - inItem0:
+                  - inPage0:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -173,7 +173,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - inMenu0:
+                        - inNav0:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -208,7 +208,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(DashboardScreen)
-                  - inItem1:
+                  - inPage1:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -239,7 +239,7 @@ Screens:
                         Fill: |-
                           =Color.White
                       Children:
-                        - inMenu1:
+                        - inNav1:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -274,7 +274,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(IntakeScreen)
-                  - inItem2:
+                  - inPage2:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -305,7 +305,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - inMenu2:
+                        - inNav2:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -340,7 +340,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ApprovalsScreen)
-                  - inItem3:
+                  - inPage3:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -371,7 +371,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - inMenu3:
+                        - inNav3:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -406,7 +406,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ReconScreen)
-                  - inItem4:
+                  - inPage4:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -437,7 +437,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - inMenu4:
+                        - inNav4:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -472,7 +472,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ReportsScreen)
-                  - inItem5:
+                  - inPage5:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -503,7 +503,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - inMenu5:
+                        - inNav5:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -538,7 +538,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(UsersScreen)
-                  - inItem6:
+                  - inPage6:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -569,7 +569,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - inMenu6:
+                        - inNav6:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-

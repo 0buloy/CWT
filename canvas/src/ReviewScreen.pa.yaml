@@ -44,7 +44,7 @@ Screens:
             Fill: |-
               =ColorGround
           Children:
-            - rvSide:
+            - rvBarSide:
                 Control: GroupContainer
                 Variant: AutoLayout
                 Properties:
@@ -83,7 +83,7 @@ Screens:
                   PaddingBottom: |-
                     =16
                 Children:
-                  - rvBrand:
+                  - rvBarBrand:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
@@ -116,7 +116,7 @@ Screens:
                           =Parent.Width - 24
                         Visible: |-
                           =App.Width >= 1000
-                  - rvTagline:
+                  - rvBarTagline:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
@@ -149,7 +149,7 @@ Screens:
                           =Parent.Width - 24
                         Visible: |-
                           =App.Width >= 1000
-                  - rvItem0:
+                  - rvBarPage0:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -180,7 +180,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - rvMenu0:
+                        - rvBarNav0:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -215,7 +215,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(DashboardScreen)
-                  - rvItem1:
+                  - rvBarPage1:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -246,7 +246,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - rvMenu1:
+                        - rvBarNav1:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -281,7 +281,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(IntakeScreen)
-                  - rvItem2:
+                  - rvBarPage2:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -312,7 +312,7 @@ Screens:
                         Fill: |-
                           =Color.White
                       Children:
-                        - rvMenu2:
+                        - rvBarNav2:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -347,7 +347,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ApprovalsScreen)
-                  - rvItem3:
+                  - rvBarPage3:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -378,7 +378,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - rvMenu3:
+                        - rvBarNav3:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -413,7 +413,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ReconScreen)
-                  - rvItem4:
+                  - rvBarPage4:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -444,7 +444,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - rvMenu4:
+                        - rvBarNav4:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -479,7 +479,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ReportsScreen)
-                  - rvItem5:
+                  - rvBarPage5:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -510,7 +510,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - rvMenu5:
+                        - rvBarNav5:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -545,7 +545,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(UsersScreen)
-                  - rvItem6:
+                  - rvBarPage6:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -576,7 +576,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - rvMenu6:
+                        - rvBarNav6:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -611,7 +611,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(AskScreen)
-                  - rvSpacer:
+                  - rvBarSpacer:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -635,7 +635,7 @@ Screens:
                           =0
                         RadiusBottomRight: |-
                           =0
-                  - rvWho:
+                  - rvBarWho:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
@@ -670,7 +670,7 @@ Screens:
                           =App.Width >= 1000
                         Wrap: |-
                           =false
-                  - rvRoles:
+                  - rvBarRoles:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-

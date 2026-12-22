@@ -37,7 +37,7 @@ Screens:
             Fill: |-
               =ColorGround
           Children:
-            - aprSide:
+            - aprBarSide:
                 Control: GroupContainer
                 Variant: AutoLayout
                 Properties:
@@ -76,7 +76,7 @@ Screens:
                   PaddingBottom: |-
                     =16
                 Children:
-                  - aprBrand:
+                  - aprBarBrand:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
@@ -109,7 +109,7 @@ Screens:
                           =Parent.Width - 24
                         Visible: |-
                           =App.Width >= 1000
-                  - aprTagline:
+                  - aprBarTagline:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
@@ -142,7 +142,7 @@ Screens:
                           =Parent.Width - 24
                         Visible: |-
                           =App.Width >= 1000
-                  - aprItem0:
+                  - aprBarPage0:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -173,7 +173,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - aprMenu0:
+                        - aprBarNav0:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -208,7 +208,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(DashboardScreen)
-                  - aprItem1:
+                  - aprBarPage1:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -239,7 +239,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - aprMenu1:
+                        - aprBarNav1:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -274,7 +274,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(IntakeScreen)
-                  - aprItem2:
+                  - aprBarPage2:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -305,7 +305,7 @@ Screens:
                         Fill: |-
                           =Color.White
                       Children:
-                        - aprMenu2:
+                        - aprBarNav2:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -340,7 +340,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ApprovalsScreen)
-                  - aprItem3:
+                  - aprBarPage3:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -371,7 +371,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - aprMenu3:
+                        - aprBarNav3:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -406,7 +406,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ReconScreen)
-                  - aprItem4:
+                  - aprBarPage4:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -437,7 +437,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - aprMenu4:
+                        - aprBarNav4:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -472,7 +472,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(ReportsScreen)
-                  - aprItem5:
+                  - aprBarPage5:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -503,7 +503,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - aprMenu5:
+                        - aprBarNav5:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -538,7 +538,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(UsersScreen)
-                  - aprItem6:
+                  - aprBarPage6:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -569,7 +569,7 @@ Screens:
                         Fill: |-
                           =ColorDeep
                       Children:
-                        - aprMenu6:
+                        - aprBarNav6:
                             Control: ModernButton
                             Properties:
                               AccessibleLabel: |-
@@ -604,7 +604,7 @@ Screens:
                                 =0
                               OnSelect: |-
                                 =Navigate(AskScreen)
-                  - aprSpacer:
+                  - aprBarSpacer:
                       Control: GroupContainer
                       Variant: AutoLayout
                       Properties:
@@ -628,7 +628,7 @@ Screens:
                           =0
                         RadiusBottomRight: |-
                           =0
-                  - aprWho:
+                  - aprBarWho:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
@@ -663,7 +663,7 @@ Screens:
                           =App.Width >= 1000
                         Wrap: |-
                           =false
-                  - aprRoles:
+                  - aprBarRoles:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-

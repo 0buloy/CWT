@@ -4,12 +4,12 @@
 Shared parts, such as the side menu, are defined once here and repeated on each screen.
 Once people edit the app in Studio, sync from there and stop using this script.
 """
-import os, pathlib, re
+import pathlib, re
 
 SRC = pathlib.Path(__file__).resolve().parent / "src"
 WIDE = "App.Width >= 1000"
-# The EasyWT Read file flow, under the name it has in the app. Empty until someone adds the flow to the app in Studio.
-READ_FLOW = os.environ.get("READ_FLOW", "")
+# The EasyWT Read file flow, under the name it has in the app. Leave it empty for an app that does not have the flow yet.
+READ_FLOW = "EasyWTReadfile"
 
 # ---------- helpers ----------
 def ctl(name, control, props, children=(), variant=None):

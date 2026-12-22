@@ -4,7 +4,7 @@ Screens:
       Fill: |-
         =ColorGround
       OnVisible: |-
-        =Refresh('Recon batches')
+        =Refresh('Recon batches'); Set(varImport, false)
     Children:
       - rcRoot:
           Control: GroupContainer
@@ -584,7 +584,7 @@ Screens:
                               Text: |-
                                 ="Upload Oracle report"
                               OnSelect: |-
-                                =Notify("This turns on once the SharePoint site and its flows are connected.", NotificationType.Information)
+                                =Set(varImport, true)
                               Width: |-
                                 =190
                               Height: |-
@@ -605,10 +605,8 @@ Screens:
                                 =44
                               FillPortions: |-
                                 =0
-                              DisplayMode: |-
-                                =If(FilesReady && (HasRole("TaxUser") || HasRole("ArAp")), DisplayMode.Edit, DisplayMode.Disabled)
-                              Tooltip: |-
-                                =If(FilesReady, "", "This turns on once the SharePoint site and its flows are connected.")
+                              Visible: |-
+                                =(HasRole("TaxUser") || HasRole("ArAp"))
                         - rcExport:
                             Control: ModernButton
                             Properties:
@@ -646,9 +644,9 @@ Screens:
                       Control: ModernText
                       Properties:
                         AccessibleLabel: |-
-                          ="Upload and export: this turns on once the SharePoint site and its flows are connected."
+                          ="Export: this turns on once the SharePoint site and its flows are connected."
                         Text: |-
-                          ="Upload and export: this turns on once the SharePoint site and its flows are connected."
+                          ="Export: this turns on once the SharePoint site and its flows are connected."
                         Size: |-
                           =10
                         Height: |-
@@ -675,6 +673,406 @@ Screens:
                           =Parent.Width
                         Visible: |-
                           =!FilesReady
+                  - rcImport:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =8
+                        RadiusTopRight: |-
+                          =8
+                        RadiusBottomLeft: |-
+                          =8
+                        RadiusBottomRight: |-
+                          =8
+                        LayoutGap: |-
+                          =8
+                        Fill: |-
+                          =Color.White
+                        BorderColor: |-
+                          =ColorLine
+                        BorderThickness: |-
+                          =1
+                        PaddingLeft: |-
+                          =16
+                        PaddingRight: |-
+                          =16
+                        PaddingTop: |-
+                          =14
+                        PaddingBottom: |-
+                          =14
+                        Height: |-
+                          =230
+                        Visible: |-
+                          =varImport
+                      Children:
+                        - rcImportRow:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Horizontal
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =200
+                              LayoutGap: |-
+                                =16
+                            Children:
+                              - attOracle:
+                                  Control: ModernAttachments
+                                  Properties:
+                                    AcceptedFileTypes: |-
+                                      =[".xlsx"]
+                                    MaxAttachments: |-
+                                      =1
+                                    MaxAttachmentSize: |-
+                                      =20
+                                    AccessibleLabel: |-
+                                      ="Oracle report"
+                                    DropZoneText: |-
+                                      ="Drop the Oracle CWT report here, or click to browse"
+                                    NoAttachmentsText: |-
+                                      ="No file chosen"
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    BasePaletteColor: |-
+                                      =ColorTeal
+                                    Height: |-
+                                      =200
+                                    FillPortions: |-
+                                      =1
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =200
+                              - rcImportSide:
+                                  Control: GroupContainer
+                                  Variant: AutoLayout
+                                  Properties:
+                                    LayoutDirection: |-
+                                      =LayoutDirection.Vertical
+                                    LayoutAlignItems: |-
+                                      =LayoutAlignItems.Stretch
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    RadiusTopLeft: |-
+                                      =0
+                                    RadiusTopRight: |-
+                                      =0
+                                    RadiusBottomLeft: |-
+                                      =0
+                                    RadiusBottomRight: |-
+                                      =0
+                                    Width: |-
+                                      =250
+                                    LayoutGap: |-
+                                      =8
+                                  Children:
+                                    - fldddOraYear:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Vertical
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Stretch
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =1
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Height: |-
+                                            =66
+                                          LayoutGap: |-
+                                            =2
+                                        Children:
+                                          - lblddOraYear:
+                                              Control: ModernText
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  ="Year"
+                                                Text: |-
+                                                  ="Year"
+                                                Size: |-
+                                                  =10
+                                                Height: |-
+                                                  =20
+                                                Color: |-
+                                                  =ColorMute
+                                                FontWeight: |-
+                                                  =FontWeight.Normal
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =0
+                                                FillPortions: |-
+                                                  =0
+                                                PaddingLeft: |-
+                                                  =0
+                                                PaddingRight: |-
+                                                  =0
+                                                PaddingTop: |-
+                                                  =0
+                                                PaddingBottom: |-
+                                                  =0
+                                                Width: |-
+                                                  =Parent.Width
+                                          - ddOraYear:
+                                              Control: ModernDropdown
+                                              Properties:
+                                                Height: |-
+                                                  =44
+                                                Size: |-
+                                                  =11
+                                                Appearance: |-
+                                                  =Appearance.Outline
+                                                Color: |-
+                                                  =ColorInk
+                                                AccessibleLabel: |-
+                                                  ="Year"
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                FillPortions: |-
+                                                  =0
+                                                Width: |-
+                                                  =Parent.Width
+                                                Items: |-
+                                                  =Years
+                                                ItemDisplayText: |-
+                                                  =ThisItem.Value
+                                                Default: |-
+                                                  =First(Years)
+                                                OnChange: |-
+                                                  =false
+                                    - fldddOraQuarter:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Vertical
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Stretch
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =1
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Height: |-
+                                            =66
+                                          LayoutGap: |-
+                                            =2
+                                        Children:
+                                          - lblddOraQuarter:
+                                              Control: ModernText
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  ="Quarter"
+                                                Text: |-
+                                                  ="Quarter"
+                                                Size: |-
+                                                  =10
+                                                Height: |-
+                                                  =20
+                                                Color: |-
+                                                  =ColorMute
+                                                FontWeight: |-
+                                                  =FontWeight.Normal
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =0
+                                                FillPortions: |-
+                                                  =0
+                                                PaddingLeft: |-
+                                                  =0
+                                                PaddingRight: |-
+                                                  =0
+                                                PaddingTop: |-
+                                                  =0
+                                                PaddingBottom: |-
+                                                  =0
+                                                Width: |-
+                                                  =Parent.Width
+                                          - ddOraQuarter:
+                                              Control: ModernDropdown
+                                              Properties:
+                                                Height: |-
+                                                  =44
+                                                Size: |-
+                                                  =11
+                                                Appearance: |-
+                                                  =Appearance.Outline
+                                                Color: |-
+                                                  =ColorInk
+                                                AccessibleLabel: |-
+                                                  ="Quarter"
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                FillPortions: |-
+                                                  =0
+                                                Width: |-
+                                                  =Parent.Width
+                                                Items: |-
+                                                  =["1", "2", "3", "4"]
+                                                ItemDisplayText: |-
+                                                  =ThisItem.Value
+                                                Default: |-
+                                                  ={Value: Text(RoundUp(Month(Today()) / 3, 0))}
+                                                OnChange: |-
+                                                  =false
+                                    - rcImportActs:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Horizontal
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Stretch
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Height: |-
+                                            =44
+                                          LayoutGap: |-
+                                            =10
+                                        Children:
+                                          - rcImportGo:
+                                              Control: ModernButton
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  =If(varBusy, "Working...", "Import")
+                                                Text: |-
+                                                  =If(varBusy, "Working...", "Import")
+                                                OnSelect: |-
+                                                  =Set(varBusy, true);
+                                                  IfError(Set(varOracle, First(attOracle.Attachments)); Set(varOracleText, EasyWTReadfile.Run({name: varOracle.DisplayName, contentBytes: varOracle.Value}).content);
+                                                  Set(varImported, Environment.ewt_ImportOracleReport({FileName: varOracle.DisplayName, Content: varOracleText, Year: Value(ddOraYear.Selected.Value), Quarter: Value(ddOraQuarter.Selected.Value)})), Notify(FirstError.Message, NotificationType.Error, 8000), Refresh('Recon batches'); Refresh('Recon results'); Reset(ddBatch); Set(varImport, false); Reset(attOracle); Notify(varImported.Matched & " matched, " & varImported.AmountDifference & " with an amount difference, " & varImported.Pending & " pending.", NotificationType.Success));
+                                                  Set(varBusy, false)
+                                                Width: |-
+                                                  =130
+                                                Height: |-
+                                                  =44
+                                                Size: |-
+                                                  =11
+                                                FontWeight: |-
+                                                  =FontWeight.Semibold
+                                                Appearance: |-
+                                                  =ButtonAppearance.Primary
+                                                BasePaletteColor: |-
+                                                  =ColorTeal
+                                                Color: |-
+                                                  =Color.White
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                FillPortions: |-
+                                                  =0
+                                                DisplayMode: |-
+                                                  =If(varBusy || CountRows(attOracle.Attachments) <> 1, DisplayMode.Disabled, DisplayMode.Edit)
+                                          - rcImportNo:
+                                              Control: ModernButton
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  ="Cancel"
+                                                Text: |-
+                                                  ="Cancel"
+                                                OnSelect: |-
+                                                  =Set(varImport, false); Reset(attOracle)
+                                                Width: |-
+                                                  =100
+                                                Height: |-
+                                                  =44
+                                                Size: |-
+                                                  =11
+                                                FontWeight: |-
+                                                  =FontWeight.Semibold
+                                                Appearance: |-
+                                                  =ButtonAppearance.Outline
+                                                BasePaletteColor: |-
+                                                  =ColorTeal
+                                                Color: |-
+                                                  =ColorTeal
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                FillPortions: |-
+                                                  =0
                   - rcFilters:
                       Control: GroupContainer
                       Variant: AutoLayout

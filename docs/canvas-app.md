@@ -7,7 +7,7 @@ The app is called **EasyWT** in the BuloyDev environment. `canvas/build.py` writ
 | Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built and approved |
 | Ask AI | Placeholder until the agent is built |
 
-Uploads, downloads and Excel exports need the SharePoint flows. Until then their buttons are off, controlled by the formula `FilesReady` in `App.Formulas`. The buttons get their flow calls when the flows are added.
+Uploading an Oracle report works through the EasyWT Read file flow. Scan uploads, downloads and Excel exports need the SharePoint flows. Until then their buttons are off, controlled by the formula `FilesReady` in `App.Formulas`. The buttons get their flow calls when the flows are added.
 
 ## Rules it follows
 
@@ -46,4 +46,4 @@ Edit `canvas/build.py`, run `python3 canvas/build.py`, then compile the folder i
 4. **Reports, Customized:** pick columns and dates, choose **Count rows**, save the settings, then open them again.
 5. **Reports, Date logic:** compare the rows with `docs/decisions.md`.
 6. **Users, as an Admin:** add yourself by email, then turn the notification off and on.
-7. **Recon:** stays empty until the first Oracle report is uploaded.
+7. **Recon:** upload an Oracle report for its year and quarter. The counts and results appear, and a certificate number opens its review.

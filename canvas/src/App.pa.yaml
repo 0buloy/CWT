@@ -1,0 +1,27 @@
+App:
+  Properties:
+    Theme: |-
+      =PowerAppsTheme
+    StartScreen: |-
+      =ApprovalsScreen
+    Formulas: |-
+      =// Colors
+      ColorTeal = ColorValue("#00736d"); ColorDeep = ColorValue("#063f3d"); ColorLift = ColorValue("#0b5753"); ColorMist = ColorValue("#e4f4f2");
+      ColorInk = ColorValue("#12211f"); ColorMute = ColorValue("#546562"); ColorLine = ColorValue("#d3dedc"); ColorGround = ColorValue("#f3f6f5");
+      ColorAmber = ColorValue("#8a5200"); ColorAmberBack = ColorValue("#ffedcc"); ColorRed = ColorValue("#b3192b"); ColorRedBack = ColorValue("#fde5e7");
+      ColorGreen = ColorValue("#0b6b3f"); ColorGreenBack = ColorValue("#dff3e7"); ColorGray = ColorValue("#3c4c49"); ColorGrayBack = ColorValue("#e8eeed");
+      // Tag colors by meaning: good, warn, bad or none
+      TagColor(kind: Text): Color = Switch(kind, "good", ColorGreen, "warn", ColorAmber, "bad", ColorRed, ColorGray);
+      TagBack(kind: Text): Color = Switch(kind, "good", ColorGreenBack, "warn", ColorAmberBack, "bad", ColorRedBack, ColorGrayBack);
+      Money(amount: Number): Text = If(IsBlank(amount), "", Text(amount, "#,##0.00"));
+      // Roles decide which buttons show. Dataverse checks every action again.
+      HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Value = role));
+      // Lists for the filters on Approvals
+      Queues = Table({k: "a1", t: "Waiting: Tax Approver", s: [@Stage].'Tax Approver', r: "Approver1"}, {k: "a2", t: "Waiting: Tax Sr. Manager", s: [@Stage].'Tax Sr. Manager', r: "Approver2"}, {k: "a3", t: "Waiting: Controller", s: [@Stage].'Controller', r: "Approver3"}, {k: "review", t: "Needs review", s: [@Stage].'Needs review', r: ""}, {k: "arap", t: "With AR/AP", s: [@Stage].'With AR/AP', r: ""}, {k: "rej", t: "Rejected", s: [@Stage].'Needs review', r: ""}, {k: "done", t: "Completed", s: [@Stage].'Completed', r: ""}, {k: "all", t: "All certificates", s: [@Stage].'Completed', r: ""});
+      Validations = Table({k: "any", t: "Any validation", v: [@Validation].Valid}, {k: "v", t: "Valid", v: [@Validation].Valid}, {k: "p", t: "Provisional", v: [@Validation].Provisional}, {k: "i", t: "Invalid", v: [@Validation].Invalid});
+    OnStart: |-
+      =Set(gblAccess, Environment.ewt_GetMyAccess());
+      Set(gblMe, If(IsBlank(gblAccess.UserId), Blank(), GUID(gblAccess.UserId)));
+      Set(gblQueue, If(HasRole("Approver1"), "a1", HasRole("Approver2"), "a2", HasRole("Approver3"), "a3", HasRole("TaxUser"), "review", HasRole("ArAp"), "arap", "all"));
+      Set(varBusy, false);
+      ClearCollect(colPicked, {id: GUID(), base: 0, tax: 0}); Clear(colPicked)

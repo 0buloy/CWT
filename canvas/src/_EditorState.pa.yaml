@@ -1,0 +1,4 @@
+EditorState:
+  ScreensOrder:
+    - ApprovalsScreen
+    - ReviewScreen

@@ -1,0 +1,1695 @@
+Screens:
+  ApprovalsScreen:
+    Properties:
+      Fill: |-
+        =ColorGround
+      OnVisible: |-
+        =Clear(colPicked)
+    Children:
+      - aprRoot:
+          Control: GroupContainer
+          Variant: AutoLayout
+          Properties:
+            LayoutDirection: |-
+              =LayoutDirection.Horizontal
+            LayoutAlignItems: |-
+              =LayoutAlignItems.Stretch
+            LayoutMinWidth: |-
+              =0
+            LayoutMinHeight: |-
+              =0
+            FillPortions: |-
+              =0
+            DropShadow: |-
+              =DropShadow.None
+            RadiusTopLeft: |-
+              =0
+            RadiusTopRight: |-
+              =0
+            RadiusBottomLeft: |-
+              =0
+            RadiusBottomRight: |-
+              =0
+            Width: |-
+              =Parent.Width
+            Height: |-
+              =Parent.Height
+            Fill: |-
+              =ColorGround
+          Children:
+            - aprSide:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =0
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  Fill: |-
+                    =ColorDeep
+                  Width: |-
+                    =If(App.Width >= 1000, 216, 68)
+                  LayoutGap: |-
+                    =4
+                  PaddingLeft: |-
+                    =12
+                  PaddingRight: |-
+                    =12
+                  PaddingTop: |-
+                    =16
+                  PaddingBottom: |-
+                    =16
+                Children:
+                  - aprBrand:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="EasyWT"
+                        Text: |-
+                          ="EasyWT"
+                        Size: |-
+                          =18
+                        Height: |-
+                          =40
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Bold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - aprTagline:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Withholding tax portal"
+                        Text: |-
+                          ="Withholding tax portal"
+                        Size: |-
+                          =10
+                        Height: |-
+                          =32
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                  - aprMenu0:
+                      Control: ModernButton
+                      Properties:
+                        AccessibleLabel: |-
+                          ="Approvals"
+                        Text: |-
+                          ="Approvals"
+                        Icon: |-
+                          ="CheckmarkCircle"
+                        Layout: |-
+                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                        Align: |-
+                          =Align.Left
+                        Appearance: |-
+                          =ButtonAppearance.Primary
+                        BasePaletteColor: |-
+                          =Color.White
+                        Color: |-
+                          =ColorDeep
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        Size: |-
+                          =12
+                        Width: |-
+                          =Parent.Width - 24
+                        Height: |-
+                          =44
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =44
+                        FillPortions: |-
+                          =0
+                        OnSelect: |-
+                          =Navigate(ApprovalsScreen)
+                  - aprSpacer:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                  - aprWho:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =User().FullName
+                        Text: |-
+                          =User().FullName
+                        Size: |-
+                          =10
+                        Height: |-
+                          =22
+                        Color: |-
+                          =Color.White
+                        FontWeight: |-
+                          =FontWeight.Semibold
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        Wrap: |-
+                          =false
+                  - aprRoles:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Text: |-
+                          =If(IsBlank(gblAccess.Roles), "No EasyWT role", Substitute(gblAccess.Roles, ",", ", "))
+                        Size: |-
+                          =9
+                        Height: |-
+                          =54
+                        Color: |-
+                          =ColorValue("#b5d8d4")
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width - 24
+                        Visible: |-
+                          =App.Width >= 1000
+                        VerticalAlign: |-
+                          =VerticalAlign.Top
+            - aprMain:
+                Control: GroupContainer
+                Variant: AutoLayout
+                Properties:
+                  LayoutDirection: |-
+                    =LayoutDirection.Vertical
+                  LayoutAlignItems: |-
+                    =LayoutAlignItems.Stretch
+                  LayoutMinWidth: |-
+                    =0
+                  LayoutMinHeight: |-
+                    =0
+                  FillPortions: |-
+                    =1
+                  DropShadow: |-
+                    =DropShadow.None
+                  RadiusTopLeft: |-
+                    =0
+                  RadiusTopRight: |-
+                    =0
+                  RadiusBottomLeft: |-
+                    =0
+                  RadiusBottomRight: |-
+                    =0
+                  LayoutOverflowY: |-
+                    =LayoutOverflow.Hide
+                  LayoutGap: |-
+                    =12
+                  PaddingLeft: |-
+                    =24
+                  PaddingRight: |-
+                    =24
+                  PaddingTop: |-
+                    =20
+                  PaddingBottom: |-
+                    =20
+                Children:
+                  - aprTitleRow:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =44
+                        LayoutGap: |-
+                          =12
+                      Children:
+                        - aprTitle:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Approvals"
+                              Text: |-
+                                ="Approvals"
+                              Size: |-
+                                =20
+                              Height: |-
+                                =44
+                              Color: |-
+                                =ColorInk
+                              FontWeight: |-
+                                =FontWeight.Bold
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                        - aprRefresh:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Refresh"
+                              Text: |-
+                                ="Refresh"
+                              OnSelect: |-
+                                =Refresh(Certificates); Clear(colPicked)
+                              Width: |-
+                                =110
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                  - aprFilters:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =66
+                        LayoutGap: |-
+                          =12
+                      Children:
+                        - fldtxtSearch:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =66
+                              LayoutGap: |-
+                                =2
+                            Children:
+                              - lbltxtSearch:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Control number or customer"
+                                    Text: |-
+                                      ="Control number or customer"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =20
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - txtSearch:
+                                  Control: ModernTextInput
+                                  Properties:
+                                    Height: |-
+                                      =44
+                                    Size: |-
+                                      =11
+                                    Appearance: |-
+                                      =Appearance.Outline
+                                    Color: |-
+                                      =ColorInk
+                                    AccessibleLabel: |-
+                                      ="Control number or customer"
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =44
+                                    FillPortions: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                                    Type: |-
+                                      =TextInputType.Search
+                                    Placeholder: |-
+                                      ="Search"
+                                    TriggerOutput: |-
+                                      =TriggerOutput.Delayed
+                                    OnChange: |-
+                                      =Clear(colPicked)
+                        - fldddQueue:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =66
+                              LayoutGap: |-
+                                =2
+                            Children:
+                              - lblddQueue:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Queue"
+                                    Text: |-
+                                      ="Queue"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =20
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - ddQueue:
+                                  Control: ModernDropdown
+                                  Properties:
+                                    Height: |-
+                                      =44
+                                    Size: |-
+                                      =11
+                                    Appearance: |-
+                                      =Appearance.Outline
+                                    Color: |-
+                                      =ColorInk
+                                    AccessibleLabel: |-
+                                      ="Queue"
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =44
+                                    FillPortions: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                                    Items: |-
+                                      =Queues
+                                    ItemDisplayText: |-
+                                      =ThisItem.t
+                                    Default: |-
+                                      =LookUp(Queues, k = gblQueue)
+                                    OnChange: |-
+                                      =Clear(colPicked)
+                        - fldddValidation:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Vertical
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Height: |-
+                                =66
+                              LayoutGap: |-
+                                =2
+                            Children:
+                              - lblddValidation:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Validation"
+                                    Text: |-
+                                      ="Validation"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =20
+                                    Color: |-
+                                      =ColorMute
+                                    FontWeight: |-
+                                      =FontWeight.Normal
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                              - ddValidation:
+                                  Control: ModernDropdown
+                                  Properties:
+                                    Height: |-
+                                      =44
+                                    Size: |-
+                                      =11
+                                    Appearance: |-
+                                      =Appearance.Outline
+                                    Color: |-
+                                      =ColorInk
+                                    AccessibleLabel: |-
+                                      ="Validation"
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =44
+                                    FillPortions: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.Width
+                                    Items: |-
+                                      =Validations
+                                    ItemDisplayText: |-
+                                      =ThisItem.t
+                                    Default: |-
+                                      =First(Validations)
+                                    OnChange: |-
+                                      =Clear(colPicked)
+                  - aprBulk:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =0
+                        RadiusTopRight: |-
+                          =0
+                        RadiusBottomLeft: |-
+                          =0
+                        RadiusBottomRight: |-
+                          =0
+                        Height: |-
+                          =44
+                        LayoutGap: |-
+                          =10
+                        Visible: |-
+                          =(!IsBlank(ddQueue.Selected.r) && HasRole(ddQueue.Selected.r))
+                      Children:
+                        - aprPickAll:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Select all valid"
+                              Text: |-
+                                ="Select all valid"
+                              OnSelect: |-
+                                =ClearCollect(colPicked, ForAll(FirstN(SortByColumns(Filter(Certificates, Stage = ddQueue.Selected.s, Validation = [@Validation].Valid, 'Uploaded by'.User <> gblMe, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name'), "ewt_scandate", SortOrder.Ascending, "ewt_name", SortOrder.Ascending), 200), {id: Certificate, base: 'Tax base', tax: 'Tax withheld'}))
+                              Width: |-
+                                =160
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                        - aprClear:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Clear"
+                              Text: |-
+                                ="Clear"
+                              OnSelect: |-
+                                =Clear(colPicked)
+                              Width: |-
+                                =90
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Outline
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorTeal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              DisplayMode: |-
+                                =If(CountRows(colPicked) = 0 || varBusy, DisplayMode.Disabled, DisplayMode.Edit)
+                        - aprApprove:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                =If(CountRows(colPicked) = 0, "Approve selected", "Approve " & CountRows(colPicked))
+                              Text: |-
+                                =If(CountRows(colPicked) = 0, "Approve selected", "Approve " & CountRows(colPicked))
+                              OnSelect: |-
+                                =If(Confirm(CountRows(colPicked) & If(CountRows(colPicked) = 1, " certificate", " certificates") & Char(10) & "Total tax base: " & Money(Sum(colPicked, base)) & Char(10) & "Total tax withheld: " & Money(Sum(colPicked, tax)) & Char(10) & Char(10) & "Provisional certificates are never included. Open those one by one.", {Title: "Approve these certificates?", ConfirmButton: "Approve " & CountRows(colPicked), CancelButton: "Cancel"}),
+                                Set(varBusy, true);
+                                IfError(Set(varResult, Environment.ewt_Approve({CertificateIds: Concat(colPicked, Text(id), ",")})), Notify(FirstError.Message, NotificationType.Error, 8000), Clear(colPicked); Refresh(Certificates); Notify(varResult.ApprovedCount & " approved.", NotificationType.Success));
+                                Set(varBusy, false))
+                              Width: |-
+                                =170
+                              Height: |-
+                                =44
+                              Size: |-
+                                =11
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Appearance: |-
+                                =ButtonAppearance.Primary
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              DisplayMode: |-
+                                =If(CountRows(colPicked) = 0 || varBusy, DisplayMode.Disabled, DisplayMode.Edit)
+                        - aprPicked:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                =If(CountRows(colPicked) = 0, "Select all takes the oldest 200. Yours and provisional ones are left out.", "Tax withheld: " & Money(Sum(colPicked, tax)))
+                              Text: |-
+                                =If(CountRows(colPicked) = 0, "Select all takes the oldest 200. Yours and provisional ones are left out.", "Tax withheld: " & Money(Sum(colPicked, tax)))
+                              Size: |-
+                                =10
+                              Height: |-
+                                =44
+                              Color: |-
+                                =ColorMute
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                  - aprCount:
+                      Control: ModernText
+                      Properties:
+                        AccessibleLabel: |-
+                          =Switch(ddQueue.Selected.k, "all", CountRows(Filter(Certificates, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), "rej", CountRows(Filter(Certificates, Rejected = 'Rejected (Certificates)'.Yes, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), CountRows(Filter(Certificates, Stage = ddQueue.Selected.s, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v))) & " certificates, " & If(ddQueue.Selected.k in ["all", "done"], "newest first", "oldest first")
+                        Text: |-
+                          =Switch(ddQueue.Selected.k, "all", CountRows(Filter(Certificates, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), "rej", CountRows(Filter(Certificates, Rejected = 'Rejected (Certificates)'.Yes, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), CountRows(Filter(Certificates, Stage = ddQueue.Selected.s, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v))) & " certificates, " & If(ddQueue.Selected.k in ["all", "done"], "newest first", "oldest first")
+                        Size: |-
+                          =10
+                        Height: |-
+                          =22
+                        Color: |-
+                          =ColorMute
+                        FontWeight: |-
+                          =FontWeight.Normal
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        PaddingLeft: |-
+                          =0
+                        PaddingRight: |-
+                          =0
+                        PaddingTop: |-
+                          =0
+                        PaddingBottom: |-
+                          =0
+                        Width: |-
+                          =Parent.Width
+                  - aprList:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Vertical
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =1
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =8
+                        RadiusTopRight: |-
+                          =8
+                        RadiusBottomLeft: |-
+                          =8
+                        RadiusBottomRight: |-
+                          =8
+                        Fill: |-
+                          =Color.White
+                        BorderColor: |-
+                          =ColorLine
+                        BorderThickness: |-
+                          =1
+                      Children:
+                        - aprHead:
+                            Control: GroupContainer
+                            Variant: AutoLayout
+                            Properties:
+                              LayoutDirection: |-
+                                =LayoutDirection.Horizontal
+                              LayoutAlignItems: |-
+                                =LayoutAlignItems.Stretch
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              DropShadow: |-
+                                =DropShadow.None
+                              RadiusTopLeft: |-
+                                =0
+                              RadiusTopRight: |-
+                                =0
+                              RadiusBottomLeft: |-
+                                =0
+                              RadiusBottomRight: |-
+                                =0
+                              Fill: |-
+                                =ColorMist
+                              Height: |-
+                                =40
+                              LayoutGap: |-
+                                =12
+                              PaddingLeft: |-
+                                =12
+                              PaddingRight: |-
+                                =12
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                            Children:
+                              - hdPick:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      =If((!IsBlank(ddQueue.Selected.r) && HasRole(ddQueue.Selected.r)), "Pick", "")
+                                    Text: |-
+                                      =If((!IsBlank(ddQueue.Selected.r) && HasRole(ddQueue.Selected.r)), "Pick", "")
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =44
+                              - hdNo:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Control number"
+                                    Text: |-
+                                      ="Control number"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =124
+                              - hdDate:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Extracted"
+                                    Text: |-
+                                      ="Extracted"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =11
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                                    Visible: |-
+                                      =App.Width >= 1000
+                              - hdPayor:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Customer"
+                                    Text: |-
+                                      ="Customer"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =24
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                              - hdBase:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Tax base"
+                                    Text: |-
+                                      ="Tax base"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =13
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                                    Align: |-
+                                      =Align.Right
+                              - hdTax:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Tax withheld"
+                                    Text: |-
+                                      ="Tax withheld"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =13
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                                    Align: |-
+                                      =Align.Right
+                              - hdVal:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Validation"
+                                    Text: |-
+                                      ="Validation"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Width: |-
+                                      =104
+                              - hdStage:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Stage"
+                                    Text: |-
+                                      ="Stage"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =16
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                              - hdLast:
+                                  Control: ModernText
+                                  Properties:
+                                    AccessibleLabel: |-
+                                      ="Last activity"
+                                    Text: |-
+                                      ="Last activity"
+                                    Size: |-
+                                      =10
+                                    Height: |-
+                                      =40
+                                    Color: |-
+                                      =ColorInk
+                                    FontWeight: |-
+                                      =FontWeight.Semibold
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =12
+                                    PaddingLeft: |-
+                                      =0
+                                    PaddingRight: |-
+                                      =0
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                    Wrap: |-
+                                      =false
+                                    Visible: |-
+                                      =App.Width >= 1000
+                        - galCertificates:
+                            Control: Gallery
+                            Variant: Vertical
+                            Properties:
+                              Items: |-
+                                =Switch(ddQueue.Selected.k, "all", SortByColumns(Filter(Certificates, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v), "ewt_scandate", SortOrder.Descending, "ewt_name", SortOrder.Descending), "done", SortByColumns(Filter(Certificates, Stage = ddQueue.Selected.s, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v), "ewt_scandate", SortOrder.Descending, "ewt_name", SortOrder.Descending), "rej", SortByColumns(Filter(Certificates, Rejected = 'Rejected (Certificates)'.Yes, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v), "ewt_scandate", SortOrder.Ascending, "ewt_name", SortOrder.Ascending), SortByColumns(Filter(Certificates, Stage = ddQueue.Selected.s, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v), "ewt_scandate", SortOrder.Ascending, "ewt_name", SortOrder.Ascending))
+                              TemplateSize: |-
+                                =52
+                              TemplatePadding: |-
+                                =0
+                              FillPortions: |-
+                                =1
+                              LayoutMinHeight: |-
+                                =200
+                              LayoutMinWidth: |-
+                                =0
+                              ShowScrollbar: |-
+                                =true
+                              TabIndex: |-
+                                =0
+                              AccessibleLabel: |-
+                                ="Certificates"
+                              DelayItemLoading: |-
+                                =true
+                              Visible: |-
+                                =!(Switch(ddQueue.Selected.k, "all", CountRows(Filter(Certificates, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), "rej", CountRows(Filter(Certificates, Rejected = 'Rejected (Certificates)'.Yes, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), CountRows(Filter(Certificates, Stage = ddQueue.Selected.s, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v))) = 0)
+                            Children:
+                              - rowShell:
+                                  Control: GroupContainer
+                                  Variant: AutoLayout
+                                  Properties:
+                                    LayoutDirection: |-
+                                      =LayoutDirection.Horizontal
+                                    LayoutAlignItems: |-
+                                      =LayoutAlignItems.Center
+                                    LayoutMinWidth: |-
+                                      =0
+                                    LayoutMinHeight: |-
+                                      =0
+                                    FillPortions: |-
+                                      =0
+                                    DropShadow: |-
+                                      =DropShadow.None
+                                    RadiusTopLeft: |-
+                                      =0
+                                    RadiusTopRight: |-
+                                      =0
+                                    RadiusBottomLeft: |-
+                                      =0
+                                    RadiusBottomRight: |-
+                                      =0
+                                    Width: |-
+                                      =Parent.TemplateWidth
+                                    Height: |-
+                                      =Parent.TemplateHeight
+                                    LayoutGap: |-
+                                      =12
+                                    Fill: |-
+                                      =Color.White
+                                    BorderColor: |-
+                                      =ColorLine
+                                    BorderThickness: |-
+                                      =0
+                                    PaddingLeft: |-
+                                      =12
+                                    PaddingRight: |-
+                                      =12
+                                    PaddingTop: |-
+                                      =0
+                                    PaddingBottom: |-
+                                      =0
+                                  Children:
+                                    - rowPickBox:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Horizontal
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Stretch
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Width: |-
+                                            =44
+                                        Children:
+                                          - rowPick:
+                                              Control: ModernCheckbox
+                                              Properties:
+                                                Label: |-
+                                                  =""
+                                                AccessibleLabel: |-
+                                                  ="Select " & ThisItem.'Control number'
+                                                Default: |-
+                                                  =ThisItem.Certificate in colPicked.id
+                                                Visible: |-
+                                                  =(!IsBlank(ddQueue.Selected.r) && HasRole(ddQueue.Selected.r)) && ThisItem.Validation = [@Validation].Valid && ThisItem.'Uploaded by'.User <> gblMe
+                                                Width: |-
+                                                  =44
+                                                Height: |-
+                                                  =44
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =44
+                                                BasePaletteColor: |-
+                                                  =ColorTeal
+                                                FillPortions: |-
+                                                  =0
+                                                OnCheck: |-
+                                                  =If(ThisItem.Certificate in colPicked.id, false, CountRows(colPicked) >= 200, Notify("You can approve at most 200 at a time.", NotificationType.Warning); Reset(Self), Collect(colPicked, {id: ThisItem.Certificate, base: ThisItem.'Tax base', tax: ThisItem.'Tax withheld'}))
+                                                OnUncheck: |-
+                                                  =RemoveIf(colPicked, id = ThisItem.Certificate)
+                                    - rowOpen:
+                                        Control: ModernButton
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            ="Open " & ThisItem.'Control number'
+                                          Text: |-
+                                            =ThisItem.'Control number'
+                                          OnSelect: |-
+                                            =Set(varId, ThisItem.Certificate); Navigate(ReviewScreen)
+                                          Width: |-
+                                            =124
+                                          Height: |-
+                                            =44
+                                          Size: |-
+                                            =11
+                                          FontWeight: |-
+                                            =FontWeight.Semibold
+                                          Appearance: |-
+                                            =ButtonAppearance.Transparent
+                                          BasePaletteColor: |-
+                                            =ColorTeal
+                                          Color: |-
+                                            =ColorTeal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =44
+                                          FillPortions: |-
+                                            =0
+                                          Align: |-
+                                            =Align.Left
+                                          Underline: |-
+                                            =true
+                                    - rowDate:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =Text(ThisItem.'Scan date', "dd-mmm-yyyy")
+                                          Text: |-
+                                            =Text(ThisItem.'Scan date', "dd-mmm-yyyy")
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =11
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                          Visible: |-
+                                            =App.Width >= 1000
+                                    - rowPayor:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =ThisItem.'Payor name'
+                                          Text: |-
+                                            =ThisItem.'Payor name'
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =24
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                    - rowBase:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =Money(ThisItem.'Tax base')
+                                          Text: |-
+                                            =Money(ThisItem.'Tax base')
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =13
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                          Align: |-
+                                            =Align.Right
+                                    - rowTax:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =Money(ThisItem.'Tax withheld')
+                                          Text: |-
+                                            =Money(ThisItem.'Tax withheld')
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =13
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                          Align: |-
+                                            =Align.Right
+                                    - rowValBox:
+                                        Control: GroupContainer
+                                        Variant: AutoLayout
+                                        Properties:
+                                          LayoutDirection: |-
+                                            =LayoutDirection.Horizontal
+                                          LayoutAlignItems: |-
+                                            =LayoutAlignItems.Center
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =0
+                                          DropShadow: |-
+                                            =DropShadow.None
+                                          RadiusTopLeft: |-
+                                            =0
+                                          RadiusTopRight: |-
+                                            =0
+                                          RadiusBottomLeft: |-
+                                            =0
+                                          RadiusBottomRight: |-
+                                            =0
+                                          Width: |-
+                                            =104
+                                        Children:
+                                          - rowVal:
+                                              Control: ModernText
+                                              Properties:
+                                                AccessibleLabel: |-
+                                                  =If(ThisItem.Stage = [@Stage].Extracting, "Reading", Text(ThisItem.Validation))
+                                                Text: |-
+                                                  =If(ThisItem.Stage = [@Stage].Extracting, "Reading", Text(ThisItem.Validation))
+                                                Size: |-
+                                                  =10
+                                                Height: |-
+                                                  =26
+                                                Color: |-
+                                                  =TagColor(If(ThisItem.Stage = [@Stage].Extracting, "none", Switch(ThisItem.Validation, [@Validation].Valid, "good", [@Validation].Provisional, "warn", "bad")))
+                                                FontWeight: |-
+                                                  =FontWeight.Semibold
+                                                LayoutMinWidth: |-
+                                                  =0
+                                                LayoutMinHeight: |-
+                                                  =0
+                                                FillPortions: |-
+                                                  =0
+                                                PaddingLeft: |-
+                                                  =0
+                                                PaddingRight: |-
+                                                  =0
+                                                PaddingTop: |-
+                                                  =0
+                                                PaddingBottom: |-
+                                                  =0
+                                                Width: |-
+                                                  =100
+                                                Fill: |-
+                                                  =TagBack(If(ThisItem.Stage = [@Stage].Extracting, "none", Switch(ThisItem.Validation, [@Validation].Valid, "good", [@Validation].Provisional, "warn", "bad")))
+                                                Align: |-
+                                                  =Align.Center
+                                                Wrap: |-
+                                                  =false
+                                                RadiusTopLeft: |-
+                                                  =5
+                                                RadiusTopRight: |-
+                                                  =5
+                                                RadiusBottomLeft: |-
+                                                  =5
+                                                RadiusBottomRight: |-
+                                                  =5
+                                    - rowStage:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =Text(ThisItem.Stage) & If(ThisItem.Rejected = 'Rejected (Certificates)'.Yes, " (rejected)")
+                                          Text: |-
+                                            =Text(ThisItem.Stage) & If(ThisItem.Rejected = 'Rejected (Certificates)'.Yes, " (rejected)")
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =16
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                    - rowLast:
+                                        Control: ModernText
+                                        Properties:
+                                          AccessibleLabel: |-
+                                            =Text(ThisItem.'Last activity', "dd-mmm-yyyy")
+                                          Text: |-
+                                            =Text(ThisItem.'Last activity', "dd-mmm-yyyy")
+                                          Size: |-
+                                            =11
+                                          Height: |-
+                                            =46
+                                          Color: |-
+                                            =ColorInk
+                                          FontWeight: |-
+                                            =FontWeight.Normal
+                                          LayoutMinWidth: |-
+                                            =0
+                                          LayoutMinHeight: |-
+                                            =0
+                                          FillPortions: |-
+                                            =12
+                                          PaddingLeft: |-
+                                            =0
+                                          PaddingRight: |-
+                                            =0
+                                          PaddingTop: |-
+                                            =0
+                                          PaddingBottom: |-
+                                            =0
+                                          Wrap: |-
+                                            =false
+                                          Visible: |-
+                                            =App.Width >= 1000
+                        - aprEmpty:
+                            Control: ModernText
+                            Properties:
+                              AccessibleLabel: |-
+                                =If(IsBlank(gblAccess.Roles), "You do not have an EasyWT role yet. Ask your Admin for access.", "Nothing here. Try another queue or clear the search.")
+                              Text: |-
+                                =If(IsBlank(gblAccess.Roles), "You do not have an EasyWT role yet. Ask your Admin for access.", "Nothing here. Try another queue or clear the search.")
+                              Size: |-
+                                =11
+                              Height: |-
+                                =120
+                              Color: |-
+                                =ColorMute
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =0
+                              FillPortions: |-
+                                =0
+                              PaddingLeft: |-
+                                =0
+                              PaddingRight: |-
+                                =0
+                              PaddingTop: |-
+                                =0
+                              PaddingBottom: |-
+                                =0
+                              Width: |-
+                                =Parent.Width
+                              Align: |-
+                                =Align.Center
+                              Visible: |-
+                                =Switch(ddQueue.Selected.k, "all", CountRows(Filter(Certificates, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), "rej", CountRows(Filter(Certificates, Rejected = 'Rejected (Certificates)'.Yes, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v)), CountRows(Filter(Certificates, Stage = ddQueue.Selected.s, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name', ddValidation.Selected.k = "any" || Validation = ddValidation.Selected.v))) = 0

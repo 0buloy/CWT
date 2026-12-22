@@ -91,3 +91,5 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 - An Oracle report is refused as a whole if any line has no valid amount. Its total row is skipped only when it equals the lines above it.
 - Customized reports have one row per income line. If a certificate was rejected, its earlier approval dates no longer count.
 - Report periods are limited to one year at a time.
+- The app imports an Oracle report as the person using it. The flow only reads the file, so the role check stays in Dataverse.
+- The archive copies scans by the date a certificate was completed, not by its SAWT quarter.

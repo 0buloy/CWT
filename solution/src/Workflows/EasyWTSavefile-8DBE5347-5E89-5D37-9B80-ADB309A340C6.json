@@ -1,0 +1,209 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_SharePoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "EasyWT scan site (ewt_ScanSite)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_ScanSite",
+            "description": "Address of the SharePoint site that receives the scans"
+          }
+        },
+        "EasyWT 2307 folder (ewt_Folder2307)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_Folder2307",
+            "description": "Folder for 2307 scans, for example /EasyWT Scans/2307"
+          }
+        },
+        "EasyWT support form folder (ewt_FolderSupport)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_FolderSupport",
+            "description": "Folder for support form scans, for example /EasyWT Scans/Support forms"
+          }
+        },
+        "EasyWT files folder (ewt_FolderFiles)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_FolderFiles",
+            "description": "Folder for SAWT files and Excel exports, for example /EasyWT Files/Exports"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "PowerAppV2",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "Kind",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "2307, support, sawt or export",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "Name",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "File name with its extension",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "Content",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "Base64 content, for files made by EasyWT",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "file": {
+                  "title": "File",
+                  "type": "object",
+                  "x-ms-dynamically-added": true,
+                  "description": "A file chosen in the app",
+                  "x-ms-content-hint": "FILE",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "contentBytes": {
+                      "type": "string",
+                      "format": "byte"
+                    }
+                  }
+                }
+              },
+              "required": [
+                "text",
+                "text_1"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Name": {
+          "runAfter": {},
+          "type": "Compose",
+          "inputs": "@if(equals(triggerBody()?['text'], 'sawt'), triggerBody()?['text_1'], concat(convertFromUtc(utcNow(), 'Singapore Standard Time', 'yyyyMMdd-HHmmss'), ' ', triggerBody()?['text_1']))"
+        },
+        "Folder": {
+          "runAfter": {
+            "Name": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@if(equals(triggerBody()?['text'], '2307'), parameters('EasyWT 2307 folder (ewt_Folder2307)'), if(equals(triggerBody()?['text'], 'support'), parameters('EasyWT support form folder (ewt_FolderSupport)'), parameters('EasyWT files folder (ewt_FolderFiles)')))"
+        },
+        "Create_file": {
+          "runAfter": {
+            "Folder": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "connectionName": "shared_sharepointonline",
+              "operationId": "CreateFile"
+            },
+            "parameters": {
+              "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+              "folderPath": "@outputs('Folder')",
+              "name": "@outputs('Name')",
+              "body": "@base64ToBinary(if(empty(triggerBody()?['text_2']), triggerBody()?['file']?['contentBytes'], triggerBody()?['text_2']))"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "secureData": {
+              "properties": [
+                "inputs",
+                "outputs"
+              ]
+            }
+          }
+        },
+        "Find_file": {
+          "runAfter": {
+            "Create_file": [
+              "Succeeded",
+              "Failed"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+              "connectionName": "shared_sharepointonline",
+              "operationId": "GetFileMetadataByPath"
+            },
+            "parameters": {
+              "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+              "path": "@concat(outputs('Folder'), '/', outputs('Name'))"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Reply": {
+          "runAfter": {
+            "Find_file": [
+              "Succeeded"
+            ]
+          },
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "body": {
+              "link": "@concat(parameters('EasyWT scan site (ewt_ScanSite)'), replace(encodeUriComponent(concat(outputs('Folder'), '/', outputs('Name'))), '%2F', '/'))"
+            },
+            "schema": {
+              "type": "object",
+              "properties": {
+                "link": {
+                  "title": "link",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              },
+              "additionalProperties": {}
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

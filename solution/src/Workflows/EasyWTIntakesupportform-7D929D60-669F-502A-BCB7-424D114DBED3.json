@@ -18,6 +18,15 @@
         "api": {
           "name": "shared_commondataserviceforapps"
         }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_Outlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
       }
     },
     "definition": {
@@ -323,12 +332,60 @@
             "authentication": "@parameters('$authentication')"
           }
         },
-        "Mark_run_failed": {
+        "If_someone_to_tell": {
           "runAfter": {
             "Report_failure": [
+              "Succeeded"
+            ]
+          },
+          "type": "If",
+          "expression": {
+            "not": {
+              "equals": [
+                "@coalesce(body('Report_failure')?['NotifyEmails'], '')",
+                ""
+              ]
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "actions": {
+            "Tell_admins": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2"
+                },
+                "parameters": {
+                  "emailMessage/To": "@body('Report_failure')?['NotifyEmails']",
+                  "emailMessage/Subject": "EasyWT: a scanned file could not be read",
+                  "emailMessage/Body": "<p>@{replace(replace(string(triggerBody()?['{FilenameWithExtension}']), '&', '&amp;'), '<', '&lt;')} could not be read. The reason is on the Intake screen in EasyWT.</p>",
+                  "emailMessage/Importance": "Normal"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runtimeConfiguration": {
+                "secureData": {
+                  "properties": [
+                    "inputs",
+                    "outputs"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "Mark_run_failed": {
+          "runAfter": {
+            "If_someone_to_tell": [
               "Succeeded",
               "Failed",
-              "TimedOut"
+              "TimedOut",
+              "Skipped"
             ]
           },
           "type": "Terminate",

@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.2.0.0"
+VERSION = "1.3.0.0"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -99,11 +99,17 @@ ENV = {
     "ewt_ScanLibrary": ("EasyWT scan library", "Id of the document library that receives the scans"),
     "ewt_Folder2307": ("EasyWT 2307 folder", "Folder for 2307 scans, for example /EasyWT Scans/2307"),
     "ewt_FolderSupport": ("EasyWT support form folder", "Folder for support form scans, for example /EasyWT Scans/Support forms"),
+    "ewt_FolderFiles": ("EasyWT files folder", "Folder for SAWT files and Excel exports, for example /EasyWT Files/Exports"),
+    "ewt_FolderArchive": ("EasyWT archive folder", "Folder for copies of completed scans, for example /EasyWT Files/Archive"),
     "ewt_Model2307": ("EasyWT 2307 model", "Id of the published AI Builder model that reads 2307 certificates"),
     "ewt_ModelSupport": ("EasyWT support form model", "Id of the published AI Builder model that reads support forms"),
 }
-CONNECTIONS = {"ewt_SharePoint": ("EasyWT SharePoint", "shared_sharepointonline"), "ewt_Dataverse": ("EasyWT Dataverse", "shared_commondataserviceforapps")}
-FLOWS = {"EasyWT Intake 2307": ("ewt_Folder2307", "ewt_Model2307", False), "EasyWT Intake support form": ("ewt_FolderSupport", "ewt_ModelSupport", True)}
+CONNECTIONS = {"ewt_SharePoint": ("EasyWT SharePoint", "shared_sharepointonline"), "ewt_Dataverse": ("EasyWT Dataverse", "shared_commondataserviceforapps"), "ewt_Outlook": ("EasyWT Outlook", "shared_office365")}
+FLOWS = {  # name -> function that builds it, below
+    "EasyWT Intake 2307": lambda: intake("ewt_Folder2307", "ewt_Model2307", False), "EasyWT Intake support form": lambda: intake("ewt_FolderSupport", "ewt_ModelSupport", True),
+    "EasyWT Read file": lambda: read_file(), "EasyWT Save file": lambda: save_file(), "EasyWT Get scan": lambda: get_scan(),
+    "EasyWT Daily summary": lambda: daily_summary(), "EasyWT Quarterly archive": lambda: quarterly_archive(),
+}
 
 HEAD = '<?xml version="1.0" encoding="utf-8"?>\n'
 XSI = 'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"'
@@ -182,29 +188,56 @@ def relationships():
                 f"<EntityRelationshipRole><NavigationPropertyName>{t}_{c}</NavigationPropertyName><RelationshipRoleType>0</RelationshipRoleType></EntityRelationshipRole></EntityRelationshipRoles></EntityRelationship>")
     return out
 
-def flow(folder, model, support):
+# ---------- flows ----------
+SP, DV, MAIL = "shared_sharepointonline", "shared_commondataserviceforapps", "shared_office365"
+ZONE = "Singapore Standard Time"  # the Windows name for UTC+8; the Philippines has no zone of its own
+env = lambda n: f"@parameters('{ENV[n][0]} ({n})')"
+arg = lambda n: env(n)[1:]  # the same, for use inside a longer expression
+ok = lambda n: {n: ["Succeeded"]}
+def step(api, op, params, after=None, secret=False):
+    x = {"runAfter": after or {}, "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{api}", "connectionName": api, "operationId": op}, "parameters": params, "authentication": "@parameters('$authentication')"}}
+    if secret: x["runtimeConfiguration"] = {"secureData": {"properties": ["inputs", "outputs"]}}  # tax data stays out of the run history
+    return x
+act = lambda name, items, after=None, secret=False: step(DV, "PerformUnboundAction", {"actionName": name, **{f"item/{k}": v for k, v in items.items()}}, after, secret)
+mail = lambda to, subject, body, after=None: step(MAIL, "SendEmailV2", {"emailMessage/To": to, "emailMessage/Subject": subject, "emailMessage/Body": body, "emailMessage/Importance": "Normal"}, after, True)
+
+def definition(trigger, actions, person=False):
+    """Wraps a flow. person: it runs with the connections of the person using the app, so SharePoint applies that person's own access."""
+    text = json.dumps([trigger, actions]); name, body = trigger
+    used = [n for n in ENV if f"({n})'" in text]
+    parameters = {"$connections": {"defaultValue": {}, "type": "Object"}, "$authentication": {"defaultValue": {}, "type": "SecureObject"}, **{f"{ENV[n][0]} ({n})": {"defaultValue": "", "type": "String", "metadata": {"schemaName": n, "description": ENV[n][1]}} for n in used}}
+    refs = {api: {"runtimeSource": "invoker" if person else "embedded", "connection": {"connectionReferenceLogicalName": ref}, "api": {"name": api}} for ref, (_, api) in CONNECTIONS.items() if f'"{api}"' in text}
+    return {"properties": {"connectionReferences": refs, "definition": {"$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#", "contentVersion": "1.0.0.0", "parameters": parameters, "triggers": {name: body}, "actions": actions}}, "schemaVersion": "1.0.0.0"}
+
+def app_trigger(*inputs):
+    """Inputs the app passes: (key, title, help, required). The key "file" is a file, the others are text."""
+    def field(key, title, help_):
+        if key == "file": return {"title": title, "type": "object", "x-ms-dynamically-added": True, "description": help_, "x-ms-content-hint": "FILE", "properties": {"name": {"type": "string"}, "contentBytes": {"type": "string", "format": "byte"}}}
+        return {"title": title, "type": "string", "x-ms-dynamically-added": True, "description": help_, "x-ms-content-hint": "TEXT"}
+    return "manual", {"type": "Request", "kind": "PowerAppV2", "inputs": {"schema": {"type": "object", "properties": {k: field(k, t, h) for k, t, h, _ in inputs}, "required": [k for k, _, _, must in inputs if must]}}}
+
+def reply(after, secret=False, **values):
+    x = {"runAfter": after, "type": "Response", "kind": "PowerApp", "inputs": {"statusCode": 200, "body": values, "schema": {"type": "object", "properties": {k: {"title": k, "x-ms-dynamically-added": True, "type": "string"} for k in values}, "additionalProperties": {}}}}
+    if secret: x["runtimeConfiguration"] = {"secureData": {"properties": ["inputs"]}}
+    return x
+
+def every(frequency, interval, **more): return "Schedule", {"type": "Recurrence", "recurrence": {"frequency": frequency, "interval": interval, "timeZone": ZONE, **more}}
+
+def intake(folder, model, support):
     """Watches one folder: hash, register, read with AI Builder, save. Any failure is shown on the Intake screen."""
-    env = lambda n: f"@parameters('{ENV[n][0]} ({n})')"
-    sp, dv = "shared_sharepointonline", "shared_commondataserviceforapps"
-    def step(api, op, params, after=None, secret=False):
-        x = {"runAfter": after or {}, "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{api}", "connectionName": api, "operationId": op}, "parameters": params, "authentication": "@parameters('$authentication')"}}
-        if secret: x["runtimeConfiguration"] = {"secureData": {"properties": ["inputs", "outputs"]}}  # tax data stays out of the run history
-        return x
-    act = lambda name, items, after=None, secret=False: step(dv, "PerformUnboundAction", {"actionName": name, **{f"item/{k}": v for k, v in items.items()}}, after, secret)
-    ok = lambda n: {n: ["Succeeded"]}
     mime = "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))"
     register = {"FileName": "@triggerBody()?['{FilenameWithExtension}']", "FileHash": "@outputs('Get_file_hash')?['body/Hash']", "DocumentUrl": "@triggerBody()?['{Link}']", "UploadedByEmail": "@triggerBody()?['Author']?['Email']", "IsSupportForm": support}
     read = {"recordId": env(model), "item/requestv2/mimeType": mime, "item/requestv2/base64Encoded": "@body('Get_file_content')"}
     if not support: read["item/requestv2/pages"] = "1"  # the certificate is one page, and every page costs credits
     process = {
-        "Get_file_content": step(sp, "GetFileContent", {"dataset": env("ewt_ScanSite"), "id": "@triggerBody()?['{Identifier}']", "inferContentType": True}, None, True),
+        "Get_file_content": step(SP, "GetFileContent", {"dataset": env("ewt_ScanSite"), "id": "@triggerBody()?['{Identifier}']", "inferContentType": True}, None, True),
         "Get_file_hash": act("ewt_GetFileHash", {"Content": "@base64(body('Get_file_content'))"}, ok("Get_file_content"), True),
         "Register": act("ewt_RegisterDocument", register, ok("Get_file_hash")),
         # Two first scans of a month can compete for the first number. The one that lost tries again.
         "Register_again": act("ewt_RegisterDocument", register, {"Register": ["Failed", "TimedOut"]}),
         "Registration": {"runAfter": {"Register_again": ["Succeeded", "Skipped"]}, "type": "Compose", "inputs": "@coalesce(body('Register_again'), body('Register'))"},
         "If_not_duplicate": {"runAfter": ok("Registration"), "type": "If", "expression": {"equals": ["@outputs('Registration')?['IsDuplicate']", False]}, "else": {"actions": {}}, "actions": {
-            "Read_document": step(dv, "aibuilderpredict_formsprocessing", read, None, True),
+            "Read_document": step(DV, "aibuilderpredict_formsprocessing", read, None, True),
             "Reading": {"runAfter": ok("Read_document"), "type": "Compose", "inputs": {"labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']", "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"}, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}},
             "Save_reading": act("ewt_SaveReading", {"IntakeFileId": "@outputs('Registration')?['IntakeFileId']", "PredictionJson": "@string(outputs('Reading'))"}, ok("Reading"), True)}},
     }
@@ -212,18 +245,78 @@ def flow(folder, model, support):
     actions = {
         "Process": {"runAfter": {}, "type": "Scope", "actions": process},
         "Report_failure": act("ewt_ReportFailure", {"FileName": register["FileName"], "DocumentUrl": register["DocumentUrl"], "Detail": detail, "IsSupportForm": support}, {"Process": ["Failed", "TimedOut"]}),
-        "Mark_run_failed": {"runAfter": {"Report_failure": ["Succeeded", "Failed", "TimedOut"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
+        "If_someone_to_tell": {"runAfter": ok("Report_failure"), "type": "If", "expression": {"not": {"equals": ["@coalesce(body('Report_failure')?['NotifyEmails'], '')", ""]}}, "else": {"actions": {}}, "actions": {
+            "Tell_admins": mail("@body('Report_failure')?['NotifyEmails']", "EasyWT: a scanned file could not be read", "<p>@{replace(replace(string(triggerBody()?['{FilenameWithExtension}']), '&', '&amp;'), '<', '&lt;')} could not be read. The reason is on the Intake screen in EasyWT.</p>")}},
+        "Mark_run_failed": {"runAfter": {"If_someone_to_tell": ["Succeeded", "Failed", "TimedOut", "Skipped"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
     }
-    used = ["ewt_ScanSite", "ewt_ScanLibrary", folder, model]
-    parameters = {"$connections": {"defaultValue": {}, "type": "Object"}, "$authentication": {"defaultValue": {}, "type": "SecureObject"}, **{f"{ENV[n][0]} ({n})": {"defaultValue": "", "type": "String", "metadata": {"schemaName": n, "description": ENV[n][1]}} for n in used}}
-    trigger = {"recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']", "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{sp}", "connectionName": sp, "operationId": "GetOnNewFileItems"}, "parameters": {"dataset": env("ewt_ScanSite"), "table": env("ewt_ScanLibrary"), "folderPath": env(folder)}, "authentication": "@parameters('$authentication')"}}
-    refs = {api: {"runtimeSource": "embedded", "connection": {"connectionReferenceLogicalName": name}, "api": {"name": api}} for name, (_, api) in CONNECTIONS.items()}
-    return {"properties": {"connectionReferences": refs, "definition": {"$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#", "contentVersion": "1.0.0.0", "parameters": parameters, "triggers": {"When_a_file_is_added": trigger}, "actions": actions}}, "schemaVersion": "1.0.0.0"}
+    trigger = {"recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']", "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{SP}", "connectionName": SP, "operationId": "GetOnNewFileItems"}, "parameters": {"dataset": env("ewt_ScanSite"), "table": env("ewt_ScanLibrary"), "folderPath": env(folder)}, "authentication": "@parameters('$authentication')"}}
+    return definition(("When_a_file_is_added", trigger), actions)
+
+def read_file():
+    """The app cannot turn a chosen file into text by itself. This returns it, and the app then calls the import action as the person using it."""
+    return definition(app_trigger(("file", "File", "The file to read", True)), {"Reply": reply({}, True, content="@triggerBody()?['file']?['contentBytes']")}, person=True)
+
+def save_file():
+    """Puts an upload, a SAWT file or an Excel export in SharePoint and returns its link."""
+    t = lambda k: f"triggerBody()?['{k}']"
+    # Uploads and exports get the time in front, so a file never replaces another. A SAWT name already holds its version.
+    name = f"@if(equals({t('text')}, 'sawt'), {t('text_1')}, concat(convertFromUtc(utcNow(), '{ZONE}', 'yyyyMMdd-HHmmss'), ' ', {t('text_1')}))"
+    folder = f"@if(equals({t('text')}, '2307'), {arg('ewt_Folder2307')}, if(equals({t('text')}, 'support'), {arg('ewt_FolderSupport')}, {arg('ewt_FolderFiles')}))"
+    path = "concat(outputs('Folder'), '/', outputs('Name'))"
+    return definition(app_trigger(("text", "Kind", "2307, support, sawt or export", True), ("text_1", "Name", "File name with its extension", True), ("text_2", "Content", "Base64 content, for files made by EasyWT", False), ("file", "File", "A file chosen in the app", False)), {
+        "Name": {"runAfter": {}, "type": "Compose", "inputs": name}, "Folder": {"runAfter": ok("Name"), "type": "Compose", "inputs": folder},
+        "Create_file": step(SP, "CreateFile", {"dataset": env("ewt_ScanSite"), "folderPath": "@outputs('Folder')", "name": "@outputs('Name')", "body": f"@base64ToBinary(if(empty({t('text_2')}), {t('file')}?['contentBytes'], {t('text_2')}))"}, ok("Folder"), True),
+        # The same SAWT version may already be there from an earlier download.
+        "Find_file": step(SP, "GetFileMetadataByPath", {"dataset": env("ewt_ScanSite"), "path": f"@{path}"}, {"Create_file": ["Succeeded", "Failed"]}),
+        "Reply": reply(ok("Find_file"), link=f"@concat({arg('ewt_ScanSite')}, replace(encodeUriComponent({path}), '%2F', '/'))")}, person=True)
+
+PATH = lambda url: f"decodeUriComponent(substring(first(split({url}, '?')), length({arg('ewt_ScanSite')})))"
+IN_SITE = lambda url: {"startsWith": [f"@toLower({url})", f"@concat(toLower({arg('ewt_ScanSite')}), '/')"]}
+
+def get_scan():
+    """Returns a scan so the app can show it beside the checks. SharePoint decides whether this person may open it."""
+    url = "triggerBody()?['text']"; low = f"toLower(first(split({url}, '?')))"
+    mime = f"if(endsWith({low}, '.pdf'), 'application/pdf', if(endsWith({low}, '.png'), 'image/png', 'image/jpeg'))"
+    return definition(app_trigger(("text", "Link", "The document link of a certificate or support form", True)), {
+        "If_in_our_site": {"runAfter": {}, "type": "If", "expression": IN_SITE(url), "actions": {}, "else": {"actions": {"Stop": {"runAfter": {}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "This document is not in the EasyWT site."}}}}}},
+        "Get_content": step(SP, "GetFileContentByPath", {"dataset": env("ewt_ScanSite"), "path": f"@{PATH(url)}", "inferContentType": True}, ok("If_in_our_site"), True),
+        "Reply": reply(ok("Get_content"), True, content=f"@concat('data:', {mime}, ';base64,', base64(body('Get_content')))")}, person=True)
+
+def daily_summary():
+    """One email per person with something waiting, on weekday mornings. Dataverse decides who gets one and what it says."""
+    return definition(every("Week", 1, schedule={"hours": ["7"], "minutes": [45], "weekDays": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]}), {
+        "Get_summary": act("ewt_GetDailySummary", {}, None, True),
+        "For_each_person": {"runAfter": ok("Get_summary"), "type": "Foreach", "foreach": "@json(body('Get_summary')?['Json'])", "actions": {"Send": mail("@items('For_each_person')?['to']", "@items('For_each_person')?['subject']", "@items('For_each_person')?['body']")}}})
+
+def quarterly_archive():
+    """Copies the scans of certificates completed in the last quarter. It never moves or deletes the original."""
+    now = f"convertFromUtc(utcNow(), '{ZONE}')"; start = f"addToTime(startOfMonth({now}), mul(-1, mod(sub(int(formatDateTime({now}, 'MM')), 1), 3)), 'Month')"
+    utc = lambda x: f"convertToUtc({x}, '{ZONE}', 'yyyy-MM-ddTHH:mm:ssZ')"
+    completed = OPTION_BASE + CHOICES["ewt_stage"][1].index("Completed")
+    when = lambda p: f"{p}ewt_stage eq {completed} and {p}ewt_lastactivityon ge @{{outputs('From')}} and {p}ewt_lastactivityon lt @{{outputs('Until')}}"
+    def rows(table, params, after):
+        x = step(DV, "ListRecords", {"entityName": table, **params}, ok(after)); x["runtimeConfiguration"] = {"paginationPolicy": {"minimumItemCount": 100000}}; return x
+    def copy(each, source, after, number, kind):
+        url = f"items('{each}')?['ewt_documenturl']"; x = each.split("_")[-1]
+        name = f"concat(outputs('Label'), ' ', {number}, ' {kind} ', last(split({PATH(url)}, '/')))"
+        # A copy that is already there is left alone, so the flow can be run again.
+        return {"runAfter": after, "type": "Foreach", "foreach": f"@outputs('{source}')?['body/value']", "runtimeConfiguration": {"concurrency": {"repetitions": 5}}, "actions": {
+            f"If_scan_{x}": {"runAfter": {}, "type": "If", "expression": IN_SITE(f"coalesce({url}, '')"), "else": {"actions": {}}, "actions": {
+                f"Look_{x}": step(SP, "GetFileMetadataByPath", {"dataset": env("ewt_ScanSite"), "path": f"@concat({arg('ewt_FolderArchive')}, '/', {name})"}),
+                f"Get_{x}": step(SP, "GetFileContentByPath", {"dataset": env("ewt_ScanSite"), "path": f"@{PATH(url)}", "inferContentType": True}, {f"Look_{x}": ["Failed"]}, True),
+                f"Copy_{x}": step(SP, "CreateFile", {"dataset": env("ewt_ScanSite"), "folderPath": env("ewt_FolderArchive"), "name": f"@{name}", "body": f"@body('Get_{x}')"}, ok(f"Get_{x}"), True)}}}}
+    return definition(every("Month", 3, startTime="2027-01-05T02:00:00"), {
+        "Until": {"runAfter": {}, "type": "Compose", "inputs": f"@{utc(start)}"}, "From": {"runAfter": ok("Until"), "type": "Compose", "inputs": f"@{utc(f'addToTime({start}, -3, {chr(39)}Month{chr(39)})')}"},
+        "Label": {"runAfter": ok("From"), "type": "Compose", "inputs": f"@formatDateTime(addToTime({start}, -3, 'Month'), 'yyyy-MM')"},
+        "List_certificates": rows("ewt_certificates", {"$select": "ewt_name,ewt_documenturl", "$filter": when("")}, "Label"),
+        "List_support_forms": rows("ewt_supportforms", {"$select": "ewt_name,ewt_documenturl", "$expand": "ewt_certificateid($select=ewt_name)", "$filter": when("ewt_certificateid/")}, "List_certificates"),
+        "For_each_certificate": copy("For_each_certificate", "List_certificates", ok("List_support_forms"), "items('For_each_certificate')?['ewt_name']", "2307"),
+        "For_each_form": copy("For_each_form", "List_support_forms", ok("List_support_forms"), "items('For_each_form')?['ewt_certificateid']?['ewt_name']", "support")})
 
 def write_flows():
-    for name, args in FLOWS.items():
+    for name, make in FLOWS.items():
         g = gid("flow:" + name).upper(); f = f"{name.replace(' ', '')}-{g}.json"
-        p = SRC / "Workflows" / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(flow(*args), indent=2), encoding="utf-8")
+        p = SRC / "Workflows" / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(make(), indent=2), encoding="utf-8")
         # Imported switched off: it needs connections, settings and a trained model first.
         write(f"Workflows/{f}.data.xml", f'<Workflow WorkflowId="{{{g.lower()}}}" Name="{name}" {XSI}><JsonFileName>/Workflows/{f}</JsonFileName><Type>1</Type><Subprocess>0</Subprocess><Category>5</Category><Mode>0</Mode><Scope>4</Scope><OnDemand>0</OnDemand><TriggerOnCreate>0</TriggerOnCreate><TriggerOnDelete>0</TriggerOnDelete><AsyncAutodelete>0</AsyncAutodelete><SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure><StateCode>0</StateCode><StatusCode>1</StatusCode><RunAs>1</RunAs><IsTransacted>1</IsTransacted><IntroducedVersion>1.1.0.0</IntroducedVersion><IsCustomizable>1</IsCustomizable><BusinessProcessType>0</BusinessProcessType><IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers><PrimaryEntity>none</PrimaryEntity><LocalizedNames><LocalizedName languagecode="1033" description="{name}" /></LocalizedNames></Workflow>')
     for n, (label, text) in ENV.items():
@@ -245,15 +338,36 @@ def privileges(role):
         if role == "Super Admin": p.pop(f"prvAppendTo{t}")
     return p
 
+def check_flow(name, d):
+    """Balanced expressions, and every step that is named must exist."""
+    text = json.dumps(d["actions"]); found = set()
+    def walk(actions):
+        for k, a in actions.items():
+            if set(a.get("runAfter", {})) - set(actions): raise SystemExit(f"{name}: {k} waits for a step that does not exist")
+            found.add(k); walk(a.get("actions", {})); walk(a.get("else", {}).get("actions", {}))
+    walk(d["actions"])
+    for fn, target in re.findall(r"(outputs|body|items)\('(\w+)'\)", text):
+        if target not in found: raise SystemExit(f"{name}: {fn}('{target}') does not exist")
+    def strings(x):
+        if isinstance(x, str): yield x
+        elif isinstance(x, dict):
+            for v in x.values(): yield from strings(v)
+        elif isinstance(x, list):
+            for v in x: yield from strings(v)
+    for e in strings(d):
+        code = re.sub(r"'[^']*'", "", e)
+        if "@" in e and (code.count("(") != code.count(")") or code.count("{") != code.count("}") or e.count("'") % 2): raise SystemExit(f"{name}: unbalanced expression {e}")
+
 def check_names():
     """Every ewt_ name and every parameter used in the C# code must exist here."""
     def calls(x):
         if isinstance(x, dict):
             if "actionName" in x: yield x["actionName"], {k[5:] for k in x if k.startswith("item/")}
             for v in x.values(): yield from calls(v)
-    for name, f in FLOWS.items():
-        for api, sent in calls(flow(*f)):
+    for name, make in FLOWS.items():
+        for api, sent in calls(make()):
             if sent != set(APIS[api][2]): raise SystemExit(f"{name} sends {sorted(sent)} to {api}")
+        check_flow(name, make()["properties"]["definition"])
     known = set(TABLES) | {c for d in TABLES.values() for c in d[4]} | {t + "id" for t in TABLES} | {"ewt_name"} | set(APIS)
     code = "\n".join(f.read_text() for f in sorted((ROOT / "src/plugins").glob("*.cs")))
     missing = set(re.findall(r"\bewt_[A-Za-z0-9_]+", code)) - known

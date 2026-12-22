@@ -4,7 +4,7 @@ The app is called **EasyWT** in the BuloyDev environment. `canvas/build.py` writ
 
 | Screen | State |
 |---|---|
-| Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built. Not yet confirmed on screen |
+| Dashboard, Intake, Approvals, Review, Recon, Reports, Users | Built and approved |
 | Ask AI | Placeholder until the agent is built |
 
 Uploads, downloads and Excel exports need the SharePoint flows. Until then their buttons are off, controlled by the formula `FilesReady` in `App.Formulas`. The buttons get their flow calls when the flows are added.

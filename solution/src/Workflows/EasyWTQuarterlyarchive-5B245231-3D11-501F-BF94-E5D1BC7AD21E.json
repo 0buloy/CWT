@@ -1,0 +1,356 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_sharepointonline": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_SharePoint"
+        },
+        "api": {
+          "name": "shared_sharepointonline"
+        }
+      },
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ewt_Dataverse"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "EasyWT scan site (ewt_ScanSite)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_ScanSite",
+            "description": "Address of the SharePoint site that receives the scans"
+          }
+        },
+        "EasyWT archive folder (ewt_FolderArchive)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_FolderArchive",
+            "description": "Folder for copies of completed scans, for example /EasyWT Files/Archive"
+          }
+        }
+      },
+      "triggers": {
+        "Schedule": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Month",
+            "interval": 3,
+            "timeZone": "Singapore Standard Time",
+            "startTime": "2027-01-05T02:00:00"
+          }
+        }
+      },
+      "actions": {
+        "Until": {
+          "runAfter": {},
+          "type": "Compose",
+          "inputs": "@convertToUtc(addToTime(startOfMonth(convertFromUtc(utcNow(), 'Singapore Standard Time')), mul(-1, mod(sub(int(formatDateTime(convertFromUtc(utcNow(), 'Singapore Standard Time'), 'MM')), 1), 3)), 'Month'), 'Singapore Standard Time', 'yyyy-MM-ddTHH:mm:ssZ')"
+        },
+        "From": {
+          "runAfter": {
+            "Until": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@convertToUtc(addToTime(addToTime(startOfMonth(convertFromUtc(utcNow(), 'Singapore Standard Time')), mul(-1, mod(sub(int(formatDateTime(convertFromUtc(utcNow(), 'Singapore Standard Time'), 'MM')), 1), 3)), 'Month'), -3, 'Month'), 'Singapore Standard Time', 'yyyy-MM-ddTHH:mm:ssZ')"
+        },
+        "Label": {
+          "runAfter": {
+            "From": [
+              "Succeeded"
+            ]
+          },
+          "type": "Compose",
+          "inputs": "@formatDateTime(addToTime(addToTime(startOfMonth(convertFromUtc(utcNow(), 'Singapore Standard Time')), mul(-1, mod(sub(int(formatDateTime(convertFromUtc(utcNow(), 'Singapore Standard Time'), 'MM')), 1), 3)), 'Month'), -3, 'Month'), 'yyyy-MM')"
+        },
+        "List_certificates": {
+          "runAfter": {
+            "Label": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "ewt_certificates",
+              "$select": "ewt_name,ewt_documenturl",
+              "$filter": "ewt_stage eq 256030005 and ewt_lastactivityon ge @{outputs('From')} and ewt_lastactivityon lt @{outputs('Until')}"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "List_support_forms": {
+          "runAfter": {
+            "List_certificates": [
+              "Succeeded"
+            ]
+          },
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "ewt_supportforms",
+              "$select": "ewt_name,ewt_documenturl",
+              "$expand": "ewt_certificateid($select=ewt_name)",
+              "$filter": "ewt_certificateid/ewt_stage eq 256030005 and ewt_certificateid/ewt_lastactivityon ge @{outputs('From')} and ewt_certificateid/ewt_lastactivityon lt @{outputs('Until')}"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "paginationPolicy": {
+              "minimumItemCount": 100000
+            }
+          }
+        },
+        "For_each_certificate": {
+          "runAfter": {
+            "List_support_forms": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach",
+          "foreach": "@outputs('List_certificates')?['body/value']",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 5
+            }
+          },
+          "actions": {
+            "If_scan_certificate": {
+              "runAfter": {},
+              "type": "If",
+              "expression": {
+                "startsWith": [
+                  "@toLower(coalesce(items('For_each_certificate')?['ewt_documenturl'], ''))",
+                  "@concat(toLower(parameters('EasyWT scan site (ewt_ScanSite)')), '/')"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "Look_certificate": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "GetFileMetadataByPath"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                      "path": "@concat(parameters('EasyWT archive folder (ewt_FolderArchive)'), '/', concat(outputs('Label'), ' ', items('For_each_certificate')?['ewt_name'], ' 2307 ', last(split(decodeUriComponent(substring(first(split(items('For_each_certificate')?['ewt_documenturl'], '?')), length(parameters('EasyWT scan site (ewt_ScanSite)')))), '/'))))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Get_certificate": {
+                  "runAfter": {
+                    "Look_certificate": [
+                      "Failed"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "GetFileContentByPath"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                      "path": "@decodeUriComponent(substring(first(split(items('For_each_certificate')?['ewt_documenturl'], '?')), length(parameters('EasyWT scan site (ewt_ScanSite)'))))",
+                      "inferContentType": true
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Copy_certificate": {
+                  "runAfter": {
+                    "Get_certificate": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "CreateFile"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                      "folderPath": "@parameters('EasyWT archive folder (ewt_FolderArchive)')",
+                      "name": "@concat(outputs('Label'), ' ', items('For_each_certificate')?['ewt_name'], ' 2307 ', last(split(decodeUriComponent(substring(first(split(items('For_each_certificate')?['ewt_documenturl'], '?')), length(parameters('EasyWT scan site (ewt_ScanSite)')))), '/')))",
+                      "body": "@body('Get_certificate')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "For_each_form": {
+          "runAfter": {
+            "List_support_forms": [
+              "Succeeded"
+            ]
+          },
+          "type": "Foreach",
+          "foreach": "@outputs('List_support_forms')?['body/value']",
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 5
+            }
+          },
+          "actions": {
+            "If_scan_form": {
+              "runAfter": {},
+              "type": "If",
+              "expression": {
+                "startsWith": [
+                  "@toLower(coalesce(items('For_each_form')?['ewt_documenturl'], ''))",
+                  "@concat(toLower(parameters('EasyWT scan site (ewt_ScanSite)')), '/')"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "Look_form": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "GetFileMetadataByPath"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                      "path": "@concat(parameters('EasyWT archive folder (ewt_FolderArchive)'), '/', concat(outputs('Label'), ' ', items('For_each_form')?['ewt_certificateid']?['ewt_name'], ' support ', last(split(decodeUriComponent(substring(first(split(items('For_each_form')?['ewt_documenturl'], '?')), length(parameters('EasyWT scan site (ewt_ScanSite)')))), '/'))))"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Get_form": {
+                  "runAfter": {
+                    "Look_form": [
+                      "Failed"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "GetFileContentByPath"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                      "path": "@decodeUriComponent(substring(first(split(items('For_each_form')?['ewt_documenturl'], '?')), length(parameters('EasyWT scan site (ewt_ScanSite)'))))",
+                      "inferContentType": true
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                },
+                "Copy_form": {
+                  "runAfter": {
+                    "Get_form": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_sharepointonline",
+                      "connectionName": "shared_sharepointonline",
+                      "operationId": "CreateFile"
+                    },
+                    "parameters": {
+                      "dataset": "@parameters('EasyWT scan site (ewt_ScanSite)')",
+                      "folderPath": "@parameters('EasyWT archive folder (ewt_FolderArchive)')",
+                      "name": "@concat(outputs('Label'), ' ', items('For_each_form')?['ewt_certificateid']?['ewt_name'], ' support ', last(split(decodeUriComponent(substring(first(split(items('For_each_form')?['ewt_documenturl'], '?')), length(parameters('EasyWT scan site (ewt_ScanSite)')))), '/')))",
+                      "body": "@body('Get_form')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "inputs",
+                        "outputs"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

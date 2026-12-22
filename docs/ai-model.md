@@ -37,7 +37,7 @@ Same steps. Fields: `PayorName`, `PayorTin`. Table `SupportLines` with columns `
 ## Set up SharePoint
 
 1. Create or choose a site, and add a document library, for example **EasyWT Scans**.
-2. In it, create two folders: `2307` and `Support forms`.
+2. In it, create two folders: `2307` and `Support forms`. The other flows need a second library, see [flows.md](flows.md).
 3. Each file's creator must be an EasyWT user in Dataverse, because that person may not approve the certificate. If a scanner account adds files, it needs a Dataverse user too, and the rule then only blocks that account.
 
 ## Fill in the settings

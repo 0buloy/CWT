@@ -52,12 +52,15 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 |---|---|---|
 | 1 | What is the tax-withheld tolerance? The FDS text is cut off | 0.01, as a setting |
 | 2 | Does the DAT trailer carry totals? FDS samples disagree | Yes |
-| 3 | Is the `_V1` suffix removed before sending to BIR? | Kept in the register, removed for BIR |
 | 4 | Are FHBC and WPCS two filing companies? | Support several companies |
 | 5 | Is Approver 3 the Controller? The FDS gives two job titles | Yes |
 | 6 | Is a 2307 scanned together with its support form? | Accept both; pair manually if separate |
 | 7 | A 2307 for January of this year scanned in January or February goes to Q4 of last year, so it fails the taxable-year check. The same happens to a prior-year 2307 scanned from April 16. Is that right? | Marked Invalid for a person to handle |
 | 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | One line per certificate and ATC |
+
+Item 3 is closed: the project owner confirmed that the `_V1` suffix is kept in the register and removed for BIR.
+
+The SAWT DAT layout is **not confirmed**. It follows the FDS samples and has not been compared with a file BIR accepted, for either 1702Q (Q1 to Q3) or 1702 (Q4). The comparison also decides items 2 and 8. The accepted file must stay outside this repository.
 
 ## Rules added while building the library
 

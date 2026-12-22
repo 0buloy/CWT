@@ -35,7 +35,7 @@ namespace EasyWT.Rules
     public sealed class SawtFile
     {
         public int Version { get; set; }
-        /// <summary>Name for submission to BIR. Open item 3.</summary>
+        /// <summary>Name for submission to BIR, without the version suffix.</summary>
         public string BirFileName { get; set; } = "";
         public string RegisterFileName => BirFileName.Replace(".DAT", $"_V{Version}.DAT");
         public string Content { get; set; } = "";

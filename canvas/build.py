@@ -87,12 +87,14 @@ ClearCollect(colPicked, {id: GUID(), base: 0, tax: 0}); Clear(colPicked)
 """.strip())
 
 # ---------- side menu ----------
-MENU = [("Dashboard", "DashboardScreen", "Home"), ("Intake", "IntakeScreen", "ArrowUpload"), ("Approvals", "ApprovalsScreen", "CheckmarkCircle"), ("Recon", "ReconScreen", "ArrowSwap"),
+MENU = [("Dashboard", "DashboardScreen", "Home"), ("Intake", "IntakeScreen", "DocumentAdd"), ("Approvals", "ApprovalsScreen", "CheckmarkCircle"), ("Recon", "ReconScreen", "ArrowSwap"),
         ("Reports", "ReportsScreen", "DocumentText"), ("Users", "UsersScreen", "People"), ("Ask AI", "AskScreen", "Chat")]
 def shell(prefix, current, content, overflow="LayoutOverflow.Hide"):
-    items = [ctl(f"{prefix}Menu{i}", "ModernButton", dict(Text='"Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")' if t == "Approvals" else f'"{t}"', Icon=f'"{icon}"', AccessibleLabel=f'"{t}"', Layout=f"If({WIDE}, ButtonLayout.IconBefore, ButtonLayout.IconOnly)", Align="Align.Left",
-             Appearance="ButtonAppearance.Primary", BasePaletteColor="Color.White" if t == current else "ColorDeep", Color="ColorDeep" if t == current else "Color.White", FontWeight="FontWeight.Semibold" if t == current else "FontWeight.Normal",
-             Size="12", Width="Parent.Width - 24", Height="44", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", OnSelect=f"Navigate({screen})")) for i, (t, screen, icon) in enumerate(MENU)]
+    # The current page is a white box behind a see-through button. A white button palette turns gray.
+    items = [box(f"{prefix}Item{i}", "Horizontal", [ctl(f"{prefix}Menu{i}", "ModernButton", dict(Text='"Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")' if t == "Approvals" else f'"{t}"', Icon=f'"{icon}"', AccessibleLabel=f'"{t}"', Layout=f"If({WIDE}, ButtonLayout.IconBefore, ButtonLayout.IconOnly)", Align="Align.Left",
+             Appearance="ButtonAppearance.Transparent", BasePaletteColor="ColorTeal", Color="ColorDeep" if t == current else "Color.White", FontWeight="FontWeight.Semibold" if t == current else "FontWeight.Normal",
+             Size="12", Width="Parent.Width", Height="44", LayoutMinWidth="0", LayoutMinHeight="44", FillPortions="0", OnSelect=f"Navigate({screen})"))],
+             Width="Parent.Width - 24", Height="44", Fill="Color.White" if t == current else "ColorDeep", **{f"Radius{c}": "7" for c in ("TopLeft", "TopRight", "BottomLeft", "BottomRight")}) for i, (t, screen, icon) in enumerate(MENU)]
     side = box(prefix + "Side", "Vertical", [
         text(prefix + "Brand", '"EasyWT"', "Parent.Width - 24", 18, 40, "Color.White", "Bold", Visible=WIDE),
         text(prefix + "Tagline", '"Withholding tax portal"', "Parent.Width - 24", 10, 32, 'ColorValue("#b5d8d4")', Visible=WIDE), *items,
@@ -122,23 +124,23 @@ def approvals():
     count = f'Switch(ddQueue.Selected.k, "all", CountRows({source("")}), "rej", CountRows({rejected}), CountRows({waiting}))'
     mine = '(!IsBlank(ddQueue.Selected.r) && HasRole(ddQueue.Selected.r))'
     # name, heading, share of the width, value, more
-    cols = [("Date", "Extracted", 11, "Text(ThisItem.'Scan date', \"dd-mmm-yyyy\")", WIDE, None), ("Payor", "Customer", 24, "ThisItem.'Payor name'", None, None), ("Base", "Tax base", 13, "Money(ThisItem.'Tax base')", None, "R"), ("Tax", "Tax withheld", 13, "Money(ThisItem.'Tax withheld')", None, "R")]
-    end = [("Stage", "Stage", 16, 'Text(ThisItem.Stage) & If(ThisItem.Rejected = \'Rejected (Certificates)\'.Yes, " (rejected)")', None, None), ("Last", "Last activity", 12, "Text(ThisItem.'Last activity', \"dd-mmm-yyyy\")", WIDE, None)]
+    cols = [("Date", "Extracted", 88, "Text(ThisItem.'Scan date', \"dd-mmm-yyyy\")", WIDE, None), ("Payor", "Customer", 24, "ThisItem.'Payor name'", None, None), ("Base", "Tax base", 13, "Money(ThisItem.'Tax base')", None, "R"), ("Tax", "Tax withheld", 13, "Money(ThisItem.'Tax withheld')", None, "R")]
+    end = [("Stage", "Stage", 16, 'Text(ThisItem.Stage) & If(ThisItem.Rejected = \'Rejected (Certificates)\'.Yes, " (rejected)")', None, None), ("Last", "Last activity", 88, "Text(ThisItem.'Last activity', \"dd-mmm-yyyy\")", WIDE, None)]
     def cell(c, head):
         n, h, share, value, shown, right = c
-        extra = dict(FillPortions=str(share), Wrap="false"); 
+        extra = dict(Wrap="false", **(dict(Width=str(share)) if share >= 60 else dict(FillPortions=str(share))))
         if shown: extra["Visible"] = shown
         if right: extra["Align"] = "Align.Right"
         return text(("hd" if head else "row") + n, f'"{h}"' if head else value, None, 10 if head else 11, 40 if head else 46, "ColorInk", "Semibold" if head else "Normal", **extra)
     header = box("aprHead", "Horizontal", [text("hdPick", f'If({mine}, "Pick", "")', 44, 10, 40, weight="Semibold"), text("hdNo", '"Control number"', 124, 10, 40, weight="Semibold"), *[cell(c, True) for c in cols], text("hdVal", '"Validation"', 104, 10, 40, weight="Semibold"), *[cell(c, False or True) for c in end]],
-                 Fill="ColorMist", Height="40", LayoutGap="12", **pad(12, 0))
+                 Fill="ColorMist", Height="40", LayoutGap="12", **{**pad(12, 0), "PaddingRight": "24"})
     pickable = f"{mine} && ThisItem.Validation = [@Validation].Valid && ThisItem.'Uploaded by'.User <> gblMe"
     row = box("rowShell", "Horizontal", [
         box("rowPickBox", "Horizontal", [ctl("rowPick", "ModernCheckbox", dict(Label='""', AccessibleLabel="\"Select \" & ThisItem.'Control number'", Default="ThisItem.Certificate in colPicked.id", Visible=pickable, Width="44", Height="44", LayoutMinWidth="0", LayoutMinHeight="44", BasePaletteColor="ColorTeal", FillPortions="0",
             OnCheck="If(ThisItem.Certificate in colPicked.id, false, CountRows(colPicked) >= 200, Notify(\"You can approve at most 200 at a time.\", NotificationType.Warning); Reset(Self), Collect(colPicked, {id: ThisItem.Certificate, base: ThisItem.'Tax base', tax: ThisItem.'Tax withheld'}))", OnUncheck="RemoveIf(colPicked, id = ThisItem.Certificate)"))], Width="44"),
         button("rowOpen", "ThisItem.'Control number'", "Set(varId, ThisItem.Certificate); Navigate(ReviewScreen)", 124, "link", Align="Align.Left", AccessibleLabel="\"Open \" & ThisItem.'Control number'", Underline="true"),
         *[cell(c, False) for c in cols], box("rowValBox", "Horizontal", [tag("rowVal", "If(ThisItem.Stage = [@Stage].Extracting, \"Reading\", Text(ThisItem.Validation))", f'If(ThisItem.Stage = [@Stage].Extracting, "none", {VALID_KIND("ThisItem.Validation")})', 100)], Width="104", LayoutAlignItems="LayoutAlignItems.Center"), *[cell(c, False) for c in end]],
-        Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center", Fill="Color.White", BorderColor="ColorLine", BorderThickness="0", **pad(12, 0))
+        Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center", Fill="Color.White", BorderColor="ColorLine", BorderThickness="0", **{**pad(12, 0), "PaddingRight": "24"})
     pick_all = f"""ClearCollect(colPicked, ForAll(FirstN(SortByColumns(Filter(Certificates, Stage = ddQueue.Selected.s, Validation = [@Validation].Valid, 'Uploaded by'.User <> gblMe, StartsWith('Control number', txtSearch.Text) || txtSearch.Text in 'Payor name'), "ewt_scandate", SortOrder.Ascending, "ewt_name", SortOrder.Ascending), 200), {{id: Certificate, base: 'Tax base', tax: 'Tax withheld'}}))"""
     n = "CountRows(colPicked)"
     bulk = f"""If(Confirm({n} & If({n} = 1, " certificate", " certificates") & Char(10) & "Total tax base: " & Money(Sum(colPicked, base)) & Char(10) & "Total tax withheld: " & Money(Sum(colPicked, tax)) & Char(10) & Char(10) & "Provisional certificates are never included. Open those one by one.", {{Title: "Approve these certificates?", ConfirmButton: "Approve " & {n}, CancelButton: "Cancel"}}),
@@ -291,9 +293,9 @@ def table(p, items, cols, empty, size=52, **box_props):
     cells = [box(f"{p}Bx{c[0]}", "Horizontal", [c[3]], LayoutAlignItems="LayoutAlignItems.Center", **fit(c[2]), **{k: v for k, v in more(c).items() if k == "Visible"}) if isinstance(c[3], dict)
              else text(f"{p}Rw{c[0]}", c[3], None, 11, size - 6, Wrap="false", **fit(c[2]), **more(c)) for c in cols]
     none = f"IsEmpty({p}Gal.AllItems)"
-    return box(p + "Table", "Vertical", [box(p + "Head", "Horizontal", heads, Fill="ColorMist", Height="40", LayoutGap="12", **pad(12, 0)),
+    return box(p + "Table", "Vertical", [box(p + "Head", "Horizontal", heads, Fill="ColorMist", Height="40", LayoutGap="12", **{**pad(12, 0), "PaddingRight": "24"}),
         ctl(p + "Gal", "Gallery", dict(Items=items, TemplateSize=str(size), TemplatePadding="0", FillPortions="1", LayoutMinHeight="60", LayoutMinWidth="0", ShowScrollbar="true", TabIndex="0", AccessibleLabel='"List"', DelayItemLoading="true"),
-            [box(p + "Shell", "Horizontal", cells, Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center", Fill="Color.White", **pad(12, 0))], "Vertical"),
+            [box(p + "Shell", "Horizontal", cells, Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center", Fill="Color.White", **{**pad(12, 0), "PaddingRight": "24"})], "Vertical"),
         text(p + "None", empty, "Parent.Width", 11, 60, "ColorMute", Align="Align.Center", Visible=none)], **{"FillPortions": "1", **PANEL, **box_props})
 
 def heading(p, title, *right): return box(p + "TitleRow", "Horizontal", [text(p + "Title", f'"{title}"', None, 20, 44, weight="Bold", FillPortions="1"), *right], Height="44", LayoutGap="12", LayoutAlignItems="LayoutAlignItems.Center")
@@ -318,10 +320,10 @@ Set(varBusy, false)"""
     key = lambda c, l: f"<span style='display:inline-block;width:12px;height:12px;background:{c};border-radius:3px'></span> {l} &nbsp; "
     chart = '"' + "<div style='font-size:14px;margin-bottom:8px'>" + key("#00736d", "Valid") + key("#f0a400", "Provisional") + "</div><table style='width:100%;border-collapse:collapse;table-layout:fixed'><tr>\" & Concat(Sort(colMonths, n) As c, \"" + month + "\") & \"</tr></table>\""
     go = "Set(gblQueue, LookUp(Queues, j = ThisItem.j).k); Set(gblJump, true); Navigate(ApprovalsScreen)"
-    waiting = ctl("galWaiting", "Gallery", dict(Items="colWaiting", TemplateSize="66", TemplatePadding="0", FillPortions="1", LayoutMinHeight="60", LayoutMinWidth="0", ShowScrollbar="true", TabIndex="0", AccessibleLabel='"Waiting now"'), [
+    waiting = ctl("galWaiting", "Gallery", dict(Items="colWaiting", TemplateSize="58", TemplatePadding="0", FillPortions="1", LayoutMinHeight="60", LayoutMinWidth="0", ShowScrollbar="true", TabIndex="0", AccessibleLabel='"Waiting now"'), [
         box("dsWaitRow", "Horizontal", [box("dsWaitText", "Vertical", [button("dsWaitOpen", "LookUp(Queues, j = ThisItem.j).t", go, "Parent.Width", "link", Align="Align.Left", PaddingLeft="0", Width="Parent.Width", Height="36", LayoutMinHeight="36"),
             text("dsWaitOld", 'If(IsBlank(ThisItem.oldest), "Nothing waiting", "Oldest scanned " & Text(DateValue(ThisItem.oldest, "en-US"), "dd-mmm-yyyy"))', "Parent.Width", 10, 20, "ColorMute")], FillPortions="1"),
-            text("dsWaitNum", "Text(ThisItem.n)", 70, 18, 44, weight="Bold", Align="Align.Right")], Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="8", LayoutAlignItems="LayoutAlignItems.Center")], "Vertical")
+            text("dsWaitNum", "Text(ThisItem.n)", 70, 18, 44, weight="Bold", Align="Align.Right")], Width="Parent.TemplateWidth", Height="Parent.TemplateHeight", LayoutGap="8", LayoutAlignItems="LayoutAlignItems.Center", PaddingRight="24")], "Vertical")
     return screen("DashboardScreen", "ds", "Dashboard", load_, [heading("ds", "Dashboard"),
         box("dsFilters", "Horizontal", [drop("ddDashYear", '"Year scanned"', "Years", "ThisItem.Value", "First(Years)", "Set(varYear, Self.Selected.Value);\n" + load_, 160)], Height="66"),
         box("dsKpis", "Horizontal", [kpi(k, l) for k, l in (("loaded", "Loaded"), ("valid", "Valid"), ("provisional", "Provisional"), ("rejected", "Rejected"), ("completed", "Completed"))], Height="104", **PANEL),

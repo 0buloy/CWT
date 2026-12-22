@@ -142,251 +142,468 @@ Screens:
                           =Parent.Width - 24
                         Visible: |-
                           =App.Width >= 1000
-                  - aprMenu0:
-                      Control: ModernButton
+                  - aprItem0:
+                      Control: GroupContainer
+                      Variant: AutoLayout
                       Properties:
-                        AccessibleLabel: |-
-                          ="Dashboard"
-                        Text: |-
-                          ="Dashboard"
-                        Icon: |-
-                          ="Home"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =ColorDeep
-                        Color: |-
-                          =Color.White
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        Size: |-
-                          =12
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
+                        LayoutMinWidth: |-
+                          =0
+                        LayoutMinHeight: |-
+                          =0
+                        FillPortions: |-
+                          =0
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - aprMenu0:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Dashboard"
+                              Text: |-
+                                ="Dashboard"
+                              Icon: |-
+                                ="Home"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(DashboardScreen)
+                  - aprItem1:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
-                          =44
+                          =0
                         FillPortions: |-
                           =0
-                        OnSelect: |-
-                          =Navigate(DashboardScreen)
-                  - aprMenu1:
-                      Control: ModernButton
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Intake"
-                        Text: |-
-                          ="Intake"
-                        Icon: |-
-                          ="ArrowUpload"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =ColorDeep
-                        Color: |-
-                          =Color.White
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        Size: |-
-                          =12
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - aprMenu1:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Intake"
+                              Text: |-
+                                ="Intake"
+                              Icon: |-
+                                ="DocumentAdd"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(IntakeScreen)
+                  - aprItem2:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
-                          =44
+                          =0
                         FillPortions: |-
                           =0
-                        OnSelect: |-
-                          =Navigate(IntakeScreen)
-                  - aprMenu2:
-                      Control: ModernButton
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Approvals"
-                        Text: |-
-                          ="Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")
-                        Icon: |-
-                          ="CheckmarkCircle"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =Color.White
-                        Color: |-
-                          =ColorDeep
-                        FontWeight: |-
-                          =FontWeight.Semibold
-                        Size: |-
-                          =12
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
+                        Fill: |-
+                          =Color.White
+                      Children:
+                        - aprMenu2:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Approvals"
+                              Text: |-
+                                ="Approvals" & If(MyWaiting > 0, " (" & MyWaiting & ")")
+                              Icon: |-
+                                ="CheckmarkCircle"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =ColorDeep
+                              FontWeight: |-
+                                =FontWeight.Semibold
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ApprovalsScreen)
+                  - aprItem3:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
-                          =44
+                          =0
                         FillPortions: |-
                           =0
-                        OnSelect: |-
-                          =Navigate(ApprovalsScreen)
-                  - aprMenu3:
-                      Control: ModernButton
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Recon"
-                        Text: |-
-                          ="Recon"
-                        Icon: |-
-                          ="ArrowSwap"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =ColorDeep
-                        Color: |-
-                          =Color.White
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        Size: |-
-                          =12
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - aprMenu3:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Recon"
+                              Text: |-
+                                ="Recon"
+                              Icon: |-
+                                ="ArrowSwap"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ReconScreen)
+                  - aprItem4:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
-                          =44
+                          =0
                         FillPortions: |-
                           =0
-                        OnSelect: |-
-                          =Navigate(ReconScreen)
-                  - aprMenu4:
-                      Control: ModernButton
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Reports"
-                        Text: |-
-                          ="Reports"
-                        Icon: |-
-                          ="DocumentText"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =ColorDeep
-                        Color: |-
-                          =Color.White
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        Size: |-
-                          =12
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - aprMenu4:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Reports"
+                              Text: |-
+                                ="Reports"
+                              Icon: |-
+                                ="DocumentText"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(ReportsScreen)
+                  - aprItem5:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
-                          =44
+                          =0
                         FillPortions: |-
                           =0
-                        OnSelect: |-
-                          =Navigate(ReportsScreen)
-                  - aprMenu5:
-                      Control: ModernButton
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Users"
-                        Text: |-
-                          ="Users"
-                        Icon: |-
-                          ="People"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =ColorDeep
-                        Color: |-
-                          =Color.White
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        Size: |-
-                          =12
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - aprMenu5:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Users"
+                              Text: |-
+                                ="Users"
+                              Icon: |-
+                                ="People"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(UsersScreen)
+                  - aprItem6:
+                      Control: GroupContainer
+                      Variant: AutoLayout
+                      Properties:
+                        LayoutDirection: |-
+                          =LayoutDirection.Horizontal
+                        LayoutAlignItems: |-
+                          =LayoutAlignItems.Stretch
                         LayoutMinWidth: |-
                           =0
                         LayoutMinHeight: |-
-                          =44
+                          =0
                         FillPortions: |-
                           =0
-                        OnSelect: |-
-                          =Navigate(UsersScreen)
-                  - aprMenu6:
-                      Control: ModernButton
-                      Properties:
-                        AccessibleLabel: |-
-                          ="Ask AI"
-                        Text: |-
-                          ="Ask AI"
-                        Icon: |-
-                          ="Chat"
-                        Layout: |-
-                          =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
-                        Align: |-
-                          =Align.Left
-                        Appearance: |-
-                          =ButtonAppearance.Primary
-                        BasePaletteColor: |-
-                          =ColorDeep
-                        Color: |-
-                          =Color.White
-                        FontWeight: |-
-                          =FontWeight.Normal
-                        Size: |-
-                          =12
+                        DropShadow: |-
+                          =DropShadow.None
+                        RadiusTopLeft: |-
+                          =7
+                        RadiusTopRight: |-
+                          =7
+                        RadiusBottomLeft: |-
+                          =7
+                        RadiusBottomRight: |-
+                          =7
                         Width: |-
                           =Parent.Width - 24
                         Height: |-
                           =44
-                        LayoutMinWidth: |-
-                          =0
-                        LayoutMinHeight: |-
-                          =44
-                        FillPortions: |-
-                          =0
-                        OnSelect: |-
-                          =Navigate(AskScreen)
+                        Fill: |-
+                          =ColorDeep
+                      Children:
+                        - aprMenu6:
+                            Control: ModernButton
+                            Properties:
+                              AccessibleLabel: |-
+                                ="Ask AI"
+                              Text: |-
+                                ="Ask AI"
+                              Icon: |-
+                                ="Chat"
+                              Layout: |-
+                                =If(App.Width >= 1000, ButtonLayout.IconBefore, ButtonLayout.IconOnly)
+                              Align: |-
+                                =Align.Left
+                              Appearance: |-
+                                =ButtonAppearance.Transparent
+                              BasePaletteColor: |-
+                                =ColorTeal
+                              Color: |-
+                                =Color.White
+                              FontWeight: |-
+                                =FontWeight.Normal
+                              Size: |-
+                                =12
+                              Width: |-
+                                =Parent.Width
+                              Height: |-
+                                =44
+                              LayoutMinWidth: |-
+                                =0
+                              LayoutMinHeight: |-
+                                =44
+                              FillPortions: |-
+                                =0
+                              OnSelect: |-
+                                =Navigate(AskScreen)
                   - aprSpacer:
                       Control: GroupContainer
                       Variant: AutoLayout
@@ -1150,7 +1367,7 @@ Screens:
                               PaddingLeft: |-
                                 =12
                               PaddingRight: |-
-                                =12
+                                =24
                               PaddingTop: |-
                                 =0
                               PaddingBottom: |-
@@ -1238,7 +1455,7 @@ Screens:
                                     LayoutMinHeight: |-
                                       =0
                                     FillPortions: |-
-                                      =11
+                                      =0
                                     PaddingLeft: |-
                                       =0
                                     PaddingRight: |-
@@ -1249,6 +1466,8 @@ Screens:
                                       =0
                                     Wrap: |-
                                       =false
+                                    Width: |-
+                                      =88
                                     Visible: |-
                                       =App.Width >= 1000
                               - hdPayor:
@@ -1430,7 +1649,7 @@ Screens:
                                     LayoutMinHeight: |-
                                       =0
                                     FillPortions: |-
-                                      =12
+                                      =0
                                     PaddingLeft: |-
                                       =0
                                     PaddingRight: |-
@@ -1441,6 +1660,8 @@ Screens:
                                       =0
                                     Wrap: |-
                                       =false
+                                    Width: |-
+                                      =88
                                     Visible: |-
                                       =App.Width >= 1000
                         - galCertificates:
@@ -1509,7 +1730,7 @@ Screens:
                                     PaddingLeft: |-
                                       =12
                                     PaddingRight: |-
-                                      =12
+                                      =24
                                     PaddingTop: |-
                                       =0
                                     PaddingBottom: |-
@@ -1622,7 +1843,7 @@ Screens:
                                           LayoutMinHeight: |-
                                             =0
                                           FillPortions: |-
-                                            =11
+                                            =0
                                           PaddingLeft: |-
                                             =0
                                           PaddingRight: |-
@@ -1633,6 +1854,8 @@ Screens:
                                             =0
                                           Wrap: |-
                                             =false
+                                          Width: |-
+                                            =88
                                           Visible: |-
                                             =App.Width >= 1000
                                     - rowPayor:
@@ -1855,7 +2078,7 @@ Screens:
                                           LayoutMinHeight: |-
                                             =0
                                           FillPortions: |-
-                                            =12
+                                            =0
                                           PaddingLeft: |-
                                             =0
                                           PaddingRight: |-
@@ -1866,6 +2089,8 @@ Screens:
                                             =0
                                           Wrap: |-
                                             =false
+                                          Width: |-
+                                            =88
                                           Visible: |-
                                             =App.Width >= 1000
                         - aprEmpty:

@@ -16,12 +16,13 @@ public class AgentTests
     Guid Cert(string no, DateTime scan, Stage stage, ValidationStatus v = ValidationStatus.Valid, string payor = "Alon", Guid? by = null) => db.Create(new("ewt_certificate")
     {
         ["ewt_name"] = no, ["ewt_scandate"] = scan, ["ewt_stage"] = C(stage), ["ewt_validation"] = C(v), ["ewt_payorname"] = payor, ["ewt_payortin"] = "900-100-200-00000", ["ewt_payeetin"] = "000-111-222-00000", ["ewt_payorsigntin"] = "900-000-000-00000",
-        ["ewt_uploadedbyid"] = new EntityReference("systemuser", by ?? Guid.NewGuid()), ["ewt_totaltax"] = 10m, ["ewt_totalbase"] = 1000m, ["ewt_sawtyear"] = 2026, ["ewt_sawtquarter"] = 1, ["ewt_periodfrom"] = new DateTime(2026, 1, 1), ["ewt_periodto"] = new DateTime(2026, 3, 31)
+        ["ewt_uploadedbyid"] = new EntityReference("systemuser", by ?? Guid.NewGuid()), ["ewt_totaltax"] = 10.0000000000m, ["ewt_totalbase"] = 1000m, ["ewt_sawtyear"] = 2026, ["ewt_sawtquarter"] = 1, ["ewt_periodfrom"] = new DateTime(2026, 1, 1), ["ewt_periodto"] = new DateTime(2026, 3, 31)
     });
     JsonElement Ask<T>(Guid who, params (string, object)[] p) where T : ApiPlugin, new()
     {
         var before = JsonSerializer.Serialize(Snapshot()); var json = (string)db.Call<T>(who, p)["Json"];
         Assert.Equal(before, JsonSerializer.Serialize(Snapshot())); // the assistant's actions never write
+        Assert.DoesNotContain("0000000", json.Replace("0126-00000", "")); // amounts have two decimals
         foreach (var tin in new[] { "900-100-200", "000-111-222", "900-000-000" }) Assert.DoesNotContain(tin, json);
         return JsonDocument.Parse(json).RootElement;
     }

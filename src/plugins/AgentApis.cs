@@ -61,11 +61,11 @@ namespace EasyWT.Plugins
                 .OrderBy(c => c.Read<DateTime>("ewt_scandate")).ThenBy(c => c.Read<string>("ewt_name"), StringComparer.Ordinal).ToList();
             call.Return("Json", Json.Write(new FoundJson
             {
-                Count = found.Count, TaxWithheld = found.Sum(c => c.Read<decimal>("ewt_totaltax")), Searched = searched + (found.Count > Most ? $"; only the oldest {Most} are shown" : ""),
+                Count = found.Count, TaxWithheld = Money(found.Sum(c => c.Read<decimal>("ewt_totaltax"))), Searched = searched + (found.Count > Most ? $"; only the oldest {Most} are shown" : ""),
                 Shown = found.Take(Most).Select(c => new FoundRow
                 {
                     ControlNumber = c.Read<string>("ewt_name"), Payor = c.Read<string>("ewt_payorname") ?? "", Status = ExportReport.Status(c), Validation = c.Choice<Stage>("ewt_stage") == Stage.Extracting ? "" : c.Choice<ValidationStatus>("ewt_validation").ToString(),
-                    Scanned = Text(c.Read<DateTime>("ewt_scandate")), TaxWithheld = c.Read<decimal>("ewt_totaltax")
+                    Scanned = Text(c.Read<DateTime>("ewt_scandate")), TaxWithheld = Money(c.Read<decimal>("ewt_totaltax"))
                 }).ToList()
             }));
         }
@@ -80,6 +80,8 @@ namespace EasyWT.Plugins
         }
         private static DateTime? Day(string? text, string name) => string.IsNullOrWhiteSpace(text) ? (DateTime?)null : Json.Date(text!.Trim()) ?? throw new RuleException($"{name} must be a date like 2026-01-31.");
         private static bool Has(string? text, string part) => text != null && text.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
+        /// <summary>Dataverse returns ten decimals.</summary>
+        internal static decimal Money(decimal d) => Math.Round(d, 2);
         internal static string Text(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
@@ -135,7 +137,7 @@ namespace EasyWT.Plugins
                 ControlNumber = state.ControlNumber, Payor = c.Read<string>("ewt_payorname") ?? "", Status = ExportReport.Status(c), NextStep = Next(state), YourApproval = Approvals.WhyNot(state, call.Caller.Actor) ?? "You can decide on this in EasyWT.",
                 Validation = state.Stage == Stage.Extracting ? "" : state.Validation.ToString(), Scanned = FindCertificates.Text(c.Read<DateTime>("ewt_scandate")),
                 Period = from is DateTime f && to is DateTime t ? $"{FindCertificates.Text(f)} to {FindCertificates.Text(t)}" : "", SawtQuarter = c.GetAttributeValue<int?>("ewt_sawtquarter") is int q ? $"Q{q} {c.Read<int>("ewt_sawtyear")}" : "",
-                TaxBase = c.Read<decimal>("ewt_totalbase"), TaxWithheld = c.Read<decimal>("ewt_totaltax"), SupportForms = call.Db.All("ewt_supportform", new[] { "ewt_name" }, ("ewt_certificateid", c.Id)).Count,
+                TaxBase = FindCertificates.Money(c.Read<decimal>("ewt_totalbase")), TaxWithheld = FindCertificates.Money(c.Read<decimal>("ewt_totaltax")), SupportForms = call.Db.All("ewt_supportform", new[] { "ewt_name" }, ("ewt_certificateid", c.Id)).Count,
                 ChecksPassed = checks.Count(r => r.Read<bool>("ewt_passed")),
                 FailedChecks = checks.Where(r => !r.Read<bool>("ewt_passed")).Select(r => new FailedCheck { Check = r.Read<string>("ewt_message") ?? "", MakesIt = r.Choice<ValidationStatus>("ewt_iffailed").ToString(), HowToFix = Fixes.TryGetValue(r.Read<string>("ewt_name") ?? "", out var x) ? x : "" }).ToList(),
                 History = state.History.Select(h => new HistoryRow { On = FindCertificates.Text(ManilaDate.FromUtc(h.On)), Action = Actions[h.Action], AtStage = FindCertificates.Names.First(n => n.Value == h.From).Key, Reason = h.Reason ?? "" }).ToList()

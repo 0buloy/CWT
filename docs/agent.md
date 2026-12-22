@@ -29,14 +29,17 @@ It cannot approve, reject, return, correct, upload or pair, and it cannot create
 ## Set up
 
 1. Import the solution. Importing with "publish all customizations" also publishes the assistant, but only its owner can open it until you share it.
-2. Connect the **EasyWT Dataverse** and **EasyWT SharePoint** connection references, then turn on the four **EasyWT Agent** flows.
+2. Set **EasyWT environment address**, see [flows.md](flows.md). Connect the **EasyWT Dataverse** and **EasyWT SharePoint** connection references, then turn on the four **EasyWT Agent** flows.
 3. In Copilot Studio, publish the assistant after each change, share it with the EasyWT users and add the **Teams** channel.
 4. In the **Settings** table, add a row named `AssistantUrl` with the link that opens the assistant in Teams. The Ask AI screen uses it.
 5. The first time someone asks a question, the assistant may ask them to connect their own Dataverse and SharePoint accounts. This happens once per person.
 
-## Open problem
+## Two rules of Copilot Studio that are easy to break
 
-The assistant finds and calls its tools, but Copilot Studio does not yet pass the asking person's Dataverse connection to them, so each tool answers with an error. With the linked connection used directly, the answers were correct. That is not an option for release: everyone would then read data with the rights of the connection's owner. Do not share the assistant until this is solved.
+- The trigger of a tool must be named `manual`, its workflow type must be 1, and the tool must state `mode: Invoker`. Otherwise the assistant does not see the tool.
+- A Dataverse step must use **Perform an unbound action in selected environment** with the address from the **EasyWT environment address** setting. The plain step gets no sign-in for the person asking and fails with 401. Never solve that by using the owner's connection: everyone would then read data with the owner's rights.
+
+`tests/flows_test.py` checks both.
 
 ## Cost
 

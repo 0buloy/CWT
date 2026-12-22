@@ -7,7 +7,7 @@ import base64, datetime as dt, glob, json, pathlib, re, urllib.parse as u
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FLOW = {pathlib.Path(f).name.split("-")[0]: json.load(open(f))["properties"]["definition"] for f in glob.glob(str(ROOT / "solution/src/Workflows/*.json"))}
-SETTINGS = {"ewt_ScanSite": "https://sample.sharepoint.com/sites/EasyWT", "ewt_Folder2307": "/EasyWT Scans/2307", "ewt_FolderSupport": "/EasyWT Scans/Support forms", "ewt_FolderFiles": "/EasyWT Files/Exports", "ewt_FolderArchive": "/EasyWT Files/Archive"}
+SETTINGS = {"ewt_ScanSite": "https://sample.sharepoint.com/sites/EasyWT", "ewt_Folder2307": "/EasyWT Scans/2307", "ewt_FolderSupport": "/EasyWT Scans/Support forms", "ewt_FolderFiles": "/EasyWT Files/Exports", "ewt_FolderArchive": "/EasyWT Files/Archive", "ewt_DataverseUrl": "https://sample.crm5.dynamics.com"}
 ZONE = dt.timedelta(hours=8)
 NET = lambda f: f.replace("yyyy", "%Y").replace("MM", "%m").replace("dd", "%d").replace("HH", "%H").replace("mm", "%M").replace("ss", "%S").replace("T%", "T%")
 iso = lambda s: s if isinstance(s, dt.datetime) else dt.datetime.fromisoformat(s.replace("Z", ""))
@@ -91,7 +91,7 @@ same(r.params(w["Counts"])["item/Year"], 2027, "the year follows the Philippine 
 same(json.loads(r.text(a["Respond_to_the_agent"]["inputs"]["body"]["answer"])), {"today": "2027-01-01", "yourRoles": "TaxUser,Admin", "counts": {"loaded": 5}}, "overview answer")
 r.trigger = {"text": " 2025 "}; same(r.params(w["Counts"])["item/Year"], 2025, "chosen year")
 a, w, r = tool("Findcertificates", body={"text": " Alon ", "text_1": "Mine"})
-same({k: v for k, v in r.params(w["Find"]).items() if k != "actionName"}, {"item/Search": "Alon", "item/Status": "Mine", "item/Validation": "", "item/From": "", "item/To": ""}, "search passes on what was asked")
+same({k: v for k, v in r.params(w["Find"]).items() if k != "actionName"}, {"organization": SETTINGS["ewt_DataverseUrl"], "item/Search": "Alon", "item/Status": "Mine", "item/Validation": "", "item/From": "", "item/To": ""}, "search passes on what was asked")
 r.steps = {"Find": {"error": {"message": "Status must be Mine."}}}; same(r.text(a["Respond_with_the_problem"]["inputs"]["body"]["answer"]), "Error: Status must be Mine.", "a problem comes back as text")
 r.steps = {"Find": None}; same(r.text(a["Respond_with_the_problem"]["inputs"]["body"]["answer"]), "Error: The request could not be completed.", "an unknown problem")
 a, w, r = tool("Preparereport", body={"text": "Custom", "text_3": "2026-01-01", "text_4": "2026-01-31", "text_6": "controlNumber, atc"}, Build={"FileName": "R & D.xlsx", "Content": base64.b64encode(b"PK").decode(), "RowCount": 3})
@@ -107,5 +107,6 @@ for name, d in FLOW.items():
 for f in (pathlib.Path(__file__).parent.parent / "solution/src/Workflows").glob("EasyWTAgent*.json"):
     refs = json.loads(f.read_text())["properties"]["connectionReferences"]
     same({r["runtimeSource"] for r in refs.values()}, {"invoker"}, f.name + " uses the connection of the person asking")
+    same([a["inputs"]["host"]["operationId"] for a in json.loads(f.read_text())["properties"]["definition"]["actions"]["Work"]["actions"].values() if a["type"] == "OpenApiConnection" and "dataverse" in a["inputs"]["host"]["connectionName"] and not a["inputs"]["parameters"].get("organization", "").endswith("(ewt_DataverseUrl)')")], [], f.name + " names the environment")
     same("<ModernFlowType>1<" in f.with_name(f.name + ".data.xml").read_text(), True, f.name + " is an agent workflow")
 print(f"{checks} flow checks passed")

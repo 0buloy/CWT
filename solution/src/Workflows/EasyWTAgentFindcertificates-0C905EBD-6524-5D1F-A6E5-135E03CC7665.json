@@ -22,6 +22,14 @@
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "EasyWT environment address (ewt_DataverseUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_DataverseUrl",
+            "description": "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"
+          }
         }
       },
       "triggers": {
@@ -85,9 +93,10 @@
                 "host": {
                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "PerformUnboundAction"
+                  "operationId": "PerformUnboundActionWithOrganization"
                 },
                 "parameters": {
+                  "organization": "@parameters('EasyWT environment address (ewt_DataverseUrl)')",
                   "actionName": "ewt_FindCertificates",
                   "item/Search": "@trim(coalesce(triggerBody()?['text'], ''))",
                   "item/Status": "@trim(coalesce(triggerBody()?['text_1'], ''))",

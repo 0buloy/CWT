@@ -103,6 +103,7 @@ ENV = {
     "ewt_FolderSupport": ("EasyWT support form folder", "Folder for support form scans, for example /EasyWT Scans/Support forms"),
     "ewt_FolderFiles": ("EasyWT files folder", "Folder for SAWT files and Excel exports, for example /EasyWT Files/Exports"),
     "ewt_FolderArchive": ("EasyWT archive folder", "Folder for copies of completed scans, for example /EasyWT Files/Archive"),
+    "ewt_DataverseUrl": ("EasyWT environment address", "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"),
     "ewt_Model2307": ("EasyWT 2307 model", "Id of the published AI Builder model that reads 2307 certificates"),
     "ewt_ModelSupport": ("EasyWT support form model", "Id of the published AI Builder model that reads support forms"),
 }
@@ -298,6 +299,10 @@ def agent_flow(inputs, actions, answer):
     def respond(after, text): return {"runAfter": after, "type": "Response", "kind": "Skills", "inputs": {"statusCode": 200, "body": {"answer": text}, "schema": {"type": "object", "properties": {"answer": {"title": "answer", "type": "string", "x-ms-content-hint": "TEXT", "x-ms-dynamically-added": True}}, "additionalProperties": {}}}, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}}
     calls = [n for n, a in actions.items() if a["type"] == "OpenApiConnection"]
     problem = "@concat('Error: ', coalesce(" + ", ".join(f"body('{n}')?['error']?['message']" for n in calls) + ", 'The request could not be completed.'))"
+    # The plain step gets no sign-in for the person asking (401). This one names the environment and does; it does not accept "current".
+    for a in actions.values():
+        if a["type"] == "OpenApiConnection" and a["inputs"]["host"]["operationId"] == "PerformUnboundAction":
+            a["inputs"]["host"]["operationId"] = "PerformUnboundActionWithOrganization"; a["inputs"]["parameters"] = {"organization": env("ewt_DataverseUrl"), **a["inputs"]["parameters"]}
     # Copilot Studio only accepts a workflow whose trigger is named "manual".
     return definition(("manual", trigger), {
         "Work": {"runAfter": {}, "type": "Scope", "actions": actions}, "Respond_to_the_agent": respond(ok("Work"), answer), "Respond_with_the_problem": respond({"Work": ["Failed", "TimedOut"]}, problem)}, person=True)

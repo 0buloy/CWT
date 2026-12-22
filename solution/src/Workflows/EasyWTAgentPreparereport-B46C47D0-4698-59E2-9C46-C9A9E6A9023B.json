@@ -47,6 +47,14 @@
             "schemaName": "ewt_FolderFiles",
             "description": "Folder for SAWT files and Excel exports, for example /EasyWT Files/Exports"
           }
+        },
+        "EasyWT environment address (ewt_DataverseUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_DataverseUrl",
+            "description": "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"
+          }
         }
       },
       "triggers": {
@@ -142,9 +150,10 @@
                 "host": {
                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "PerformUnboundAction"
+                  "operationId": "PerformUnboundActionWithOrganization"
                 },
                 "parameters": {
+                  "organization": "@parameters('EasyWT environment address (ewt_DataverseUrl)')",
                   "actionName": "ewt_ExportReport",
                   "item/Report": "@toLower(trim(coalesce(triggerBody()?['text'], '')))",
                   "item/OptionsJson": "@string(outputs('Options'))"

@@ -21,10 +21,11 @@ All flows are in the EasyWT solution and are imported switched off. They hold no
    | EasyWT Scans | `2307`, `Support forms` |
    | EasyWT Files | `Exports`, `Archive` |
 
-2. In **Solutions > EasyWT > Environment variables**, set the scan settings listed in [ai-model.md](ai-model.md) and these two:
+2. In **Solutions > EasyWT > Environment variables**, set the scan settings listed in [ai-model.md](ai-model.md) and these three:
 
    | Setting | Value |
    |---|---|
+   | EasyWT environment address | `https://<your environment>.crm5.dynamics.com`, used by the assistant |
    | EasyWT files folder | `/EasyWT Files/Exports` |
    | EasyWT archive folder | `/EasyWT Files/Archive` |
 

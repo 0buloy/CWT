@@ -22,6 +22,14 @@
         "$authentication": {
           "defaultValue": {},
           "type": "SecureObject"
+        },
+        "EasyWT environment address (ewt_DataverseUrl)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ewt_DataverseUrl",
+            "description": "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"
+          }
         }
       },
       "triggers": {
@@ -57,9 +65,10 @@
                 "host": {
                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "PerformUnboundAction"
+                  "operationId": "PerformUnboundActionWithOrganization"
                 },
                 "parameters": {
+                  "organization": "@parameters('EasyWT environment address (ewt_DataverseUrl)')",
                   "actionName": "ewt_GetMyAccess"
                 },
                 "authentication": "@parameters('$authentication')"
@@ -76,9 +85,10 @@
                 "host": {
                   "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                   "connectionName": "shared_commondataserviceforapps",
-                  "operationId": "PerformUnboundAction"
+                  "operationId": "PerformUnboundActionWithOrganization"
                 },
                 "parameters": {
+                  "organization": "@parameters('EasyWT environment address (ewt_DataverseUrl)')",
                   "actionName": "ewt_GetDashboard",
                   "item/Year": "@int(if(empty(trim(coalesce(triggerBody()?['text'], ''))), substring(convertFromUtc(utcNow(), 'Singapore Standard Time', 'yyyy-MM-dd'), 0, 4), trim(coalesce(triggerBody()?['text'], ''))))"
                 },

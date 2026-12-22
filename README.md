@@ -1,1 +1,23 @@
-# CWT
+# EasyWT
+
+Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataverse, Power Automate, AI Builder and a Copilot Studio agent. It captures BIR Form 2307 certificates, checks and approves them, produces the SAWT DAT file and reconciles against Oracle.
+
+## Status
+
+| Stage | State |
+|---|---|
+| 1. Clickable UI prototype | Built, waiting for approval |
+| 2. Rules library and tests | Not started |
+| 3. Dataverse solution | Not started |
+| 4. AI Builder model and intake flow | Not started |
+| 5. Canvas app and remaining flows | Not started |
+| 6. Copilot Studio agent | Not started |
+| 7. Deployment guide and UAT script | Not started |
+
+## Try the prototype
+
+Open `prototype/index.html` in a browser. All data is made up and resets on reload. Use "Viewing as" to switch role.
+
+## Documents
+
+- [Decisions, rules and open items](docs/decisions.md)

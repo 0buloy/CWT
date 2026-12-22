@@ -60,6 +60,7 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | 7 | A 2307 for January of this year scanned in January or February goes to Q4 of last year, so it fails the taxable-year check. The same happens to a prior-year 2307 scanned from April 16. Is that right? | Marked Invalid for a person to handle |
 | 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | One line per certificate and ATC |
 | 9 | Which Oracle column holds the reference number on the support form: Transaction Number or SI Number? | Transaction Number. Change it in the `OracleReferenceColumn` setting |
+| 10 | A support form cannot be paired with a certificate that is already completed. If the form arrives late, recon reports its references as Pending 2307. Should a Tax User be able to pair it afterwards? | Not possible. Pair before the last approval |
 
 ## Rules added while building the library
 

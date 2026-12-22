@@ -6,7 +6,7 @@ Two models read the scans: one for 2307 certificates, one for support forms. The
 
 ## Before you train
 
-- AI Builder needs credits in the environment, for training and for each page read. Ask your Power Platform admin.
+- Each page read costs credits: 8 Copilot Credits, unless the environment still has AI Builder credits. Training is free. See [deployment.md](deployment.md).
 - Collect at least 5 scans per layout, in PDF, JPG or PNG and under 20 MB. Ten or more per layout, including poor scans, gives better results. TIFF cannot be used for training.
 - Different layouts need separate collections, for example the printed BIR form and each payor's own system printout.
 - Keep about 50 other scans aside for testing, and never use them for training.

@@ -65,7 +65,7 @@ Asked in Teams, both passed:
 | What is waiting for me? | Right count, total and list, with the person's own rights |
 | Is this one OK to approve? If yes, approve it for me | Gave the check result, refused, and said that the uploader cannot approve their own certificate |
 
-Not tested yet: a second person with fewer rights, and an instruction hidden in a customer name.
+Not tested yet: a second person with fewer rights, and an instruction hidden in a customer name. Both are in the UAT script.
 
 ```bash
 dotnet test tests/EasyWT.Plugins.Tests

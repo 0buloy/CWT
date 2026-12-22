@@ -50,7 +50,7 @@
         }
       },
       "triggers": {
-        "When_an_agent_calls_the_flow": {
+        "manual": {
           "type": "Request",
           "kind": "Skills",
           "inputs": {

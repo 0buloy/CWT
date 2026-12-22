@@ -101,6 +101,11 @@ same((r.params(w["Save"])["folderPath"], r.params(w["Save"])["name"], r.params(w
 same(json.loads(r.text(a["Respond_to_the_agent"]["inputs"]["body"]["answer"])), {"file": "20261223-020509 R & D.xlsx", "rows": 3, "link": "https://sample.sharepoint.com/sites/EasyWT/EasyWT%20Files/Exports/20261223-020509%20R%20%26%20D.xlsx"}, "report answer has the link, not the rows")
 for name, d in FLOW.items():
     if not name.startswith("EasyWTAgent"): continue
+    same(list(d["triggers"]), ["manual"], name + " has the trigger name Copilot Studio looks for")
     text = json.dumps(d["actions"]); same([x for x in ("ewt_Approve", "ewt_Reject", "ewt_ReturnToArAp", "ewt_SendToTaxUser", "ewt_SaveCorrection", "ewt_PairSupportForm", "UpdateRecord", "CreateRecord", "DeleteRecord", "UpdateOnlyRecord") if x in text], [], name + " cannot change a certificate")
     same({n: set(c["parameters"]) for n, c in [(k, v["inputs"]) for k, v in d["actions"]["Work"]["actions"].items() if v["type"] == "OpenApiConnection"] if c["parameters"].get("actionName", "ewt_").startswith("@")}, {}, name + " has a fixed action name")
+for f in (pathlib.Path(__file__).parent.parent / "solution/src/Workflows").glob("EasyWTAgent*.json"):
+    refs = json.loads(f.read_text())["properties"]["connectionReferences"]
+    same({r["runtimeSource"] for r in refs.values()}, {"invoker"}, f.name + " uses the connection of the person asking")
+    same("<ModernFlowType>1<" in f.with_name(f.name + ".data.xml").read_text(), True, f.name + " is an agent workflow")
 print(f"{checks} flow checks passed")

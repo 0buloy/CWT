@@ -298,7 +298,8 @@ def agent_flow(inputs, actions, answer):
     def respond(after, text): return {"runAfter": after, "type": "Response", "kind": "Skills", "inputs": {"statusCode": 200, "body": {"answer": text}, "schema": {"type": "object", "properties": {"answer": {"title": "answer", "type": "string", "x-ms-content-hint": "TEXT", "x-ms-dynamically-added": True}}, "additionalProperties": {}}}, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}}
     calls = [n for n, a in actions.items() if a["type"] == "OpenApiConnection"]
     problem = "@concat('Error: ', coalesce(" + ", ".join(f"body('{n}')?['error']?['message']" for n in calls) + ", 'The request could not be completed.'))"
-    return definition(("When_an_agent_calls_the_flow", trigger), {
+    # Copilot Studio only accepts a workflow whose trigger is named "manual".
+    return definition(("manual", trigger), {
         "Work": {"runAfter": {}, "type": "Scope", "actions": actions}, "Respond_to_the_agent": respond(ok("Work"), answer), "Respond_with_the_problem": respond({"Work": ["Failed", "TimedOut"]}, problem)}, person=True)
 
 asked = lambda k: f"trim(coalesce(triggerBody()?['{k}'], ''))"

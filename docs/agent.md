@@ -34,9 +34,13 @@ It cannot approve, reject, return, correct, upload or pair, and it cannot create
 4. In the **Settings** table, add a row named `AssistantUrl` with the link that opens the assistant in Teams. The Ask AI screen uses it.
 5. The first time someone asks a question, the assistant may ask them to connect their own Dataverse and SharePoint accounts. This happens once per person.
 
+## Open problem
+
+The assistant finds and calls its tools, but Copilot Studio does not yet pass the asking person's Dataverse connection to them, so each tool answers with an error. With the linked connection used directly, the answers were correct. That is not an option for release: everyone would then read data with the rights of the connection's owner. Do not share the assistant until this is solved.
+
 ## Cost
 
-This harness uses Copilot Credits for building, testing and every question, also for people with a Microsoft 365 Copilot license. Microsoft estimates 100 to 300 credits for a light task. Set a monthly limit for the agent in the Power Platform admin center under **Licensing > Copilot Studio**, with **Stop usage** on.
+This harness uses Copilot Credits for building, testing and every question, also for people with a Microsoft 365 Copilot license. Microsoft estimates 100 to 300 credits for a light task. Our first test questions used 1 to 6 credits each. Set a monthly limit for the agent in the Power Platform admin center under **Licensing > Copilot Studio**, with **Stop usage** on.
 
 ## Tests
 

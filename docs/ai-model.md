@@ -33,7 +33,7 @@ A model trained on five certificates from five payors scored 42%, because every 
 
 Follow the same steps with the name `EasyWT support form reader` and the text of [prompt-support.txt](prompt-support.txt). Put its id in the setting **EasyWT support form model**.
 
-- **Nobody approves a support form, and its lines cannot be corrected in the app.** They go straight into reconciliation. Read the file's details on Intake: **Please check** lists what may be wrong.
+- **Nobody approves a support form, and its lines cannot be corrected in the app.** They go straight into reconciliation. **Please check** lists what may be wrong. It shows in the file's details on Intake, and in amber on the certificate's **Support form** tab in Review.
 - EasyWT warns when the lines do not add up to the totals printed on the form, a reference or CWT amount is missing, a date is unreadable, or the payor's TIN differs from the 2307 it is paired with. A form without printed totals does not get the first check.
 - In our test, eight clean made-up forms were read without a mistake. On three fax-quality copies every reference, date and CWT was right, two tax bases were one digit off and every TIN was wrong. The total check finds the first, the comparison with the 2307 the second.
 - The layouts customers really use have not been tried yet.

@@ -63,7 +63,7 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | 10 | A support form cannot be paired with a certificate that is already completed. If the form arrives late, recon reports its references as Pending 2307. Should a Tax User be able to pair it afterwards? | Not possible. Pair before the last approval |
 | 11 | Must the nature of income match the official ATC wording exactly? Payors often write their own | Yes, otherwise Invalid |
 | 12 | Some payors print the ATC once, above several income lines. May those lines take the code from above? | No. A line without a code is Invalid |
-| 13 | Should a person approve support forms, or be able to correct their lines, before they are used in recon? | No. Doubts are listed in the file's details on Intake |
+| 13 | Should a person approve support forms, or be able to correct their lines, before they are used in recon? | No. Doubts are shown on Intake and on Review's Support form tab |
 
 ## Rules added while building the library
 

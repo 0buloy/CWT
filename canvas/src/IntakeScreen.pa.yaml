@@ -1878,7 +1878,7 @@ Screens:
                               Items: |-
                                 =Sort(Filter('Intake files', StartsWith('File name', txtFile.Text), ddIntake.Selected.any || 'Status (ewt_status)' = ddIntake.Selected.v), 'Created On', SortOrder.Descending)
                               TemplateSize: |-
-                                =52
+                                =76
                               TemplatePadding: |-
                                 =0
                               FillPortions: |-
@@ -1947,7 +1947,7 @@ Screens:
                                           Size: |-
                                             =11
                                           Height: |-
-                                            =46
+                                            =70
                                           Color: |-
                                             =ColorInk
                                           FontWeight: |-
@@ -1978,7 +1978,7 @@ Screens:
                                           Size: |-
                                             =11
                                           Height: |-
-                                            =46
+                                            =70
                                           Color: |-
                                             =ColorInk
                                           FontWeight: |-
@@ -2075,7 +2075,7 @@ Screens:
                                           Size: |-
                                             =11
                                           Height: |-
-                                            =46
+                                            =70
                                           Color: |-
                                             =ColorInk
                                           FontWeight: |-
@@ -2182,7 +2182,7 @@ Screens:
                                           Size: |-
                                             =11
                                           Height: |-
-                                            =46
+                                            =70
                                           Color: |-
                                             =ColorInk
                                           FontWeight: |-
@@ -2202,7 +2202,7 @@ Screens:
                                           PaddingBottom: |-
                                             =0
                                           Wrap: |-
-                                            =false
+                                            =true
                                           Visible: |-
                                             =App.Width >= 1000
                                     - inBxAct:

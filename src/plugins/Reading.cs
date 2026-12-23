@@ -28,17 +28,17 @@ namespace EasyWT.Plugins
             catch (Exception e) when (e is XmlException || e is FormatException) { throw new RuleException("The AI reading could not be read."); }
             foreach (var (part, target) in new[] { ("labels", labels), ("tables", tables) })
                 foreach (var e in Children(Child(root, part))) target[Name(e)] = e;
-            if (labels.Count == 0 && Child(root, "IncomePayments") != null) TakeAnswer(root);
+            if (labels.Count == 0) foreach (var table in new[] { "IncomePayments", "SupportLines" }) if (Child(root, table) != null) TakeAnswer(root, table);
             if (labels.Count == 0) throw new RuleException("The AI reading has no fields. Check that the right prompt or model is selected and published.");
         }
 
         /// <summary>A prompt answers with plain values and no confidence, so a person checks every certificate it reads.</summary>
-        private void TakeAnswer(XElement root)
+        private void TakeAnswer(XElement root, string table)
         {
             XElement Cell(XElement e) => new XElement("cell", new XAttribute("item", Name(e)), new XElement("value", e.Value));
             lowest = 0m;
             foreach (var e in Children(root).Where(e => !e.HasElements)) labels[Name(e).Replace("Signed", "Signature")] = Cell(e);
-            tables["IncomePayments"] = new XElement("table", new XElement("entries", Children(Child(root, "IncomePayments")).Select(line => new XElement("entry", Children(line).Select(Cell)))));
+            tables[table] = new XElement("table", new XElement("entries", Children(Child(root, table)).Select(line => new XElement("entry", Children(line).Select(Cell)))));
             var unsure = Child(root, "Unsure")?.DescendantsAndSelf().Where(e => !e.HasElements && !string.IsNullOrWhiteSpace(e.Value)).Select(e => e.Value.Trim()).ToList();
             if (unsure?.Count > 0) Problems.Add("the AI was unsure about " + string.Join(", ", unsure));
         }
@@ -70,10 +70,34 @@ namespace EasyWT.Plugins
             var lines = Rows("SupportLines", "Reference", "RefDate", "TaxBase", "Vat", "Cwt").Where(r => !(r.Text("Reference") ?? "").TrimStart().StartsWith("total", StringComparison.OrdinalIgnoreCase))
                 .Select(r => new SupportLineJson
                 {
-                    Reference = r.Text("Reference"), RefDate = ParseDate(r.Text("RefDate"))?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    TaxBase = Amount(r, "TaxBase") ?? 0m, Vat = Amount(r, "Vat") ?? 0m, Cwt = Amount(r, "Cwt", true) ?? 0m
+                    Reference = Reference(r), RefDate = LineDate(r)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    TaxBase = Amount(r, "TaxBase", signed: true) ?? 0m, Vat = Amount(r, "Vat", signed: true) ?? 0m, Cwt = Amount(r, "Cwt", true, true) ?? 0m
                 }).ToList();
-            return new SupportFormJson { PayorName = Field("PayorName"), PayorTin = Field("PayorTin"), Lines = lines };
+            // Nobody corrects a support form, so the totals printed on it are the best check on the lines.
+            CheckTotal("TotalTaxBase", "tax base", lines.Sum(l => l.TaxBase)); CheckTotal("TotalVat", "VAT", lines.Sum(l => l.Vat)); CheckTotal("TotalCwt", "CWT", lines.Sum(l => l.Cwt));
+            return new SupportFormJson { PayorName = Field("PayorName"), PayorTin = Tin("PayorTin"), Lines = lines };
+        }
+
+        private string? Reference(Row row)
+        {
+            var text = row.Text("Reference");
+            if (text == null) Doubt($"Line {row.Number}: Reference was not read");
+            return text;
+        }
+
+        private DateTime? LineDate(Row row)
+        {
+            var text = row.Text("RefDate"); var date = ParseDate(text);
+            if (text != null && date == null) Doubt($"Line {row.Number}: RefDate is not a date: {EntityText.Cut(text, 40)}");
+            return date;
+        }
+
+        private void CheckTotal(string name, string what, decimal sum)
+        {
+            var text = Field(name); if (text == null) return;
+            var total = ParseSigned(text); string Show(decimal d) => d.ToString("#,##0.00", CultureInfo.InvariantCulture);
+            if (total == null) Doubt($"{name} was not read: {EntityText.Cut(text, 40)}");
+            else if (total != sum) Doubt($"the lines add up to {what} {Show(sum)}, but the form's total is {Show(total.Value)}");
         }
 
         private void Doubt(string problem) { lowest = 0m; Problems.Add(problem); }
@@ -132,12 +156,19 @@ namespace EasyWT.Plugins
             return rows;
         }
 
-        private decimal? Amount(Row row, string column, bool needed = false)
+        private decimal? Amount(Row row, string column, bool needed = false, bool signed = false)
         {
             var text = row.Text(column);
-            var amount = ParseAmount(text);
+            var amount = signed ? ParseSigned(text) : ParseAmount(text);
             if (amount == null && (text != null || needed)) Doubt($"Line {row.Number}: {column} was not read{(text == null ? "" : ": " + EntityText.Cut(text, 40))}");
             return amount;
+        }
+
+        /// <summary>Support forms can list a credit memo, as -100.00 or (100.00).</summary>
+        public static decimal? ParseSigned(string? text)
+        {
+            var s = Regex.Match(text ?? "", @"^\s*(?:-(?<n>.*\d.*)|\((?<n>.*)\))\s*$");
+            return s.Success ? -ParseAmount(s.Groups["n"].Value) : ParseAmount(text);
         }
 
         /// <summary>Accepts 1,234.50 with stray spaces or a peso sign. A dash means nothing was entered.</summary>

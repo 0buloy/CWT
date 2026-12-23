@@ -1,6 +1,6 @@
 # Reading the scans and the intake flows
 
-Two readers turn scans into data. A Copilot Studio prompt reads 2307 certificates. An AI Builder model reads support forms; it is not trained yet. The flows pass each raw result to `ewt_SaveReading`, which converts dates and amounts, checks the certificate and routes it.
+Two Copilot Studio prompts turn scans into data: one reads 2307 certificates, the other support forms. The flows pass each raw result to `ewt_SaveReading`, which converts dates and amounts, checks the certificate and routes it.
 
 **Field names must match the lists below exactly.** A name that differs is treated as not read.
 
@@ -29,11 +29,14 @@ If you change a field name, change `src/plugins/Reading.cs` and the prompt toget
 
 A model trained on five certificates from five payors scored 42%, because every payor fills in the form differently. The prompt needed no training and read the same kind of scan far better. `ewt_SaveReading` still accepts the result of an AI Builder 2307 model with the same field names, plus `PayorSignature` and `PayeeSignature` for the two signatures.
 
-## Train the support form model
+## Set up the support form prompt
 
-Collect at least 5 scans per layout, in PDF, JPG or PNG and under 20 MB. For practice scans, run `node data/scans/make.js <folder>`. Training is free; reading costs 8 Copilot Credits a page.
+Follow the same steps with the name `EasyWT support form reader` and the text of [prompt-support.txt](prompt-support.txt). Put its id in the setting **EasyWT support form model**.
 
-In [make.powerapps.com](https://make.powerapps.com): **AI hub > AI models > Extract custom information from documents > Create custom model**, then **Fixed template documents**. Tag every scan, **Train** and **Publish**. Fields: `PayorName`, `PayorTin`. Table `SupportLines` with columns `Reference`, `RefDate`, `TaxBase`, `Vat`, `Cwt`.
+- **Nobody approves a support form, and its lines cannot be corrected in the app.** They go straight into reconciliation. Read the file's details on Intake: **Please check** lists what may be wrong.
+- EasyWT warns when the lines do not add up to the totals printed on the form, a reference or CWT amount is missing, a date is unreadable, or the payor's TIN differs from the 2307 it is paired with. A form without printed totals does not get the first check.
+- In our test, eight clean made-up forms were read without a mistake. On three fax-quality copies every reference, date and CWT was right, two tax bases were one digit off and every TIN was wrong. The total check finds the first, the comparison with the 2307 the second.
+- The layouts customers really use have not been tried yet.
 
 ## Set up SharePoint
 
@@ -52,14 +55,14 @@ In **Solutions > EasyWT > Environment variables**:
 | EasyWT 2307 folder | `/EasyWT Scans/2307` |
 | EasyWT support form folder | `/EasyWT Scans/Support forms` |
 | EasyWT 2307 model | The id of the prompt, see above |
-| EasyWT support form model | The model's id: the last part of the address on its details page |
+| EasyWT support form model | The id of the support form prompt |
 
 Then open **Connection references**, connect **EasyWT SharePoint** and **EasyWT Dataverse**, and turn on both flows. The Dataverse connection must use an account with the EasyWT Service role.
 
 ## What the flows do
 
 1. A new file starts the flow, which computes its hash and registers it. A repeated file stops here as Duplicate.
-2. The prompt reads a 2307, or AI Builder reads a support form.
+2. The prompt for that kind of document reads it.
 3. The result is saved. A 2307 read by the prompt goes to Needs review. After a person has checked it, it goes to the Tax Approver.
 4. If anything fails, the file shows as Failed with the reason. Resubmitting the same flow run keeps the control number.
 

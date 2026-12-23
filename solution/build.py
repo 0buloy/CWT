@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.5.0.2"
+VERSION = "1.6.0.0"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -105,7 +105,7 @@ ENV = {
     "ewt_FolderArchive": ("EasyWT archive folder", "Folder for copies of completed scans, for example /EasyWT Files/Archive"),
     "ewt_DataverseUrl": ("EasyWT environment address", "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"),
     "ewt_Model2307": ("EasyWT 2307 model", "Id of the saved Copilot Studio prompt that reads 2307 certificates"),
-    "ewt_ModelSupport": ("EasyWT support form model", "Id of the published AI Builder model that reads support forms"),
+    "ewt_ModelSupport": ("EasyWT support form model", "Id of the saved Copilot Studio prompt that reads support forms"),
 }
 CONNECTIONS = {"ewt_SharePoint": ("EasyWT SharePoint", "shared_sharepointonline"), "ewt_Dataverse": ("EasyWT Dataverse", "shared_commondataserviceforapps"), "ewt_Outlook": ("EasyWT Outlook", "shared_office365")}
 FLOWS = {  # name -> function that builds it, below
@@ -232,16 +232,11 @@ def reply(after, secret=False, **values):
 def every(frequency, interval, **more): return "Schedule", {"type": "Recurrence", "recurrence": {"frequency": frequency, "interval": interval, "timeZone": ZONE, **more}}
 
 def intake(folder, model, support):
-    """Watches one folder: hash, register, read, save. A prompt reads 2307s, an AI Builder model reads support forms. Any failure is shown on the Intake screen."""
-    mime = "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))"
+    """Watches one folder: hash, register, read, save. A Copilot Studio prompt does the reading. Any failure is shown on the Intake screen."""
     register = {"FileName": "@triggerBody()?['{FilenameWithExtension}']", "FileHash": "@outputs('Get_file_hash')?['body/Hash']", "DocumentUrl": "@triggerBody()?['{Link}']", "UploadedByEmail": "@triggerBody()?['Author']?['Email']", "IsSupportForm": support}
-    if support:
-        read = step(DV, "aibuilderpredict_formsprocessing", {"recordId": env(model), "item/requestv2/mimeType": mime, "item/requestv2/base64Encoded": "@body('Get_file_content')"}, None, True)
-        result = {"labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']", "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"}
-    else:
-        # The input of the prompt must be named "Document input". Its answer is the JSON text itself.
-        read = step(DV, "aibuilderpredict_customprompt", {"recordId": env(model), "item/requestv2/Document_20input/base64Encoded": "@body('Get_file_content')"}, None, True)
-        result = "@outputs('Read_document')?['body/responsev2/predictionOutput/text']"
+    # The input of the prompt must be named "Document input". Its answer is the JSON text itself.
+    read = step(DV, "aibuilderpredict_customprompt", {"recordId": env(model), "item/requestv2/Document_20input/base64Encoded": "@body('Get_file_content')"}, None, True)
+    result = "@outputs('Read_document')?['body/responsev2/predictionOutput/text']"
     process = {
         "Get_file_content": step(SP, "GetFileContent", {"dataset": env("ewt_ScanSite"), "id": "@triggerBody()?['{Identifier}']", "inferContentType": True}, None, True),
         "Get_file_hash": act("ewt_GetFileHash", {"Content": "@base64(body('Get_file_content'))"}, ok("Get_file_content"), True),

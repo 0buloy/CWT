@@ -267,6 +267,47 @@ public class ApiTests
         Assert.Equal(new DateTime(2026, 1, 5), Assert.Single(db.Rows("ewt_supportline"))["ewt_refdate"]);
     }
 
+    // Shape of the answer from the support form prompt.
+    (string Detail, List<Entity> Lines, string File) ReadSupport(string lines, string totalCwt = "", string tin = "900-100-200-00000", string unsure = "[]")
+    {
+        var file = (string)Register(support: true)["IntakeFileId"];
+        db.Call<SaveReading>(svc, ("IntakeFileId", file), ("PredictionJson", $$$"""{"PayorName":"Alon Corp","PayorTin":"{{{tin}}}","SupportLines":[{{{lines}}}],"TotalTaxBase":"","TotalVat":"","TotalCwt":"{{{totalCwt}}}","Unsure":{{{unsure}}}}"""));
+        return (db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? "", db.Rows("ewt_supportline").ToList(), file);
+    }
+    const string Good = """{"Reference":"SI-1","RefDate":"01052026","TaxBase":"600.00","Vat":"72.00","Cwt":"6.00"},{"Reference":"SI-2","RefDate":"01062026","TaxBase":"400.00","Vat":"48.00","Cwt":"4.00"}""";
+    [Fact] public void Support_prompt_answer_is_stored()
+    {
+        var (detail, lines, _) = ReadSupport(Good, "10.00"); Assert.Equal("Support form with no matching 2307", detail);
+        Assert.Equal([("SI-1", new DateTime(2026, 1, 5), 600m, 72m, 6m), ("SI-2", new DateTime(2026, 1, 6), 400m, 48m, 4m)], lines.Select(l => ((string)l["ewt_name"], (DateTime)l["ewt_refdate"], (decimal)l["ewt_taxbase"], (decimal)l["ewt_vat"], (decimal)l["ewt_cwt"])));
+        Assert.Equal("90010020000000", Assert.Single(db.Rows("ewt_supportform"))["ewt_payortin"]);
+    }
+    [Theory, InlineData(Good, "11.00", "the lines add up to CWT 10.00, but the form's total is 11.00"), InlineData(Good, "1O.00", "TotalCwt was not read: 1O.00"),
+     InlineData("""{"Reference":"","RefDate":"13452026","TaxBase":"5","Vat":"","Cwt":"1"}""", "1.00", "Line 1: Reference was not read; Line 1: RefDate is not a date: 13452026"), InlineData("""{"Reference":"SI-1","RefDate":"","TaxBase":"5","Vat":"","Cwt":""}""", "", "Line 1: Cwt was not read")]
+    public void Support_form_problems_are_listed_and_survive_pairing(string lines, string total, string problem)
+    {
+        var cert = Scan(Data()); var (detail, _, file) = ReadSupport(lines, total); Assert.Contains("Please check: ", detail); Assert.Contains(problem, detail);
+        db.Call<PairSupportForm>(tax, ("IntakeFileId", file), ("CertificateId", cert)); var after = (string)db.Row("ewt_intakefile", file)["ewt_detail"];
+        Assert.StartsWith("Paired by hand. Please check: ", after); Assert.Contains(problem, after);
+    }
+    [Theory, InlineData("900-100-200-00000", false), InlineData("900-100-200-00001", false), InlineData("", false), InlineData("890-100-200-00000", true)]
+    public void Support_form_of_another_payor_is_pointed_out(string tin, bool noted)
+    {
+        const string warning = "the payor TIN on the form is 89010020000000, but on the 2307 it is ";
+        var cert = Scan(Data()); var (_, _, file) = ReadSupport(Good, "10.00", tin); db.Call<PairSupportForm>(tax, ("IntakeFileId", file), ("CertificateId", cert));
+        var detail = (string)db.Row("ewt_intakefile", file)["ewt_detail"]; Assert.Equal(noted, detail.Contains(warning)); if (!noted) Assert.Equal("Paired by hand", detail);
+        var number = (string)Certificate(cert)["ewt_name"];
+        var other = db.Call<RegisterDocument>(svc, ("FileName", number + " support.pdf"), ("FileHash", "T"), ("DocumentUrl", "https://example.com/t"), ("UploadedByEmail", "tax@example.com"), ("IsSupportForm", true))["IntakeFileId"];
+        db.Call<SaveSupportForm>(svc, ("IntakeFileId", other), ("DataJson", $$"""{"payorTin":"{{tin.Replace("-", "")}}","lines":[{"reference":"S1","cwt":1}]}"""), ("CertificateId", cert));
+        Assert.Equal(noted, (db.Row("ewt_intakefile", (string)other).GetAttributeValue<string>("ewt_detail") ?? "").StartsWith("Please check: " + warning));
+    }
+    [Fact] public void Support_form_with_a_credit_memo()
+    {
+        var (detail, lines, _) = ReadSupport("""{"Reference":"SI-1","TaxBase":"600.00","Cwt":"6.00"},{"Reference":"CM-1","TaxBase":"(100.00)","Cwt":"-1.00"}""", "5.00");
+        Assert.DoesNotContain("Please check", detail); Assert.Equal([6m, -1m], lines.Select(l => (decimal)l["ewt_cwt"]));
+    }
+    [Theory, InlineData("-", 0.0), InlineData("- 1,000.50", -1000.5), InlineData("(1,000.50)", -1000.5), InlineData("12", 12.0), InlineData("--5", null), InlineData("(x)", null), InlineData("", null)]
+    public void Signed_amounts(string text, double? amount) => Assert.Equal((decimal?)amount, Reading.ParseSigned(text));
+
     [Fact] public void Failed_file_can_be_retried_with_its_number()
     {
         (string, object)[] fail = [("FileName", "a.pdf"), ("DocumentUrl", "https://example.com/a.pdf"), ("Detail", "AI Builder is out of credits"), ("IsSupportForm", false)];

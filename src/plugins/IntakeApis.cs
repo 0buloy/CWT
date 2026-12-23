@@ -98,6 +98,14 @@ namespace EasyWT.Plugins
             call.Return("SupportFormId", Store(call, call.Id("IntakeFileId"), Json.Parse<SupportFormJson>(call.Required("DataJson")), call.OptionalId("CertificateId"), null).ToString());
         }
 
+        /// <summary>A different payor means the TIN was misread or the form belongs to another 2307. Branch codes may differ.</summary>
+        internal static string? OtherPayor(Entity form, Entity cert)
+        {
+            string Main(Entity e) { var d = System.Text.RegularExpressions.Regex.Replace(e.Read<string>("ewt_payortin") ?? "", @"\D", ""); return d.Length > 9 ? d.Substring(0, 9) : d; }
+            var (a, b) = (Main(form), Main(cert));
+            return a == "" || b == "" || a == b ? null : $"the payor TIN on the form is {form.Read<string>("ewt_payortin")}, but on the 2307 it is {cert.Read<string>("ewt_payortin")}";
+        }
+
         internal static Guid Store(Call call, Guid fileId, SupportFormJson data, Guid? cert, string? note)
         {
             var file = call.Db.Lock("ewt_intakefile", fileId);
@@ -109,7 +117,12 @@ namespace EasyWT.Plugins
                 ["ewt_name"] = file.Read<string>("ewt_name"), ["ewt_intakefileid"] = file.ToEntityReference(), ["ewt_documenturl"] = file.Read<string>("ewt_documenturl"),
                 ["ewt_payorname"] = EntityText.Cut(data.PayorName, 200), ["ewt_payortin"] = EntityText.Cut(data.PayorTin, 30)
             };
-            if (cert is Guid c) form["ewt_certificateid"] = call.Db.Get("ewt_certificate", c).ToEntityReference();
+            if (cert is Guid c)
+            {
+                var paid = call.Db.Get("ewt_certificate", c);
+                form["ewt_certificateid"] = paid.ToEntityReference();
+                if (OtherPayor(form, paid) is string other) note = note == null ? "Please check: " + other : note + "; " + other;
+            }
             var id = call.Db.Create(form);
             call.Db.CreateMany("ewt_supportline", lines.Select(l => new Entity("ewt_supportline")
             {
@@ -136,8 +149,11 @@ namespace EasyWT.Plugins
             if (form.Read<EntityReference>("ewt_certificateid") != null) throw new RuleException("This support form is already paired.");
             var cert = call.Db.Get("ewt_certificate", call.Id("CertificateId"));
             if (cert.Choice<Stage>("ewt_stage") == Stage.Completed) throw new RuleException($"{cert.Read<string>("ewt_name")} is already completed.");
+            // What the AI was unsure about still matters after pairing.
+            var detail = file.Read<string>("ewt_detail") ?? ""; var warning = detail.IndexOf("Please check: ", StringComparison.Ordinal);
             call.Db.Update(new Entity("ewt_supportform", form.Id) { ["ewt_certificateid"] = cert.ToEntityReference() });
-            call.Db.Update(new Entity("ewt_intakefile", file.Id) { ["ewt_certificateid"] = cert.ToEntityReference(), ["ewt_status"] = EntityText.Choice(IntakeStatus.Ready), ["ewt_detail"] = "Paired by hand" });
+            var notes = new[] { warning < 0 ? null : detail.Substring(warning + 14), SaveSupportForm.OtherPayor(form, cert) }.Where(n => n != null).ToList();
+            call.Db.Update(new Entity("ewt_intakefile", file.Id) { ["ewt_certificateid"] = cert.ToEntityReference(), ["ewt_status"] = EntityText.Choice(IntakeStatus.Ready), ["ewt_detail"] = EntityText.Cut("Paired by hand" + (notes.Count == 0 ? "" : ". Please check: " + string.Join("; ", notes)), 2000) });
         }
     }
 

@@ -1,6 +1,6 @@
 # EasyWT
 
-Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataverse, Power Automate, Copilot Studio (a prompt and an agent) and AI Builder. It captures BIR Form 2307 certificates, checks and approves them, produces the SAWT DAT file and reconciles against Oracle.
+Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataverse, Power Automate, and Copilot Studio (two prompts and an agent). It captures BIR Form 2307 certificates, checks and approves them, produces the SAWT DAT file and reconciles against Oracle.
 
 ## Status
 

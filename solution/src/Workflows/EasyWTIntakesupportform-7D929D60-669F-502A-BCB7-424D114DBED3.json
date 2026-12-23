@@ -70,7 +70,7 @@
           "type": "String",
           "metadata": {
             "schemaName": "ewt_ModelSupport",
-            "description": "Id of the published AI Builder model that reads support forms"
+            "description": "Id of the saved Copilot Studio prompt that reads support forms"
           }
         }
       },
@@ -238,12 +238,11 @@
                     "host": {
                       "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                       "connectionName": "shared_commondataserviceforapps",
-                      "operationId": "aibuilderpredict_formsprocessing"
+                      "operationId": "aibuilderpredict_customprompt"
                     },
                     "parameters": {
                       "recordId": "@parameters('EasyWT support form model (ewt_ModelSupport)')",
-                      "item/requestv2/mimeType": "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))",
-                      "item/requestv2/base64Encoded": "@body('Get_file_content')"
+                      "item/requestv2/Document_20input/base64Encoded": "@body('Get_file_content')"
                     },
                     "authentication": "@parameters('$authentication')"
                   },
@@ -263,10 +262,7 @@
                     ]
                   },
                   "type": "Compose",
-                  "inputs": {
-                    "labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']",
-                    "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"
-                  },
+                  "inputs": "@outputs('Read_document')?['body/responsev2/predictionOutput/text']",
                   "runtimeConfiguration": {
                     "secureData": {
                       "properties": [

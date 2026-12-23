@@ -13,11 +13,11 @@ Go-live cannot happen without the items marked Yes.
 | 1 | Answers to the open items in [decisions.md](decisions.md). Items 1 to 4 and 7 to 10 change figures or the filed file | Tax team | Yes |
 | 2 | One quarterly SAWT file that BIR accepted, to compare with | Tax team | Yes |
 | 3 | Final lists: companies, branches with TIN and address, payors, ATC codes with official wording | Tax team | Yes |
-| 4 | 50 real 2307 scans to test the reading, and at least 5 support forms per layout to train their model | Tax team | Yes |
+| 4 | 50 real 2307 scans and support forms of every layout customers use, to test the reading | Tax team | Yes |
 | 5 | Licenses and credits, see section 2 | IT | Yes |
 | 6 | Data policy that allows the three connectors, see section 3 | IT | Yes |
 | 7 | One real Oracle CWT report | AR/AP | Yes |
-| 8 | Permission to use the AI reading and the assistant with tax data. The prompt may process data outside the region | Data protection officer | Yes |
+| 8 | Permission to use the AI reading and the assistant with tax data. The prompts may process data outside the region | Data protection officer | Yes |
 | 9 | Whether Teams allows Power Platform apps | IT | Only the assistant |
 
 Keep real certificates in Watsons' own tenant. Never load them in a development environment.
@@ -30,7 +30,7 @@ Check the terms with your Microsoft partner; prices and rights change.
 |---|---|---|
 | Power Apps Premium, or another plan that covers apps on Dataverse | Every person who opens EasyWT. Microsoft 365 licenses do not cover it | One each |
 | Power Automate rights for scheduled and automated flows on Dataverse | The service account | One |
-| Copilot Credits for reading scans | The 2307 prompt and AI Builder. Microsoft [no longer gives AI Builder credits with new premium licenses](https://learn.microsoft.com/en-us/ai-builder/endofaibcredits) since November 1, 2026 | About 6 per certificate in our tests, and [8 a page](https://learn.microsoft.com/en-us/ai-builder/message-management) for support forms. With the 700 certificates a month in the FDS and a one-page support form each: about 9,800 a month |
+| Copilot Credits for reading scans | The two prompts | In our tests, about 6 per certificate and 4.5 per one-page support form. With the 700 certificates a month in the FDS and a one-page support form each: about 7,400 a month |
 | Copilot Credits for the assistant | Every question | Our tests used 1 to 6 for most questions. Microsoft estimates 100 to 300 for a light task. Set a monthly limit |
 | Copilot Studio user license | The person who publishes the assistant | One |
 
@@ -53,7 +53,7 @@ The app was added to the EasyWT solution on December 22, 2026, so the package no
 
 For each release:
 
-- [ ] Set `ReadingOn = true` in `canvas/build.py`, load it into the app, save and publish. Do this only when the target environment will have the 2307 prompt; otherwise uploaded scans wait without being read and no one is told.
+- [ ] Set `ReadingOn = true` in `canvas/build.py`, load it into the app, save and publish. Do this only when the target environment will have the prompts; otherwise uploaded scans wait without being read and no one is told.
 - [ ] Raise `VERSION` in `solution/build.py`. Run all tests in the README, then build and import into development.
 - [ ] Export the managed package:
 
@@ -97,12 +97,10 @@ For UAT, use the made-up lists in the UAT pack instead.
 - [ ] In SharePoint, let uploaders add files to EasyWT Scans.
 - [ ] In the app, an Admin adds people on **Users**, so they get the daily email.
 
-## 8. AI models
+## 8. AI prompts
 
-- [ ] Set up the 2307 prompt as described in [ai-model.md](ai-model.md). Put its id in the setting **EasyWT 2307 model**.
-- [ ] Train the support form model in the environment where the training scans may be kept.
-- [ ] To use a UAT model in production, add it to its own solution and move that. A [moved model cannot be trained further](https://learn.microsoft.com/en-us/ai-builder/distribute-model): improve it where it was trained, and move it again.
-- [ ] Put the id of the published model in the setting **EasyWT support form model**.
+- [ ] Set up both prompts as described in [ai-model.md](ai-model.md). Put their ids in the settings **EasyWT 2307 model** and **EasyWT support form model**.
+- [ ] Test each prompt with scans of every layout you expect before you turn on its flow.
 
 ## 9. Turn on
 

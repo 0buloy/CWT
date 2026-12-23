@@ -5,7 +5,7 @@
 | Topic | Decision | Difference from the FDS |
 |---|---|---|
 | Data | Dataverse; SharePoint for scan folder and PDF archive | FDS uses SharePoint |
-| Capture | A Copilot Studio prompt reads 2307s, AI Builder reads support forms; scan folder plus app upload. Changed from AI Builder on December 23, 2026 | Replaces OpenText Capture Center |
+| Capture | Copilot Studio prompts read 2307s and support forms; scan folder plus app upload. Changed from AI Builder on December 23, 2026 | Replaces OpenText Capture Center |
 | Approvals | Tax Approver, Tax Sr. Manager, Controller | SM Approver removed |
 | After first approval | Moves to the second approver automatically | Removes the manual submit step |
 | Layout | Left menu; document beside its checks | FDS has a top menu and separate pages |
@@ -63,6 +63,7 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | 10 | A support form cannot be paired with a certificate that is already completed. If the form arrives late, recon reports its references as Pending 2307. Should a Tax User be able to pair it afterwards? | Not possible. Pair before the last approval |
 | 11 | Must the nature of income match the official ATC wording exactly? Payors often write their own | Yes, otherwise Invalid |
 | 12 | Some payors print the ATC once, above several income lines. May those lines take the code from above? | No. A line without a code is Invalid |
+| 13 | Should a person approve support forms, or be able to correct their lines, before they are used in recon? | No. Doubts are listed in the file's details on Intake |
 
 ## Rules added while building the library
 
@@ -89,6 +90,8 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 - A certificate read by the prompt always waits for a person, because a prompt gives no confidence score. The fields it was unsure about are listed in the file's details.
 - A file that failed keeps its control number when it is tried again. The same content at a different address is a duplicate.
 - A support form whose file name contains a control number is paired with that certificate automatically.
+- A support form is stored even when something looks wrong. Its details then name the doubts: totals that do not add up, missing values, or a payor TIN whose first 9 digits differ from the 2307's. The doubts stay visible after pairing by hand.
+- Support forms may contain negative lines, for credit memos.
 
 ## Rules added while building the canvas app
 

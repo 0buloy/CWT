@@ -63,7 +63,7 @@ HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Valu
 // The sentence inside a Dataverse error, without the technical text around it
 Plain(raw: Text): Text = IfError(Coalesce(Text(ParseJSON(Mid(raw, Find("{", raw))).error.message), raw), raw);
 // Set this to true once the two intake flows are on, so uploaded scans are read.
-ReadingOn = false;
+ReadingOn = true;
 Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});
 // Certificates waiting for any of my roles, shown in the menu
 MyWaiting = If(HasRole("Approver1"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Approver')), 0) + If(HasRole("Approver2"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Sr. Manager')), 0) + If(HasRole("Approver3"), CountRows(Filter(Certificates, Stage = [@Stage].Controller)), 0) + If(HasRole("TaxUser"), CountRows(Filter(Certificates, Stage = [@Stage].'Needs review')), 0) + If(HasRole("ArAp"), CountRows(Filter(Certificates, Stage = [@Stage].'With AR/AP')), 0);

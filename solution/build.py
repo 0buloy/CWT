@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.5.0.1"
+VERSION = "1.5.0.2"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")

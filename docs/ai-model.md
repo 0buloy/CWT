@@ -18,6 +18,7 @@ If you change a field name, change `src/plugins/Reading.cs` and the prompt toget
 ### Good to know
 
 - **A person checks every certificate the prompt reads.** A prompt gives no confidence score. It lists the fields it was unsure about, and those show in the file's details on Intake, but it can also be wrong without saying so.
+- A TIN that does not have 9, 12 or 14 digits is listed in the file's details too. A wrong digit in a TIN of the right length is not noticed, unless it is the payor's or payee's TIN: those are compared with the lists.
 - Expect mistakes in TINs printed in boxes, in names covered by a signature and in handwriting. Amounts and dates were read well in our tests.
 - The model's temperature is fixed, so reading the same scan twice can give slightly different answers.
 - The editor showed 4.5 to 6 Copilot Credits for a one-page scan. Testing in the editor is free, the flow is not. All pages of a file are read, so scan one certificate per file.

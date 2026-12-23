@@ -218,10 +218,10 @@ public class ApiTests
     }
 
     // Shape of the answer from the Copilot Studio prompt, as seen in its editor.
-    static string Answer(string total = "1000.00", string unsure = "[]", string signed = "true") => $$"""
+    static string Answer(string total = "1000.00", string unsure = "[]", string signed = "true", string signTin = "900-000-001-00000") => $$"""
         {"PeriodFrom":"01012026","PeriodTo":"03312026","PayeeTin":"00011122200000","PayeeName":"Sample Stores Inc","PayeeAddress":"Unit 1","PayeeZip":"1000","PayorTin":"90010020000000","PayorName":"Alon Corp","PayorAddress":"x","PayorZip":"1100",
         "IncomePayments":[{"Nature":"{{Nature}}","Atc":"WC158","Month1":"1000.00","Month2":"","Month3":"","Total":"{{total}}","TaxWithheld":"10.00"}],
-        "PayorSigned":true,"PayorSignatoryName":"A","PayorSignatoryTitle":"B","PayorSignatoryTin":"1","PayeeSigned":{{signed}},"PayeeSignatoryName":"A","PayeeSignatoryTitle":"B","PayeeSignatoryTin":"1","Unsure":{{unsure}}}
+        "PayorSigned":true,"PayorSignatoryName":"A","PayorSignatoryTitle":"B","PayorSignatoryTin":"{{signTin}}","PayeeSigned":{{signed}},"PayeeSignatoryName":"A","PayeeSignatoryTitle":"B","PayeeSignatoryTin":"900000101","Unsure":{{unsure}}}
         """;
     [Theory, InlineData("[]", null), InlineData("""["PayorTin","PayeeZip"]""", "unsure about PayorTin, PayeeZip"), InlineData("""[{"item":"PayorTin"}]""", "unsure about PayorTin")]
     public void Prompt_answer_always_waits_for_a_person(string unsure, string? note)
@@ -236,6 +236,13 @@ public class ApiTests
     {
         var id = Read(Answer(total: "", signed: "false"), out var file); Assert.False((bool)Certificate(id)["ewt_payeesigned"]);
         Assert.Contains("Total was not read", db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail"));
+    }
+
+    [Theory, InlineData("900-000-001-00000", "90000000100000", false), InlineData("900 000 001 000", "900000001000", false), InlineData("9000000100000", "9000000100000", true), InlineData("90O-000-001", "90O000001", true)]
+    public void A_tin_with_a_missed_digit_is_pointed_out(string read, string stored, bool noted)
+    {
+        var id = Read(Answer(signTin: read), out var file); Assert.Equal(stored, Certificate(id)["ewt_payorsigntin"]);
+        Assert.Equal(noted, (db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? "").Contains("PayorSignatoryTin is not a full TIN: " + read));
     }
 
     [Fact] public void Older_model_without_cell_confidence_is_accepted() => Assert.Equal(Stage.TaxApprover, StageOf(Read(Prediction(cells: null), out _)));

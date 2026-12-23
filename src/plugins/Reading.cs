@@ -48,8 +48,8 @@ namespace EasyWT.Plugins
             var c = new CertificateData
             {
                 ScanDate = scanDate, PeriodFrom = ReadDate("PeriodFrom"), PeriodTo = ReadDate("PeriodTo"),
-                PayeeTin = Field("PayeeTin", true), PayeeName = Field("PayeeName"), PayeeAddress = Field("PayeeAddress"), PayeeZip = Compact(Field("PayeeZip")),
-                PayorTin = Field("PayorTin", true), PayorName = Field("PayorName", true), PayorAddress = Field("PayorAddress"), PayorZip = Compact(Field("PayorZip")),
+                PayeeTin = Tin("PayeeTin", true), PayeeName = Field("PayeeName"), PayeeAddress = Field("PayeeAddress"), PayeeZip = Compact(Field("PayeeZip")),
+                PayorTin = Tin("PayorTin", true), PayorName = Field("PayorName", true), PayorAddress = Field("PayorAddress"), PayorZip = Compact(Field("PayorZip")),
                 PayorSignatory = Signatory("Payor"), PayeeSignatory = Signatory("Payee"),
                 Lines = Rows("IncomePayments", "Nature", "Atc", "Month1", "Month2", "Month3", "Total", "TaxWithheld")
                     // The form's own total row is not an income line.
@@ -87,6 +87,15 @@ namespace EasyWT.Plugins
             return value;
         }
 
+        /// <summary>A TIN has 9 digits, or 12 or 14 with the branch code. Another length means a digit was missed or added.</summary>
+        private string? Tin(string name, bool needed = false)
+        {
+            var text = Field(name, needed); if (text == null) return null;
+            var digits = Regex.Replace(text, @"[\s-]", "");
+            if (!Regex.IsMatch(digits, @"^(\d{9}|\d{12}|\d{14})$")) Problems.Add($"{name} is not a full TIN: {EntityText.Cut(text, 40)}");
+            return digits;
+        }
+
         private DateTime? ReadDate(string name)
         {
             var text = Field(name, true);
@@ -98,7 +107,7 @@ namespace EasyWT.Plugins
         private Signatory Signatory(string who)
         {
             var mark = Field(who + "Signature")?.ToLowerInvariant();
-            return new Signatory { Signed = mark != null && mark != "false" && mark != "unsigned" && mark != "unselected", Name = Field(who + "SignatoryName"), Title = Field(who + "SignatoryTitle"), Tin = Field(who + "SignatoryTin") };
+            return new Signatory { Signed = mark != null && mark != "false" && mark != "unsigned" && mark != "unselected", Name = Field(who + "SignatoryName"), Title = Field(who + "SignatoryTitle"), Tin = Tin(who + "SignatoryTin") };
         }
 
         private sealed class Row

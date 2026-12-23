@@ -54,7 +54,7 @@ The app was added to the EasyWT solution on December 22, 2026, so the package no
 For each release:
 
 - [ ] Set `ReadingOn = true` in `canvas/build.py`, load it into the app, save and publish. Do this only when the target environment will have the prompts; otherwise uploaded scans wait without being read and no one is told.
-- [ ] Raise `VERSION` in `solution/build.py`. Run all tests in the README, then build and import into development.
+- [ ] Raise `VERSION` in `solution/build.py`. Run all tests in the [developer guide](development.md), then build and import into development.
 - [ ] Export the managed package:
 
   ```bash

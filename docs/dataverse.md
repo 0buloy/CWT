@@ -38,7 +38,7 @@ All roles can read every EasyWT table, so a user can see all companies' certific
 | `ewt_SaveExtraction` | Service | Store and check the AI reading, then route it |
 | `ewt_SaveSupportForm` | Service | Store a support form |
 | `ewt_GetFileHash` | Service | Hash a file for the duplicate check |
-| `ewt_SaveReading` | Service | Interpret and save the raw AI Builder result |
+| `ewt_SaveReading` | Service | Interpret and save the raw AI result |
 | `ewt_ReportFailure` | Service | Show a failed file on the Intake screen |
 | `ewt_GetMyAccess` | Anyone | List the caller's own EasyWT roles, so the app shows the right buttons |
 | `ewt_GetDashboard` | Any EasyWT role | Counts for a year, and what is waiting now |

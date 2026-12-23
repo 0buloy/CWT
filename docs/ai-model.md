@@ -1,38 +1,38 @@
-# AI Builder models and intake flows
+# Reading the scans and the intake flows
 
-Two models read the scans: one for 2307 certificates, one for support forms. The flows pass each raw result to `ewt_SaveReading`, which converts dates and amounts, checks the certificate and routes it.
+Two readers turn scans into data. A Copilot Studio prompt reads 2307 certificates. An AI Builder model reads support forms; it is not trained yet. The flows pass each raw result to `ewt_SaveReading`, which converts dates and amounts, checks the certificate and routes it.
 
 **Field names must match the lists below exactly.** A name that differs is treated as not read.
 
-## Before you train
+## Set up the 2307 prompt
 
-- Each page read costs credits: 8 Copilot Credits, unless the environment still has AI Builder credits. Training is free. See [deployment.md](deployment.md).
-- Collect at least 5 scans per layout, in PDF, JPG or PNG and under 20 MB. Ten or more per layout, including poor scans, gives better results. TIFF cannot be used for training.
-- Different layouts need separate collections, for example the printed BIR form and each payor's own system printout.
-- Keep about 50 other scans aside for testing, and never use them for training.
-- For a trial without real certificates, make practice scans with `node data/scans/make.js <folder>`. A model trained only on these proves the setup, but will not read real forms well.
+1. In [Copilot Studio](https://copilotstudio.microsoft.com), pick the environment, then **Tools > New tool > Prompt**. Name it `EasyWT 2307 reader`.
+2. **Add content > Image or document**. Keep the name **Document input**: the flow looks for that name.
+3. Below it, paste the text of [prompt-2307.txt](prompt-2307.txt).
+4. Choose the **Standard** model and the output **JSON**.
+5. Test it with a made-up scan, then **Save**. The editor saves only after a test.
+6. Copy the id from the prompt's address: the part between `/tools/` and `_Prompt`. Put it in the setting **EasyWT 2307 model**.
 
-## Train the 2307 model
+If you change a field name, change `src/plugins/Reading.cs` and the prompt together, and test both.
 
-1. In [make.powerapps.com](https://make.powerapps.com), pick the environment, then **AI hub > AI models > Extract custom information from documents > Create custom model**.
-2. Choose **Fixed template documents**. It is the only type that reads signatures.
-3. Add the fields. Use the **Text** type for all of them, dates and TINs included, because the form prints them in separate boxes. Use **Signature** for the two signatures.
+### Good to know
 
-| Field | On the form |
-|---|---|
-| `PeriodFrom`, `PeriodTo` | 1, For the Period |
-| `PayeeTin`, `PayeeName`, `PayeeAddress`, `PayeeZip` | 2, 3, 4, 4A |
-| `PayorTin`, `PayorName`, `PayorAddress`, `PayorZip` | 6, 7, 8, 8A |
-| `PayorSignature`, `PayorSignatoryName`, `PayorSignatoryTitle`, `PayorSignatoryTin` | Payor signature block |
-| `PayeeSignature`, `PayeeSignatoryName`, `PayeeSignatoryTitle`, `PayeeSignatoryTin` | Payee (conforme) signature block |
+- **A person checks every certificate the prompt reads.** A prompt gives no confidence score. It lists the fields it was unsure about, and those show in the file's details on Intake, but it can also be wrong without saying so.
+- Expect mistakes in TINs printed in boxes, in names covered by a signature and in handwriting. Amounts and dates were read well in our tests.
+- The model's temperature is fixed, so reading the same scan twice can give slightly different answers.
+- The editor showed 4.5 to 6 Copilot Credits for a one-page scan. Testing in the editor is free, the flow is not. All pages of a file are read, so scan one certificate per file.
+- Microsoft lists the current prompt models in Asia as ones that [may process data outside the region](https://learn.microsoft.com/en-us/microsoft-copilot-studio/prompt-model-availability). The data protection officer must approve that before real use.
+- Microsoft replaces prompt models from time to time and says answers can change. Repeat the accuracy check after a change.
 
-4. Add one table named `IncomePayments` with columns `Nature`, `Atc`, `Month1`, `Month2`, `Month3`, `Total`, `TaxWithheld`. Tag the income lines only, not the form's total row.
-5. Add a collection per layout, upload the scans and tag every field. If a field is empty on a scan, mark it as not in the document.
-6. **Train**, then **Quick test** with a scan the model has not seen, then **Publish**.
+### Why not AI Builder
+
+A model trained on five certificates from five payors scored 42%, because every payor fills in the form differently. The prompt needed no training and read the same kind of scan far better. `ewt_SaveReading` still accepts the result of an AI Builder 2307 model with the same field names, plus `PayorSignature` and `PayeeSignature` for the two signatures.
 
 ## Train the support form model
 
-Same steps. Fields: `PayorName`, `PayorTin`. Table `SupportLines` with columns `Reference`, `RefDate`, `TaxBase`, `Vat`, `Cwt`.
+Collect at least 5 scans per layout, in PDF, JPG or PNG and under 20 MB. For practice scans, run `node data/scans/make.js <folder>`. Training is free; reading costs 8 Copilot Credits a page.
+
+In [make.powerapps.com](https://make.powerapps.com): **AI hub > AI models > Extract custom information from documents > Create custom model**, then **Fixed template documents**. Tag every scan, **Train** and **Publish**. Fields: `PayorName`, `PayorTin`. Table `SupportLines` with columns `Reference`, `RefDate`, `TaxBase`, `Vat`, `Cwt`.
 
 ## Set up SharePoint
 
@@ -50,15 +50,16 @@ In **Solutions > EasyWT > Environment variables**:
 | EasyWT scan library | The library's id: open Library settings and copy the part after `List=` in the address, without `%7B` and `%7D` |
 | EasyWT 2307 folder | `/EasyWT Scans/2307` |
 | EasyWT support form folder | `/EasyWT Scans/Support forms` |
-| EasyWT 2307 model, support form model | The model's id: the last part of the address on its details page |
+| EasyWT 2307 model | The id of the prompt, see above |
+| EasyWT support form model | The model's id: the last part of the address on its details page |
 
 Then open **Connection references**, connect **EasyWT SharePoint** and **EasyWT Dataverse**, and turn on both flows. The Dataverse connection must use an account with the EasyWT Service role.
 
 ## What the flows do
 
 1. A new file starts the flow, which computes its hash and registers it. A repeated file stops here as Duplicate.
-2. AI Builder reads it. Only page 1 of a 2307 is read, to save credits.
-3. The result is saved. A valid certificate goes to the Tax Approver, a doubtful one to Needs review.
+2. The prompt reads a 2307, or AI Builder reads a support form.
+3. The result is saved. A 2307 read by the prompt goes to Needs review. After a person has checked it, it goes to the Tax Approver.
 4. If anything fails, the file shows as Failed with the reason. Resubmitting the same flow run keeps the control number.
 
 A support form pairs itself when its file name contains the control number, for example `1226-00001 support.pdf`. Otherwise a Tax User pairs it on the Intake screen.
@@ -67,17 +68,18 @@ File contents and readings are hidden from the flow run history, because they ho
 
 ## When a certificate waits for a person
 
-- Any field read with confidence below the `MinimumConfidence` setting (0.80).
+- It was read by the prompt.
+- With an AI Builder model: any field read with confidence below the `MinimumConfidence` setting (0.80).
 - The period, either TIN, the payor name, a total or a tax amount is missing or unreadable.
 - No income line was found.
 
-Older model versions give no confidence for table cells. The amount checks (3 months = total, total x rate = tax) still apply to them.
+The amount checks (3 months = total, total x rate = tax) still apply to them.
 
 ## Check the accuracy
 
-Run the 50 test scans and compare every field by hand. Count two things: fields read wrong, and wrong fields that still scored 0.80 or higher. The second is the dangerous kind. Raise `MinimumConfidence` until it is close to zero.
+Run 50 test scans and compare every field by hand. Count two things: fields read wrong, and wrong fields the prompt did not list as unsure. The second is the dangerous kind. Decide from that count whether a person must keep checking every certificate.
 
 ## Known limits
 
-- A 2307 and its support form in one PDF: only the certificate on page 1 is read. Scan them separately until open item 6 in `decisions.md` is answered.
+- A 2307 and its support form in one PDF: the result is not reliable. Scan them separately until open item 6 in `decisions.md` is answered.
 - A certificate that continues on a second page needs manual correction.

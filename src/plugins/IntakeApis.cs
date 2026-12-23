@@ -153,7 +153,7 @@ namespace EasyWT.Plugins
         }
     }
 
-    /// <summary>ewt_SaveReading: takes the raw AI Builder result for a registered 2307 or support form.</summary>
+    /// <summary>ewt_SaveReading: takes the raw AI result for a registered 2307 or support form.</summary>
     public sealed class SaveReading : ApiPlugin
     {
         protected override void Run(Call call)

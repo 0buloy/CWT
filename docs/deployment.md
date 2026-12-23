@@ -13,11 +13,11 @@ Go-live cannot happen without the items marked Yes.
 | 1 | Answers to the open items in [decisions.md](decisions.md). Items 1 to 4 and 7 to 10 change figures or the filed file | Tax team | Yes |
 | 2 | One quarterly SAWT file that BIR accepted, to compare with | Tax team | Yes |
 | 3 | Final lists: companies, branches with TIN and address, payors, ATC codes with official wording | Tax team | Yes |
-| 4 | Real scans to train the two AI models, and 50 more to test them | Tax team | Yes |
+| 4 | 50 real 2307 scans to test the reading, and at least 5 support forms per layout to train their model | Tax team | Yes |
 | 5 | Licenses and credits, see section 2 | IT | Yes |
 | 6 | Data policy that allows the three connectors, see section 3 | IT | Yes |
 | 7 | One real Oracle CWT report | AR/AP | Yes |
-| 8 | Permission to use AI Builder and the assistant with tax data | Data protection officer | Yes |
+| 8 | Permission to use the AI reading and the assistant with tax data. The prompt may process data outside the region | Data protection officer | Yes |
 | 9 | Whether Teams allows Power Platform apps | IT | Only the assistant |
 
 Keep real certificates in Watsons' own tenant. Never load them in a development environment.
@@ -30,7 +30,7 @@ Check the terms with your Microsoft partner; prices and rights change.
 |---|---|---|
 | Power Apps Premium, or another plan that covers apps on Dataverse | Every person who opens EasyWT. Microsoft 365 licenses do not cover it | One each |
 | Power Automate rights for scheduled and automated flows on Dataverse | The service account | One |
-| Copilot Credits for reading scans | AI Builder. Microsoft [no longer gives AI Builder credits with new premium licenses](https://learn.microsoft.com/en-us/ai-builder/endofaibcredits) since November 1, 2026 | [8 credits a page](https://learn.microsoft.com/en-us/ai-builder/message-management). With the 700 certificates a month in the FDS and a one-page support form each: about 11,200 a month |
+| Copilot Credits for reading scans | The 2307 prompt and AI Builder. Microsoft [no longer gives AI Builder credits with new premium licenses](https://learn.microsoft.com/en-us/ai-builder/endofaibcredits) since November 1, 2026 | About 6 per certificate in our tests, and [8 a page](https://learn.microsoft.com/en-us/ai-builder/message-management) for support forms. With the 700 certificates a month in the FDS and a one-page support form each: about 9,800 a month |
 | Copilot Credits for the assistant | Every question | Our tests used 1 to 6 for most questions. Microsoft estimates 100 to 300 for a light task. Set a monthly limit |
 | Copilot Studio user license | The person who publishes the assistant | One |
 
@@ -53,7 +53,7 @@ The app was added to the EasyWT solution on December 22, 2026, so the package no
 
 For each release:
 
-- [ ] Set `ReadingOn = true` in `canvas/build.py`, load it into the app, save and publish. Do this only when the target environment will have trained models; otherwise uploaded scans wait without being read and no one is told.
+- [ ] Set `ReadingOn = true` in `canvas/build.py`, load it into the app, save and publish. Do this only when the target environment will have the 2307 prompt; otherwise uploaded scans wait without being read and no one is told.
 - [ ] Raise `VERSION` in `solution/build.py`. Run all tests in the README, then build and import into development.
 - [ ] Export the managed package:
 
@@ -99,9 +99,10 @@ For UAT, use the made-up lists in the UAT pack instead.
 
 ## 8. AI models
 
-- [ ] Train both models as described in [ai-model.md](ai-model.md), in the environment where the training scans may be kept.
+- [ ] Set up the 2307 prompt as described in [ai-model.md](ai-model.md). Put its id in the setting **EasyWT 2307 model**.
+- [ ] Train the support form model in the environment where the training scans may be kept.
 - [ ] To use a UAT model in production, add it to its own solution and move that. A [moved model cannot be trained further](https://learn.microsoft.com/en-us/ai-builder/distribute-model): improve it where it was trained, and move it again.
-- [ ] Put the ids of the published models in the two model settings.
+- [ ] Put the id of the published model in the setting **EasyWT support form model**.
 
 ## 9. Turn on
 

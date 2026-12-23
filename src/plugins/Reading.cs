@@ -11,8 +11,8 @@ using EasyWT.Rules;
 
 namespace EasyWT.Plugins
 {
-    /// <summary>Turns the raw result of the AI Builder document models into certificate and support form data.
-    /// The field names are the ones listed in docs/ai-model.md.</summary>
+    /// <summary>Turns the raw AI result into certificate and support form data. It takes the answer of the Copilot Studio
+    /// prompt and the result of an AI Builder document model. The field names are the ones listed in docs/ai-model.md.</summary>
     public sealed class Reading
     {
         private readonly Dictionary<string, XElement> labels = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
@@ -28,7 +28,19 @@ namespace EasyWT.Plugins
             catch (Exception e) when (e is XmlException || e is FormatException) { throw new RuleException("The AI reading could not be read."); }
             foreach (var (part, target) in new[] { ("labels", labels), ("tables", tables) })
                 foreach (var e in Children(Child(root, part))) target[Name(e)] = e;
-            if (labels.Count == 0) throw new RuleException("The AI reading has no fields. Check that the right model is selected and published.");
+            if (labels.Count == 0 && Child(root, "IncomePayments") != null) TakeAnswer(root);
+            if (labels.Count == 0) throw new RuleException("The AI reading has no fields. Check that the right prompt or model is selected and published.");
+        }
+
+        /// <summary>A prompt answers with plain values and no confidence, so a person checks every certificate it reads.</summary>
+        private void TakeAnswer(XElement root)
+        {
+            XElement Cell(XElement e) => new XElement("cell", new XAttribute("item", Name(e)), new XElement("value", e.Value));
+            lowest = 0m;
+            foreach (var e in Children(root).Where(e => !e.HasElements)) labels[Name(e).Replace("Signed", "Signature")] = Cell(e);
+            tables["IncomePayments"] = new XElement("table", new XElement("entries", Children(Child(root, "IncomePayments")).Select(line => new XElement("entry", Children(line).Select(Cell)))));
+            var unsure = Child(root, "Unsure")?.DescendantsAndSelf().Where(e => !e.HasElements && !string.IsNullOrWhiteSpace(e.Value)).Select(e => e.Value.Trim()).ToList();
+            if (unsure?.Count > 0) Problems.Add("the AI was unsure about " + string.Join(", ", unsure));
         }
 
         public CertificateData Certificate(DateTime scanDate)

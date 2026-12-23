@@ -5,7 +5,7 @@
 | Topic | Decision | Difference from the FDS |
 |---|---|---|
 | Data | Dataverse; SharePoint for scan folder and PDF archive | FDS uses SharePoint |
-| Capture | AI Builder; scan folder plus app upload | Replaces OpenText Capture Center |
+| Capture | A Copilot Studio prompt reads 2307s, AI Builder reads support forms; scan folder plus app upload. Changed from AI Builder on December 23, 2026 | Replaces OpenText Capture Center |
 | Approvals | Tax Approver, Tax Sr. Manager, Controller | SM Approver removed |
 | After first approval | Moves to the second approver automatically | Removes the manual submit step |
 | Layout | Left menu; document beside its checks | FDS has a top menu and separate pages |
@@ -61,6 +61,8 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 | 8 | Should several certificates from one payor with the same ATC be added into one SAWT line? | One line per certificate and ATC |
 | 9 | Which Oracle column holds the reference number on the support form: Transaction Number or SI Number? | Transaction Number. Change it in the `OracleReferenceColumn` setting |
 | 10 | A support form cannot be paired with a certificate that is already completed. If the form arrives late, recon reports its references as Pending 2307. Should a Tax User be able to pair it afterwards? | Not possible. Pair before the last approval |
+| 11 | Must the nature of income match the official ATC wording exactly? Payors often write their own | Yes, otherwise Invalid |
+| 12 | Some payors print the ATC once, above several income lines. May those lines take the code from above? | No. A line without a code is Invalid |
 
 ## Rules added while building the library
 
@@ -84,6 +86,7 @@ The prototype shows 10 of these checks. The rules library covers all of them, li
 
 - The flow passes the raw AI result to Dataverse, which interprets it. The flow holds no business rules.
 - If the period, a TIN, the payor name, a total or a tax amount is missing or unreadable, the certificate waits for a person whatever its other scores.
+- A certificate read by the prompt always waits for a person, because a prompt gives no confidence score. The fields it was unsure about are listed in the file's details.
 - A file that failed keeps its control number when it is tried again. The same content at a different address is a duplicate.
 - A support form whose file name contains a control number is paired with that certificate automatically.
 

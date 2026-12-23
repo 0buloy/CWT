@@ -217,6 +217,34 @@ public class ApiTests
         Assert.Contains(note, db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? "");
     }
 
+    // Shape of the answer from the Copilot Studio prompt, as seen in its editor.
+    static string Answer(string total = "1000.00", string unsure = "[]", string signed = "true", string signTin = "900-000-001-00000") => $$"""
+        {"PeriodFrom":"01012026","PeriodTo":"03312026","PayeeTin":"00011122200000","PayeeName":"Sample Stores Inc","PayeeAddress":"Unit 1","PayeeZip":"1000","PayorTin":"90010020000000","PayorName":"Alon Corp","PayorAddress":"x","PayorZip":"1100",
+        "IncomePayments":[{"Nature":"{{Nature}}","Atc":"WC158","Month1":"1000.00","Month2":"","Month3":"","Total":"{{total}}","TaxWithheld":"10.00"}],
+        "PayorSigned":true,"PayorSignatoryName":"A","PayorSignatoryTitle":"B","PayorSignatoryTin":"{{signTin}}","PayeeSigned":{{signed}},"PayeeSignatoryName":"A","PayeeSignatoryTitle":"B","PayeeSignatoryTin":"900000101","Unsure":{{unsure}}}
+        """;
+    [Theory, InlineData("[]", null), InlineData("""["PayorTin","PayeeZip"]""", "unsure about PayorTin, PayeeZip"), InlineData("""[{"item":"PayorTin"}]""", "unsure about PayorTin")]
+    public void Prompt_answer_always_waits_for_a_person(string unsure, string? note)
+    {
+        var id = Read(Answer(unsure: unsure), out var file); var c = Certificate(id);
+        Assert.Equal((Stage.NeedsReview, true, 0m), (StageOf(id), (bool)c["ewt_lowconfidence"], (decimal)c["ewt_confidence"]));
+        Assert.DoesNotContain(db.Rows("ewt_validationresult"), r => !(bool)r["ewt_passed"]);
+        Assert.Equal((new DateTime(2026, 1, 1), new DateTime(2026, 3, 31), 1000m, 10m, true, true), (c["ewt_periodfrom"], c["ewt_periodto"], c["ewt_totalbase"], c["ewt_totaltax"], c["ewt_payorsigned"], c["ewt_payeesigned"]));
+        var detail = db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? ""; if (note == null) Assert.DoesNotContain("Please check", detail); else Assert.Contains(note, detail);
+    }
+    [Fact] public void Prompt_answer_with_gaps_names_them()
+    {
+        var id = Read(Answer(total: "", signed: "false"), out var file); Assert.False((bool)Certificate(id)["ewt_payeesigned"]);
+        Assert.Contains("Total was not read", db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail"));
+    }
+
+    [Theory, InlineData("900-000-001-00000", "90000000100000", false), InlineData("900 000 001 000", "900000001000", false), InlineData("9000000100000", "9000000100000", true), InlineData("90O-000-001", "90O000001", true)]
+    public void A_tin_with_a_missed_digit_is_pointed_out(string read, string stored, bool noted)
+    {
+        var id = Read(Answer(signTin: read), out var file); Assert.Equal(stored, Certificate(id)["ewt_payorsigntin"]);
+        Assert.Equal(noted, (db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? "").Contains("PayorSignatoryTin is not a full TIN: " + read));
+    }
+
     [Fact] public void Older_model_without_cell_confidence_is_accepted() => Assert.Equal(Stage.TaxApprover, StageOf(Read(Prediction(cells: null), out _)));
 
     [Theory, InlineData("not json"), InlineData("{}"), InlineData("null"), InlineData("""{"labels":{}}""")] public void Empty_reading_is_refused(string bad)
@@ -238,6 +266,47 @@ public class ApiTests
         var form = Assert.Single(db.Rows("ewt_supportform")); Assert.Equal(expected == "Paired" ? cert : null, form.GetAttributeValue<EntityReference>("ewt_certificateid")?.Id.ToString());
         Assert.Equal(new DateTime(2026, 1, 5), Assert.Single(db.Rows("ewt_supportline"))["ewt_refdate"]);
     }
+
+    // Shape of the answer from the support form prompt.
+    (string Detail, List<Entity> Lines, string File) ReadSupport(string lines, string totalCwt = "", string tin = "900-100-200-00000", string unsure = "[]")
+    {
+        var file = (string)Register(support: true)["IntakeFileId"];
+        db.Call<SaveReading>(svc, ("IntakeFileId", file), ("PredictionJson", $$$"""{"PayorName":"Alon Corp","PayorTin":"{{{tin}}}","SupportLines":[{{{lines}}}],"TotalTaxBase":"","TotalVat":"","TotalCwt":"{{{totalCwt}}}","Unsure":{{{unsure}}}}"""));
+        return (db.Row("ewt_intakefile", file).GetAttributeValue<string>("ewt_detail") ?? "", db.Rows("ewt_supportline").ToList(), file);
+    }
+    const string Good = """{"Reference":"SI-1","RefDate":"01052026","TaxBase":"600.00","Vat":"72.00","Cwt":"6.00"},{"Reference":"SI-2","RefDate":"01062026","TaxBase":"400.00","Vat":"48.00","Cwt":"4.00"}""";
+    [Fact] public void Support_prompt_answer_is_stored()
+    {
+        var (detail, lines, _) = ReadSupport(Good, "10.00"); Assert.Equal("Support form with no matching 2307", detail);
+        Assert.Equal([("SI-1", new DateTime(2026, 1, 5), 600m, 72m, 6m), ("SI-2", new DateTime(2026, 1, 6), 400m, 48m, 4m)], lines.Select(l => ((string)l["ewt_name"], (DateTime)l["ewt_refdate"], (decimal)l["ewt_taxbase"], (decimal)l["ewt_vat"], (decimal)l["ewt_cwt"])));
+        Assert.Equal("90010020000000", Assert.Single(db.Rows("ewt_supportform"))["ewt_payortin"]);
+    }
+    [Theory, InlineData(Good, "11.00", "the lines add up to CWT 10.00, but the form's total is 11.00"), InlineData(Good, "1O.00", "TotalCwt was not read: 1O.00"),
+     InlineData("""{"Reference":"","RefDate":"13452026","TaxBase":"5","Vat":"","Cwt":"1"}""", "1.00", "Line 1: Reference was not read; Line 1: RefDate is not a date: 13452026"), InlineData("""{"Reference":"SI-1","RefDate":"","TaxBase":"5","Vat":"","Cwt":""}""", "", "Line 1: Cwt was not read")]
+    public void Support_form_problems_are_listed_and_survive_pairing(string lines, string total, string problem)
+    {
+        var cert = Scan(Data()); var (detail, _, file) = ReadSupport(lines, total); Assert.Contains("Please check: ", detail); Assert.Contains(problem, detail);
+        db.Call<PairSupportForm>(tax, ("IntakeFileId", file), ("CertificateId", cert)); var after = (string)db.Row("ewt_intakefile", file)["ewt_detail"];
+        Assert.StartsWith("Paired by hand. Please check: ", after); Assert.Contains(problem, after);
+    }
+    [Theory, InlineData("900-100-200-00000", false), InlineData("900-100-200-00001", false), InlineData("", false), InlineData("890-100-200-00000", true)]
+    public void Support_form_of_another_payor_is_pointed_out(string tin, bool noted)
+    {
+        const string warning = "the payor TIN on the form is 89010020000000, but on the 2307 it is ";
+        var cert = Scan(Data()); var (_, _, file) = ReadSupport(Good, "10.00", tin); db.Call<PairSupportForm>(tax, ("IntakeFileId", file), ("CertificateId", cert));
+        var detail = (string)db.Row("ewt_intakefile", file)["ewt_detail"]; Assert.Equal(noted, detail.Contains(warning)); if (!noted) Assert.Equal("Paired by hand", detail);
+        var number = (string)Certificate(cert)["ewt_name"];
+        var other = db.Call<RegisterDocument>(svc, ("FileName", number + " support.pdf"), ("FileHash", "T"), ("DocumentUrl", "https://example.com/t"), ("UploadedByEmail", "tax@example.com"), ("IsSupportForm", true))["IntakeFileId"];
+        db.Call<SaveSupportForm>(svc, ("IntakeFileId", other), ("DataJson", $$"""{"payorTin":"{{tin.Replace("-", "")}}","lines":[{"reference":"S1","cwt":1}]}"""), ("CertificateId", cert));
+        Assert.Equal(noted, (db.Row("ewt_intakefile", (string)other).GetAttributeValue<string>("ewt_detail") ?? "").StartsWith("Please check: " + warning));
+    }
+    [Fact] public void Support_form_with_a_credit_memo()
+    {
+        var (detail, lines, _) = ReadSupport("""{"Reference":"SI-1","TaxBase":"600.00","Cwt":"6.00"},{"Reference":"CM-1","TaxBase":"(100.00)","Cwt":"-1.00"}""", "5.00");
+        Assert.DoesNotContain("Please check", detail); Assert.Equal([6m, -1m], lines.Select(l => (decimal)l["ewt_cwt"]));
+    }
+    [Theory, InlineData("-", 0.0), InlineData("- 1,000.50", -1000.5), InlineData("(1,000.50)", -1000.5), InlineData("12", 12.0), InlineData("--5", null), InlineData("(x)", null), InlineData("", null)]
+    public void Signed_amounts(string text, double? amount) => Assert.Equal((decimal?)amount, Reading.ParseSigned(text));
 
     [Fact] public void Failed_file_can_be_retried_with_its_number()
     {

@@ -4,7 +4,7 @@ All flows are in the EasyWT solution and are imported switched off. They hold no
 
 | Flow | Starts when | What it does | Runs as |
 |---|---|---|---|
-| EasyWT Intake 2307, Intake support form | A scan arrives in its folder | Registers the file, reads it with AI Builder, saves the result. If that fails, emails the Admins whose notifications are on | Service account |
+| EasyWT Intake 2307, Intake support form | A scan arrives in its folder | Registers the file, reads it with a Copilot Studio prompt, saves the result. If that fails, emails the Admins whose notifications are on | Service account |
 | EasyWT Read file | Someone uploads an Oracle report | Hands the file to the app, which calls `ewt_ImportOracleReport` as that person. Needs no connection | Person using the app |
 | EasyWT Save file | Someone uploads a scan, or downloads a SAWT file or Excel export | Saves the file in SharePoint and returns its link | Person using the app |
 | EasyWT Get scan | Someone opens the scan in Review | Returns the PDF or picture. Refuses links outside the EasyWT site | Person using the app |
@@ -31,7 +31,7 @@ All flows are in the EasyWT solution and are imported switched off. They hold no
 
    Leave out the slash at the end of the site address.
 3. In **Connection references**, connect **EasyWT SharePoint**, **EasyWT Dataverse** and **EasyWT Outlook** with the service account. Emails are sent from the Outlook account you connect here.
-4. Turn the flows on. Leave the two intake flows off until the AI Builder models are published.
+4. Turn the flows on. Turn on each intake flow only when its prompt is saved. The intake flows need all three connections, Outlook included.
 5. In the app in Studio, open the **Power Automate** pane and add **EasyWT Read file**, **EasyWT Save file** and **EasyWT Get scan**. Anyone who uses the app is asked for their own SharePoint connection the first time.
 
 ## SharePoint access

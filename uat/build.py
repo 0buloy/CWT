@@ -185,7 +185,7 @@ def workbook(path, day):
     for c in "BCDEF": start.column_dimensions[c].width = 17
     first, final = usable(day)
     notes = [("Before you start", None),
-        ("", "Use a UAT environment with no certificates in it, set up with docs/deployment.md. Load the lists in the folder \"Reference lists\" and train the two AI models."),
+        ("", "Use a UAT environment with no certificates in it, set up with docs/deployment.md. Load the lists in the folder \"Reference lists\" and set up the two AI prompts."),
         ("", "Give seven people one role each: Tax User, AR/AP, Approver 1, 2 and 3, Admin and Super Admin. Add one person without a role. Do not combine roles: EasyWT refuses approvals by the uploader."),
         ("", f"Upload the scans from {first:%d %B %Y} to {final:%d %B %Y}. Outside those dates the period on them is wrong: ask the project team for a new pack."),
         ("How to record", None),

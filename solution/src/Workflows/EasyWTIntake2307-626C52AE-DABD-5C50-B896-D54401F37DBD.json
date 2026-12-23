@@ -70,7 +70,7 @@
           "type": "String",
           "metadata": {
             "schemaName": "ewt_Model2307",
-            "description": "Id of the published AI Builder model that reads 2307 certificates"
+            "description": "Id of the saved Copilot Studio prompt that reads 2307 certificates"
           }
         }
       },
@@ -238,13 +238,11 @@
                     "host": {
                       "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
                       "connectionName": "shared_commondataserviceforapps",
-                      "operationId": "aibuilderpredict_formsprocessing"
+                      "operationId": "aibuilderpredict_customprompt"
                     },
                     "parameters": {
                       "recordId": "@parameters('EasyWT 2307 model (ewt_Model2307)')",
-                      "item/requestv2/mimeType": "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))",
-                      "item/requestv2/base64Encoded": "@body('Get_file_content')",
-                      "item/requestv2/pages": "1"
+                      "item/requestv2/Document_20input/base64Encoded": "@body('Get_file_content')"
                     },
                     "authentication": "@parameters('$authentication')"
                   },
@@ -264,10 +262,7 @@
                     ]
                   },
                   "type": "Compose",
-                  "inputs": {
-                    "labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']",
-                    "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"
-                  },
+                  "inputs": "@outputs('Read_document')?['body/responsev2/predictionOutput/text']",
                   "runtimeConfiguration": {
                     "secureData": {
                       "properties": [
@@ -382,6 +377,11 @@
         },
         "Mark_run_failed": {
           "runAfter": {
+            "Report_failure": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ],
             "If_someone_to_tell": [
               "Succeeded",
               "Failed",

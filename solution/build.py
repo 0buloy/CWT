@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.4.0.0"
+VERSION = "1.6.0.0"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -81,7 +81,7 @@ APIS = {
 }
 APIS.update({
     "ewt_GetFileHash": ("GetFileHash", "Returns the SHA-256 hash of a file, for the duplicate check", {"Content": "s"}, {"Hash": "s"}),
-    "ewt_SaveReading": ("SaveReading", "Stores the raw AI Builder result of a 2307 or support form", {"IntakeFileId": "s", "PredictionJson": "s"}, {"Result": "s"}),
+    "ewt_SaveReading": ("SaveReading", "Stores the raw AI result of a 2307 or support form", {"IntakeFileId": "s", "PredictionJson": "s"}, {"Result": "s"}),
     "ewt_ReportFailure": ("ReportFailure", "Marks a file that could not be processed", {"FileName": "s", "DocumentUrl": "s", "Detail": "s", "IsSupportForm": "b"}, {"NotifyEmails": "s"}),
     "ewt_GetMyAccess": ("GetMyAccess", "Returns the EasyWT roles of the person using the app", {}, {"Roles": "s", "UserId": "s"}),
     "ewt_GetDashboard": ("GetDashboard", "Counts certificates for the dashboard", {"Year": "i"}, {"Json": "s"}),
@@ -104,8 +104,8 @@ ENV = {
     "ewt_FolderFiles": ("EasyWT files folder", "Folder for SAWT files and Excel exports, for example /EasyWT Files/Exports"),
     "ewt_FolderArchive": ("EasyWT archive folder", "Folder for copies of completed scans, for example /EasyWT Files/Archive"),
     "ewt_DataverseUrl": ("EasyWT environment address", "Address of this Dataverse environment, for example https://sample.crm5.dynamics.com, without a slash at the end"),
-    "ewt_Model2307": ("EasyWT 2307 model", "Id of the published AI Builder model that reads 2307 certificates"),
-    "ewt_ModelSupport": ("EasyWT support form model", "Id of the published AI Builder model that reads support forms"),
+    "ewt_Model2307": ("EasyWT 2307 model", "Id of the saved Copilot Studio prompt that reads 2307 certificates"),
+    "ewt_ModelSupport": ("EasyWT support form model", "Id of the saved Copilot Studio prompt that reads support forms"),
 }
 CONNECTIONS = {"ewt_SharePoint": ("EasyWT SharePoint", "shared_sharepointonline"), "ewt_Dataverse": ("EasyWT Dataverse", "shared_commondataserviceforapps"), "ewt_Outlook": ("EasyWT Outlook", "shared_office365")}
 FLOWS = {  # name -> function that builds it, below
@@ -232,11 +232,11 @@ def reply(after, secret=False, **values):
 def every(frequency, interval, **more): return "Schedule", {"type": "Recurrence", "recurrence": {"frequency": frequency, "interval": interval, "timeZone": ZONE, **more}}
 
 def intake(folder, model, support):
-    """Watches one folder: hash, register, read with AI Builder, save. Any failure is shown on the Intake screen."""
-    mime = "@if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.pdf'), 'application/pdf', if(endsWith(toLower(triggerBody()?['{FilenameWithExtension}']), '.png'), 'image/png', 'image/jpeg'))"
+    """Watches one folder: hash, register, read, save. A Copilot Studio prompt does the reading. Any failure is shown on the Intake screen."""
     register = {"FileName": "@triggerBody()?['{FilenameWithExtension}']", "FileHash": "@outputs('Get_file_hash')?['body/Hash']", "DocumentUrl": "@triggerBody()?['{Link}']", "UploadedByEmail": "@triggerBody()?['Author']?['Email']", "IsSupportForm": support}
-    read = {"recordId": env(model), "item/requestv2/mimeType": mime, "item/requestv2/base64Encoded": "@body('Get_file_content')"}
-    if not support: read["item/requestv2/pages"] = "1"  # the certificate is one page, and every page costs credits
+    # The input of the prompt must be named "Document input". Its answer is the JSON text itself.
+    read = step(DV, "aibuilderpredict_customprompt", {"recordId": env(model), "item/requestv2/Document_20input/base64Encoded": "@body('Get_file_content')"}, None, True)
+    result = "@outputs('Read_document')?['body/responsev2/predictionOutput/text']"
     process = {
         "Get_file_content": step(SP, "GetFileContent", {"dataset": env("ewt_ScanSite"), "id": "@triggerBody()?['{Identifier}']", "inferContentType": True}, None, True),
         "Get_file_hash": act("ewt_GetFileHash", {"Content": "@base64(body('Get_file_content'))"}, ok("Get_file_content"), True),
@@ -245,8 +245,8 @@ def intake(folder, model, support):
         "Register_again": act("ewt_RegisterDocument", register, {"Register": ["Failed", "TimedOut"]}),
         "Registration": {"runAfter": {"Register_again": ["Succeeded", "Skipped"]}, "type": "Compose", "inputs": "@coalesce(body('Register_again'), body('Register'))"},
         "If_not_duplicate": {"runAfter": ok("Registration"), "type": "If", "expression": {"equals": ["@outputs('Registration')?['IsDuplicate']", False]}, "else": {"actions": {}}, "actions": {
-            "Read_document": step(DV, "aibuilderpredict_formsprocessing", read, None, True),
-            "Reading": {"runAfter": ok("Read_document"), "type": "Compose", "inputs": {"labels": "@outputs('Read_document')?['body/responsev2/predictionOutput/labels']", "tables": "@outputs('Read_document')?['body/responsev2/predictionOutput/tables']"}, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}},
+            "Read_document": read,
+            "Reading": {"runAfter": ok("Read_document"), "type": "Compose", "inputs": result, "runtimeConfiguration": {"secureData": {"properties": ["inputs"]}}},
             "Save_reading": act("ewt_SaveReading", {"IntakeFileId": "@outputs('Registration')?['IntakeFileId']", "PredictionJson": "@string(outputs('Reading'))"}, ok("Reading"), True)}},
     }
     detail = "@coalesce(" + ", ".join(f"body('{n}')?['error']?['message']" for n in ("Save_reading", "Read_document", "Register_again", "Get_file_hash")) + ", 'The file could not be processed. Open the flow run for details.')"
@@ -255,7 +255,8 @@ def intake(folder, model, support):
         "Report_failure": act("ewt_ReportFailure", {"FileName": register["FileName"], "DocumentUrl": register["DocumentUrl"], "Detail": detail, "IsSupportForm": support}, {"Process": ["Failed", "TimedOut"]}),
         "If_someone_to_tell": {"runAfter": ok("Report_failure"), "type": "If", "expression": {"not": {"equals": ["@coalesce(body('Report_failure')?['NotifyEmails'], '')", ""]}}, "else": {"actions": {}}, "actions": {
             "Tell_admins": mail("@body('Report_failure')?['NotifyEmails']", "EasyWT: a scanned file could not be read", "<p>@{replace(replace(string(triggerBody()?['{FilenameWithExtension}']), '&', '&amp;'), '<', '&lt;')} could not be read. The reason is on the Intake screen in EasyWT.</p>")}},
-        "Mark_run_failed": {"runAfter": {"If_someone_to_tell": ["Succeeded", "Failed", "TimedOut", "Skipped"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
+        # Not after a skipped Report_failure: that means the file was processed.
+        "Mark_run_failed": {"runAfter": {"Report_failure": ["Succeeded", "Failed", "TimedOut"], "If_someone_to_tell": ["Succeeded", "Failed", "TimedOut", "Skipped"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
     }
     trigger = {"recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']", "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{SP}", "connectionName": SP, "operationId": "GetOnNewFileItems"}, "parameters": {"dataset": env("ewt_ScanSite"), "table": env("ewt_ScanLibrary"), "folderPath": env(folder)}, "authentication": "@parameters('$authentication')"}}
     return definition(("When_a_file_is_added", trigger), actions)

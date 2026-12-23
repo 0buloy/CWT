@@ -63,7 +63,7 @@ HasRole(role: Text): Boolean = !IsEmpty(Filter(Split(gblAccess.Roles, ","), Valu
 // The sentence inside a Dataverse error, without the technical text around it
 Plain(raw: Text): Text = IfError(Coalesce(Text(ParseJSON(Mid(raw, Find("{", raw))).error.message), raw), raw);
 // Set this to true once the two intake flows are on, so uploaded scans are read.
-ReadingOn = false;
+ReadingOn = true;
 Years = ForAll(Sequence(5, 0) As n, {Value: Text(Year(Today()) - n.Value, "0")});
 // Certificates waiting for any of my roles, shown in the menu
 MyWaiting = If(HasRole("Approver1"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Approver')), 0) + If(HasRole("Approver2"), CountRows(Filter(Certificates, Stage = [@Stage].'Tax Sr. Manager')), 0) + If(HasRole("Approver3"), CountRows(Filter(Certificates, Stage = [@Stage].Controller)), 0) + If(HasRole("TaxUser"), CountRows(Filter(Certificates, Stage = [@Stage].'Needs review')), 0) + If(HasRole("ArAp"), CountRows(Filter(Certificates, Stage = [@Stage].'With AR/AP')), 0);
@@ -207,18 +207,20 @@ def form_html():
     s += f"{TABLE}<tr>" + cell("Payor signatory", sign("Payor"), "PayorSignatory") + "</tr><tr>" + cell("Payee signatory", sign("Payee"), "PayeeSignatory") + "</tr></table></div>"
     return '"' + s + '"'
 
+# What the reading was unsure about on the paired support forms. Nobody approves a support form, so the reviewer must see it.
+DOUBTS = "Filter('Intake files', Certificate.Certificate = varId, 'Support form' = 'Support form (Intake files)'.Yes, \"Please check:\" in Detail)"
 def support_html():
     td = lambda v, r=True: f"<td style='{CELL}{'text-align:right;white-space:nowrap' if r else ''}'>\" & {v} & \"</td>"
     row = "<tr>" + td("EncodeHTML(ref)", False) + td("Text(day, \"dd-mmm-yyyy\")", False) + td("Money(base)") + td("Money(vat)") + td("Money(cwt)") + "</tr>"
     heads = "".join(f"<th style='{CELL}text-align:left'>{h}</th>" for h in ("Reference number", "Date", "Tax base", "VAT", "CWT"))
     total = f"<tr><th colspan='2' style='{CELL}text-align:left'>Total</th>" + td("Money(Sum(colSupport, base))") + td("Money(Sum(colSupport, vat))") + td("Money(Sum(colSupport, cwt))") + "</tr>"
-    return f"If(IsEmpty(colSupport), \"<div style='background:#fff;padding:24px'>No support form is paired with this certificate yet.</div>\", \"<div style='background:#fff;padding:16px;font-size:13px'><b>CWT support form</b><div style='height:10px'></div>{TABLE}<tr>{heads}</tr>\" & Concat(colSupport, \"{row}\") & \"{total}</table></div>\")"
+    return f"If(IsEmpty(colSupport), \"<div style='background:#fff;padding:24px'>No support form is paired with this certificate yet.</div>\", \"<div style='background:#fff;padding:16px;font-size:13px'><b>CWT support form</b><div style='height:10px'></div>\" & Concat({DOUBTS}, \"<div style='background:#ffedcc;color:#8a5200;padding:8px 10px;margin-bottom:10px'>\" & EncodeHTML(Mid(Detail, Find(\"Please check:\", Detail))) & \"</div>\") & \"{TABLE}<tr>{heads}</tr>\" & Concat(colSupport, \"{row}\") & \"{total}</table></div>\")"
 
 PILL = "display:inline-block;border-radius:5px;padding:1px 8px;font-size:12px;font-weight:600;"
 CHECKS = f"""Concat(SortByColumns(colChecks, "ewt_passed", SortOrder.Ascending, "ewt_lineno", SortOrder.Ascending), "<table style='width:100%;border-top:1px solid #d3dedc;font-size:14px'><tr><td style='width:66px;padding:7px 0;vertical-align:top'><span style='{PILL}" & If(Passed = 'Passed (Validation results)'.Yes, "background:#dff3e7;color:#0b6b3f'>Pass", 'Result if failed' = [@Validation].Invalid, "background:#fde5e7;color:#b3192b'>Invalid", "background:#ffedcc;color:#8a5200'>Check") & "</span></td><td style='padding:7px 0'>" & EncodeHTML(Message) & "</td></tr></table>")"""
 HISTORY = """If(IsEmpty(colHistory), "No steps yet.", Concat(colHistory, "<div style='border-top:1px solid #d3dedc;padding:8px 0;font-size:14px'>" & Text(Action) & If(!IsBlank('From stage') && Action in [[@Action].Approved, [@Action].Rejected], " as " & Text('From stage')) & "<br><span style='color:#546562;font-size:13px'>" & EncodeHTML('Done by'.'Full Name') & ", " & Text('Done on', "dd-mmm-yyyy hh:mm") & If(IsBlank(Reason), "", "<br>Reason: " & EncodeHTML(Reason)) & "</span></div>"))"""
 FACT = lambda k, v: f"<tr><td style='color:#546562;padding:4px 0'>{k}</td><td style='text-align:right'>\" & {v} & \"</td></tr>"
-FACTS = "\"<table style='width:100%;font-size:14px'>" + FACT("Stage", "Text(varCert.Stage) & If(varCert.Rejected = 'Rejected (Certificates)'.Yes, \" (rejected)\")") + FACT("Tax base", "Money(varCert.'Tax base')") + FACT("Tax withheld", "Money(varCert.'Tax withheld')") + FACT("SAWT quarter", "If(IsBlank(varCert.'SAWT quarter'), \"Not set\", \"Q\" & varCert.'SAWT quarter' & \" \" & varCert.'SAWT year')") + FACT("Scanned", DAY("Scan date")) + FACT("Uploaded by", "EncodeHTML(varCert.'Uploaded by'.'Full Name')") + FACT("Reading confidence", "Text(varCert.'Reading confidence', \"0%\") & If(varCert.'Low reading confidence' = 'Low reading confidence (Certificates)'.Yes, \" (low)\")") + "</table>\""
+FACTS = "\"<table style='width:100%;font-size:14px'>" + FACT("Stage", "Text(varCert.Stage) & If(varCert.Rejected = 'Rejected (Certificates)'.Yes, \" (rejected)\")") + FACT("Tax base", "Money(varCert.'Tax base')") + FACT("Tax withheld", "Money(varCert.'Tax withheld')") + FACT("SAWT quarter", "If(IsBlank(varCert.'SAWT quarter'), \"Not set\", \"Q\" & varCert.'SAWT quarter' & \" \" & varCert.'SAWT year')") + FACT("Support form", f"If(IsEmpty(colSupport), \"Not paired\", IsEmpty({DOUBTS}), \"Paired\", \"Please check, see its tab\")") + FACT("Scanned", DAY("Scan date")) + FACT("Uploaded by", "EncodeHTML(varCert.'Uploaded by'.'Full Name')") + FACT("Reading confidence", "Text(varCert.'Reading confidence', \"0%\") & If(varCert.'Low reading confidence' = 'Low reading confidence (Certificates)'.Yes, \" (low)\")") + "</table>\""
 
 EDIT = [("PayeeTin", "Payee TIN", "payeeTin", 30), ("PayeeName", "Payee name", "payeeName", 200), ("PayeeAddress", "Payee address", "payeeAddress", 500), ("PayeeZip", "Payee ZIP code", "payeeZip", 10),
         ("PayorTin", "Payor TIN", "payorTin", 30), ("PayorName", "Payor name", "payorName", 200), ("PayorAddress", "Payor address", "payorAddress", 500), ("PayorZip", "Payor ZIP code", "payorZip", 10)]
@@ -300,13 +302,13 @@ def review():
 
 # ---------- tables on the other screens ----------
 def table(p, items, cols, empty, size=52, **box_props):
-    """A heading row over a scrolling list. A column is (name, heading, size, value or control, "R" for right, hide when narrow).
+    """A heading row over a scrolling list. A column is (name, heading, size, value or control, "R" for right, "N" to hide when narrow, "W" to wrap).
     A size below 60 is a share of the free width. A larger one is a fixed width."""
     fit = lambda n: dict(Width=str(n)) if n >= 60 else dict(FillPortions=str(n))
     def more(c): return {**({"Align": "Align.Right"} if "R" in c[4:] else {}), **({"Visible": WIDE} if "N" in c[4:] else {})}
     heads = [text(f"{p}Hd{c[0]}", f'"{c[1]}"', None, 10, 40, weight="Semibold", Wrap="false", **fit(c[2]), **more(c)) for c in cols]
     cells = [box(f"{p}Bx{c[0]}", "Horizontal", [c[3]], LayoutAlignItems="LayoutAlignItems.Center", **fit(c[2]), **{k: v for k, v in more(c).items() if k == "Visible"}) if isinstance(c[3], dict)
-             else text(f"{p}Rw{c[0]}", c[3], None, 11, size - 6, Wrap="false", **fit(c[2]), **more(c)) for c in cols]
+             else text(f"{p}Rw{c[0]}", c[3], None, 11, size - 6, Wrap="true" if "W" in c[4:] else "false", **fit(c[2]), **more(c)) for c in cols]
     none = f"IsEmpty({p}Gal.AllItems)"
     return box(p + "Table", "Vertical", [box(p + "Head", "Horizontal", heads, Fill="ColorMist", Height="40", LayoutGap="12", **{**pad(12, 0), "PaddingRight": "24"}),
         ctl(p + "Gal", "Gallery", dict(Items=items, TemplateSize=str(size), TemplatePadding="0", FillPortions="1", LayoutMinHeight="60", LayoutMinWidth="0", ShowScrollbar="true", TabIndex="0", AccessibleLabel='"List"', DelayItemLoading="true"),
@@ -378,7 +380,7 @@ Set(varBusy, false)"""
         table("in", items, [("Name", "File", 22, "ThisItem.'File name'"), ("On", "Received", 110, "Text(ThisItem.'Created On', \"dd-mmm-yyyy\")", "N"),
             ("No", "Control number", 120, button("inOpen", "ThisItem.Certificate.'Control number'", OPEN_CERT("ThisItem.Certificate.Certificate"), 116, "link", Align="Align.Left", PaddingLeft="0", Visible="!IsBlank(ThisItem.Certificate)")),
             ("Type", "Type", 110, "If(ThisItem.'Support form' = 'Support form (Intake files)'.Yes, \"Support form\", \"2307\")", "N"), ("St", "Status", 104, tag("inTag", "Text(ThisItem.'Status (ewt_status)')", kind, 100)),
-            ("Why", "Detail", 40, "ThisItem.Detail", "N"), ("Act", "Action", 90, button("inPairOpen", '"Pair"', "Set(varPair, ThisItem); Reset(txtPair)", 84, AccessibleLabel="\"Pair \" & ThisItem.'File name'", Visible=unpaired))], '"No files match."')])
+            ("Why", "Detail", 40, "ThisItem.Detail", "N", "W"), ("Act", "Action", 90, button("inPairOpen", '"Pair"', "Set(varPair, ThisItem); Reset(txtPair)", 84, AccessibleLabel="\"Pair \" & ThisItem.'File name'", Visible=unpaired))], '"No files match."', 76)])
 
 # ---------- recon ----------
 def recon():

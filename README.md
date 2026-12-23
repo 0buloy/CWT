@@ -1,6 +1,6 @@
 # EasyWT
 
-Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataverse, Power Automate, AI Builder and a Copilot Studio agent. It captures BIR Form 2307 certificates, checks and approves them, produces the SAWT DAT file and reconciles against Oracle.
+Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataverse, Power Automate, and Copilot Studio (two prompts and an agent). It captures BIR Form 2307 certificates, checks and approves them, produces the SAWT DAT file and reconciles against Oracle.
 
 ## Status
 
@@ -9,8 +9,8 @@ Creditable Withholding Tax (CWT) portal on Power Platform: a canvas app, Dataver
 | 1. Clickable UI prototype | Approved |
 | 2. Rules library and tests | Approved |
 | 3. Dataverse solution | Approved. Three-level approval still needs test accounts |
-| 4. AI Builder model and intake flow | Built. Model training and the first real flow run are pending |
-| 5. Canvas app and remaining flows | Approved. Three-level approval, SAWT download and automatic reading still need test accounts and trained models |
+| 4. Reading the scans and intake flow | Copilot Studio prompts read 2307s and support forms. Seven made-up 2307s and three made-up support forms went through the app and flows with the expected results. Real support form layouts are not tested yet |
+| 5. Canvas app and remaining flows | Approved. Three-level approval and SAWT download still need test accounts |
 | 6. Copilot Studio agent | Approved. The assistant works in Teams for its owner. It is not shared with others yet |
 | 7. Deployment guide and UAT script | Approved. The package has not been imported into a second environment yet |
 
@@ -43,7 +43,7 @@ python3 solution/build.py verify solution/EasyWT.zip
 
 - [Decisions, rules and open items](docs/decisions.md)
 - [Dataverse solution: import, tables, roles and actions](docs/dataverse.md)
-- [AI Builder models and intake flows](docs/ai-model.md)
+- [Reading the scans and the intake flows](docs/ai-model.md)
 - [All flows and how to set them up](docs/flows.md)
 - [Canvas app](docs/canvas-app.md)
 - [Assistant: tools, setup and cost](docs/agent.md)

@@ -83,6 +83,13 @@ for each, item, want in (("For_each_certificate", {"ewt_name": "0426-00001", "ew
     x = each.split("_")[-1]; r.loop = item; r.steps[f"Get_{x}"] = b"scan"; inner = arch[each]["actions"][f"If_scan_{x}"]["actions"]
     same(r.params(inner[f"Copy_{x}"])["name"], want, "archive name"); same(r.params(inner[f"Look_{x}"])["path"], "/EasyWT Files/Archive/" + want, "archive check")
 same(Run(trigger={"{FilenameWithExtension}": "<b>&.pdf"}).text(FLOW["EasyWTIntake2307"]["actions"]["If_someone_to_tell"]["actions"]["Tell_admins"]["inputs"]["parameters"]["emailMessage/Body"]).split(" could")[0], "<p>&lt;b>&amp;.pdf", "file name in the failure email")
+# A run may only be marked as failed when the file really failed
+def ends(actions, **known):
+    state = dict(known)
+    for n, a in actions.items(): state[n] = known.get(n, "Succeeded") if all(state[k] in v for k, v in a["runAfter"].items()) else "Skipped"
+    return state["Mark_run_failed"] != "Skipped"
+for name in ("EasyWTIntake2307", "EasyWTIntakesupportform"):
+    a = FLOW[name]["actions"]; same([ends(a), ends(a, Process="Failed"), ends(a, Process="TimedOut"), ends(a, Process="Failed", Report_failure="Failed"), ends(a, Process="Failed", If_someone_to_tell="Failed")], [False, True, True, True, True], name + " marks only failed files as failed")
 # The assistant's tools
 def tool(name, now="2026-12-22T18:05:09", body=None, **steps):
     a = FLOW["EasyWTAgent" + name]["actions"]; r = Run(now, body or {}, steps); return a, a["Work"]["actions"], r

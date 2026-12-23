@@ -13,7 +13,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "solution" / "src"
-VERSION = "1.5.0.0"
+VERSION = "1.5.0.1"
 FIRST = "1.0.0.0"  # version in which the tables and plug-in were introduced
 OPTION_BASE = 256030000
 NS = uuid.UUID("e3a10000-0000-4000-8000-00000000ffff")
@@ -260,7 +260,8 @@ def intake(folder, model, support):
         "Report_failure": act("ewt_ReportFailure", {"FileName": register["FileName"], "DocumentUrl": register["DocumentUrl"], "Detail": detail, "IsSupportForm": support}, {"Process": ["Failed", "TimedOut"]}),
         "If_someone_to_tell": {"runAfter": ok("Report_failure"), "type": "If", "expression": {"not": {"equals": ["@coalesce(body('Report_failure')?['NotifyEmails'], '')", ""]}}, "else": {"actions": {}}, "actions": {
             "Tell_admins": mail("@body('Report_failure')?['NotifyEmails']", "EasyWT: a scanned file could not be read", "<p>@{replace(replace(string(triggerBody()?['{FilenameWithExtension}']), '&', '&amp;'), '<', '&lt;')} could not be read. The reason is on the Intake screen in EasyWT.</p>")}},
-        "Mark_run_failed": {"runAfter": {"If_someone_to_tell": ["Succeeded", "Failed", "TimedOut", "Skipped"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
+        # Not after a skipped Report_failure: that means the file was processed.
+        "Mark_run_failed": {"runAfter": {"Report_failure": ["Succeeded", "Failed", "TimedOut"], "If_someone_to_tell": ["Succeeded", "Failed", "TimedOut", "Skipped"]}, "type": "Terminate", "inputs": {"runStatus": "Failed", "runError": {"message": "The file could not be processed."}}},
     }
     trigger = {"recurrence": {"frequency": "Minute", "interval": 1}, "splitOn": "@triggerOutputs()?['body/value']", "type": "OpenApiConnection", "inputs": {"host": {"apiId": f"/providers/Microsoft.PowerApps/apis/{SP}", "connectionName": SP, "operationId": "GetOnNewFileItems"}, "parameters": {"dataset": env("ewt_ScanSite"), "table": env("ewt_ScanLibrary"), "folderPath": env(folder)}, "authentication": "@parameters('$authentication')"}}
     return definition(("When_a_file_is_added", trigger), actions)

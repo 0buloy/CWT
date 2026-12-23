@@ -381,6 +381,11 @@
         },
         "Mark_run_failed": {
           "runAfter": {
+            "Report_failure": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ],
             "If_someone_to_tell": [
               "Succeeded",
               "Failed",
